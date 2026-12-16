@@ -165,11 +165,25 @@ footer .logo{color:var(--ink);font-size:20px}
 footer nav a{color:var(--soft);text-decoration:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
-/* physics stencils */
-.hero{background:url(img/st-orbit.svg) right -140px bottom -120px/720px no-repeat,var(--bg)}
-#who{background:url(img/st-circuit.svg) right -80px top 20px/600px no-repeat,var(--bg)}
-#booklets{background:url(img/st-decay.svg) left -120px top 40px/620px no-repeat,var(--bg)}
-#free.white{background:url(img/st-waves.svg) right -80px bottom -60px/620px no-repeat,var(--bg2)}
-#pricing.dark{background:url(img/st-motion.svg) left -140px top 60px/620px no-repeat,#000}
-#about{background:url(img/st-orbit.svg) right -220px bottom -160px/600px no-repeat,var(--bg)}
-@media(max-width:700px){.hero,#who,#booklets,#free.white,#pricing.dark,#about{background-size:420px,auto}}
+/* physics stencils: grey, placed in open space, some at angles */
+body{background-color:#000;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:64px 64px}
+.hero{background:radial-gradient(900px 600px at 85% 10%,rgba(68,214,44,.10),transparent 70%)}
+.hero::before{display:none}
+.white,.dark{background:rgba(255,255,255,.012);clip-path:none;margin-top:0;padding-top:clamp(72px,9vw,140px);border-top:1px solid var(--line)}
+.dark{background:rgba(0,0,0,.35)}
+.band>.wrap{position:relative;z-index:1}
+.st{position:absolute;z-index:0;pointer-events:none;background:no-repeat center/contain;display:block}
+.s-h1{top:28px;right:3%;width:380px;aspect-ratio:900/260;background-image:url(img/w-decay.svg);transform:rotate(5deg)}
+.s-h2{bottom:-150px;left:-70px;width:360px;aspect-ratio:1;background-image:url(img/st-orbit.svg);transform:rotate(-18deg)}
+.s-who{top:clamp(190px,17vw,240px);right:2%;width:min(560px,48vw);aspect-ratio:900/260;background-image:url(img/w-energy.svg);transform:rotate(-3deg)}
+.s-who2{bottom:-130px;right:-40px;width:340px;aspect-ratio:820/780;background-image:url(img/st-circuit.svg);transform:rotate(9deg)}
+.s-rt{top:clamp(190px,17vw,240px);right:2%;width:min(560px,48vw);aspect-ratio:900/260;background-image:url(img/w-waves.svg);transform:rotate(4deg)}
+.s-rt2{bottom:-120px;left:3%;width:380px;aspect-ratio:800/720;background-image:url(img/st-decay.svg);transform:rotate(-7deg)}
+.s-free{top:-10px;left:38%;width:420px;aspect-ratio:900/260;background-image:url(img/w-motion.svg);transform:rotate(-6deg)}
+.s-top{top:clamp(190px,17vw,240px);right:2%;width:min(520px,46vw);aspect-ratio:900/260;background-image:url(img/w-decay.svg);transform:rotate(-4deg)}
+.s-top2{bottom:-110px;right:6%;width:360px;aspect-ratio:1;background-image:url(img/st-waves.svg);transform:rotate(12deg)}
+.s-pr{top:clamp(190px,17vw,240px);right:2%;width:min(520px,46vw);aspect-ratio:900/260;background-image:url(img/w-motion.svg);transform:rotate(3deg)}
+.s-ab{top:clamp(520px,44vw,560px);left:2%;width:300px;aspect-ratio:820/780;background-image:url(img/st-circuit.svg);transform:rotate(-8deg)}
+.s-ab2{top:30px;right:4%;width:340px;aspect-ratio:820/780;background-image:url(img/st-motion.svg);transform:rotate(10deg)}
+.s-faq{top:clamp(110px,10vw,140px);right:3%;width:min(460px,40vw);aspect-ratio:900/260;background-image:url(img/w-waves.svg);transform:rotate(-5deg)}
+@media(max-width:900px){.st{opacity:.7}.s-who,.s-rt,.s-top,.s-pr,.s-faq{top:auto;bottom:10px;width:70vw}.s-ab,.s-h2{display:none}}
