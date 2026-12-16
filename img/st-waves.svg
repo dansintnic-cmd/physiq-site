@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><g fill="none" stroke="#ffffff" stroke-opacity="0.075" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M20 150 C70 60 120 60 170 150 S270 240 320 150 S420 60 470 150 S570 240 600 170"/>
+<path d="M20 230 C55 190 90 190 125 230 S195 270 230 230 S300 190 335 230 S405 270 440 230 S510 190 545 230" stroke-dasharray="6 8"/>
+<path d="M20 150 H600 M170 70 V230" stroke-dasharray="3 9"/>
+<ellipse cx="320" cy="430" rx="230" ry="90"/><ellipse cx="320" cy="430" rx="140" ry="52"/><circle cx="320" cy="430" r="22"/><circle cx="550" cy="430" r="9"/><circle cx="182" cy="406" r="6"/>
+</g><g fill="#ffffff" fill-opacity="0.07" font-family="monospace" font-size="32"><text x="40" y="300">v = f λ</text><text x="420" y="320" font-size="26">T = 1/f</text></g></svg>

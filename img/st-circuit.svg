@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><g fill="none" stroke="#ffffff" stroke-opacity="0.075" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M60 120 H230 M250 100 V140 M262 110 V130 M262 120 H330 L345 100 L365 140 L385 100 L405 140 L425 100 L440 120 H540 V360 H440"/>
+<circle cx="400" cy="360" r="40"/><path d="M372 332 L428 388 M428 332 L372 388"/>
+<path d="M360 360 H60 V120"/>
+<circle cx="200" cy="360" r="26"/><path d="M60 240 H20 M540 240 H580"/>
+<path d="M120 470 H480 M120 470 V540 H480 V470"/>
+</g><g fill="#ffffff" fill-opacity="0.07" font-family="monospace" font-size="34"><text x="182" y="372" font-size="26">A</text><text x="150" y="520">V = I R</text><text x="330" y="520" font-size="26">P = I²R</text></g></svg>

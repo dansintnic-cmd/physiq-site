@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><g fill="none" stroke="#ffffff" stroke-opacity="0.075" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(170 170)"><ellipse rx="130" ry="44"/><ellipse rx="130" ry="44" transform="rotate(60)"/><ellipse rx="130" ry="44" transform="rotate(-60)"/><circle r="14"/></g>
+<path d="M330 360 V560 H590"/>
+<path d="M330 380 C380 470 430 500 470 520 S550 545 590 550"/>
+<path d="M330 460 H400 V560 M330 510 H470 V560" stroke-dasharray="4 8"/>
+<path d="M60 420 C100 380 140 460 180 420 S260 380 300 420" />
+<path d="M60 470 C90 440 120 500 150 470 S210 440 240 470"/>
+</g><g fill="#ffffff" fill-opacity="0.07" font-family="monospace" font-size="32"><text x="340" y="120">E = ½ m v²</text><text x="360" y="200" font-size="26">F = m a</text><text x="60" y="560" font-size="26">ρ = m / V</text></g></svg>
