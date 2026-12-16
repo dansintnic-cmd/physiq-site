@@ -1,0 +1,58 @@
+"""Build the static PhysIQ site: python3 build.py SRC_DIR OUT_DIR
+SRC_DIR holds the page bodies (*.body.html, first line = <title> text, second = meta description).
+Shared header and footer live here so every page matches."""
+import sys, pathlib
+
+src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+
+LOGO = ('<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="7" fill="#1F5FAD"/>'
+        '<path d="M6 24 C 11 24, 12 10, 17 10 S 23 24, 28 24" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+        '<circle cx="17" cy="10" r="3" fill="#F2A65A"/></svg>')
+
+HEAD = """<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{desc}">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="logo" href="index.html">{logo}<span class="word">Phys<span>IQ</span></span></a>
+<nav aria-label="Main">
+<a href="index.html#booklets">Booklets</a>
+<a href="index.html#free">Free lessons</a>
+<a href="departments.html">For departments</a>
+<a href="index.html#about">About</a>
+<a class="btn" href="index.html#signup">Get 2 free lessons</a>
+</nav>
+</div></header>
+<main>
+"""
+
+FOOT = """</main>
+<footer><div class="wrap">
+<div style="flex:1 1 360px">
+<a class="logo" href="index.html">PhysIQ</a>
+<p>PhysIQ is an independent resource and is not produced or endorsed by AQA. &copy; 2027 Dan Sint Nicolaas.</p>
+</div>
+<nav aria-label="Footer">
+<a href="privacy.html">Privacy</a>
+<a href="licence.html">Licence terms</a>
+<a href="departments.html">Invoices and orders</a>
+<span>hello@physiq.uk</span>
+</nav>
+</div></footer>
+</body>
+</html>
+"""
+
+for f in sorted(src.glob("*.body.html")):
+    lines = f.read_text(encoding="utf-8").split("\n", 2)
+    title, desc, body = lines[0].strip(), lines[1].strip(), lines[2]
+    page = HEAD.format(title=title, desc=desc, logo=LOGO) + body + FOOT
+    (out / f.name.replace(".body", "")).write_text(page, encoding="utf-8")
+    print("built", f.name.replace(".body", ""))
