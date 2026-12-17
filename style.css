@@ -190,3 +190,4 @@ body{background-color:#000;background-image:linear-gradient(var(--line) 1px,tran
 .refs li{margin-bottom:6px}.refs a{color:var(--soft)}
 @media(prefers-reduced-motion:reduce){.way{transition:none}}
 .way .soon{margin-top:18px;padding:10px 14px;border-left:3px solid var(--neon);background:rgba(68,214,44,.06);font-size:14px}.way .soon b{color:var(--neon)}
+.price .band-note{margin:-4px 0 0;font:400 13px var(--mono);color:var(--dim)}
