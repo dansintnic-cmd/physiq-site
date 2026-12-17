@@ -172,6 +172,6 @@ body{background-color:#000;background-image:linear-gradient(var(--line) 1px,tran
 .white,.dark{background:rgba(255,255,255,.012);clip-path:none;margin-top:0;padding-top:clamp(72px,9vw,140px);border-top:1px solid var(--line)}
 .dark{background:rgba(0,0,0,.35)}
 .band>.wrap{position:relative;z-index:1}
-.st{position:absolute;z-index:0;pointer-events:none;background:no-repeat center/contain;display:block}
+.st{position:absolute;z-index:0;opacity:.85;pointer-events:none;background:no-repeat center/contain;display:block}
 
-@media(max-width:900px){.st{opacity:.75;max-width:70vw}.st:nth-of-type(even){display:none}}
+@media(max-width:900px){.st{opacity:.64;max-width:70vw}.st:nth-of-type(even){display:none}}
