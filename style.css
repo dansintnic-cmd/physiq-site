@@ -175,3 +175,4 @@ body{background-color:#000;background-image:linear-gradient(var(--line) 1px,tran
 .st{position:absolute;z-index:0;opacity:.85;pointer-events:none;background:no-repeat center/contain;display:block}
 
 @media(max-width:900px){.st{opacity:.64;max-width:70vw}.st:nth-of-type(even){display:none}}
+.price .founding{margin:0;padding:8px 10px;border-left:3px solid var(--neon);background:rgba(68,214,44,.08);font-size:14px;color:var(--soft)}.price .founding b{color:var(--neon);font-weight:600}
