@@ -5,7 +5,7 @@ import sys, pathlib
 
 src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 
-LOGO = ('<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="7" fill="#1F5FAD"/>'
+LOGO = ('<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1F5FAD"/>'
         '<path d="M6 24 C 11 24, 12 10, 17 10 S 23 24, 28 24" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
         '<circle cx="17" cy="10" r="3" fill="#F2A65A"/></svg>')
 
