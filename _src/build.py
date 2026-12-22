@@ -1,7 +1,7 @@
 """Build the static PhysIQ site: python3 build.py SRC_DIR OUT_DIR
 SRC_DIR holds the page bodies (*.body.html, first line = <title> text, second = meta description).
 Shared header and footer live here so every page matches."""
-import sys, pathlib
+import sys, pathlib, re
 
 src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 
@@ -53,7 +53,7 @@ FOOT = """</main>
 """
 
 for f in sorted(src.glob("*.body.html")):
-    lines = f.read_text(encoding="utf-8").split("\n", 2)
+    lines = re.sub(r"<!--.*?-->\n?", "", f.read_text(encoding="utf-8"), flags=re.S).split("\n", 2)
     title, desc, body = lines[0].strip(), lines[1].strip(), lines[2]
     page = HEAD.format(title=title, desc=desc, logo=LOGO) + body + FOOT
     (out / f.name.replace(".body", "")).write_text(page, encoding="utf-8")
