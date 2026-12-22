@@ -6,6 +6,8 @@
 <title>PhysIQ for students and parents | Coming in 2027</title>
 <meta name="description" content="What PhysIQ is building for GCSE Physics students and their parents: equation drills, short lessons, a mastery tracker and marking.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="robots" content="noindex, nofollow">
+<script src="/gate.js"></script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -40,15 +42,26 @@
 <div class="way"><span class="tag">Marking</span><h3>Marked by Dan</h3>
 <p>For longer answers and full tests, Dan marks your work himself and writes feedback on what to do next. Places will be limited each week.</p></div>
 </div>
+<h2 id="try">Try the early demos</h2>
+<p>These are early, unfinished versions to play with. Anything that shows a record or progress uses Curious Comet, a made-up student with made-up results. Everything stays in your own browser.</p>
+<div class="ways demos">
+<a class="way" href="try/equation-drill.html"><span class="tag">Demo</span><h3>Equation drill</h3><p>Timed sets on the AQA equations, marked step by step.</p></a>
+<a class="way" href="try/half-life-lesson.html"><span class="tag">Demo</span><h3>Half-life practice lesson</h3><p>A full short lesson: worked examples, guided questions, then your own.</p></a>
+<a class="way" href="try/class-helper.html"><span class="tag">Demo</span><h3>K.E.L.V.I.N.'s class helper</h3><p>Recap what you did in class, or get ready for next lesson.</p></a>
+<a class="way" href="try/mastery-tracker.html"><span class="tag">Demo</span><h3>Mastery tracker</h3><p>Every part of the course at a glance, with tonight's jobs.</p></a>
+<a class="way" href="try/countdown-planner.html"><span class="tag">Demo</span><h3>Exam countdown planner</h3><p>A day-by-day revision plan up to Paper 1 and Paper 2.</p></a>
+<a class="way" href="try/flashcards.html"><span class="tag">Unfinished demo</span><h3>Top Box flashcards</h3><p>Flashcards that come back just before you forget them. P4 for now.</p></a>
+<a class="way" href="try/spot-the-mistake.html"><span class="tag">Unfinished demo</span><h3>Spot the mistake</h3><p>Find the slip in a worked answer before it costs you marks.</p></a>
+</div>
 <div class="never"><p><b>What students will never see:</b> the tests, checkpoints, homework answers and mark schemes PhysIQ provides to schools. Those stay with teachers, so nothing here can be used to get ahead of a school test.</p></div>
 <h2>Parents: hear when it opens</h2>
 <p>We'll email you once, when the first part opens, and occasionally after that. We only take a parent's or carer's details, never a student's.</p>
 <!-- KIT PARENT FORM: separate Kit form (tag "parent"); replace KIT_PARENT_FORM_ID. Not wired yet. -->
-<form class="parent-form" action="https://app.kit.com/forms/KIT_PARENT_FORM_ID/subscriptions" method="post">
+<form class="parent-form" action="#" onsubmit="return false">
 <label>Your first name<input name="fields[first_name]" type="text" autocomplete="given-name" required></label>
 <label>Your email<input name="email_address" type="email" autocomplete="email" required></label>
 <label class="check"><input type="checkbox" required> I'm a parent or carer, aged 18 or over.</label>
-<button class="btn" type="submit">Tell me when it opens</button>
+<button class="btn" type="button" disabled style="opacity:.55;cursor:not-allowed">Opens in 2027</button>
 <p class="small">Unsubscribe any time. <a href="privacy.html">Privacy notice</a></p>
 </form>
 <p class="small" style="margin-top:28px">Are you a student? Ask a parent or carer to sign up for you. Teachers: <a href="index.html">see PhysIQ for schools</a>.</p>

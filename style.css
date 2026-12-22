@@ -211,3 +211,6 @@ html{overflow-x:clip}
 .students .head .lead{max-width:720px}
 .students .ways{grid-template-columns:repeat(3,1fr)}
 @media (max-width:1000px){.students .ways{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+.demos a.way{display:block;text-decoration:none;color:inherit;transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s}
+.demos a.way:hover{transform:translate(-6px,-6px);box-shadow:6px 6px 0 var(--neon);border-color:var(--neon)}
+.demos a.way p{color:var(--soft)}

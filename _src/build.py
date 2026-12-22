@@ -17,6 +17,8 @@ HEAD = """<!DOCTYPE html>
 <title>{title}</title>
 <meta name="description" content="{desc}">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="robots" content="noindex, nofollow">
+<script src="/gate.js"></script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>

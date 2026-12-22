@@ -6,6 +6,8 @@
 <title>PhysIQ | GCSE Physics booklets written by a Head of Physics</title>
 <meta name="description" content="Lesson-by-lesson AQA GCSE Physics and Combined Science booklets, written by a Head of Physics and tested in real classrooms. Sign up for two full lessons free.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="robots" content="noindex, nofollow">
+<script src="/gate.js"></script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,12 +31,12 @@
 <p class="sub">Lesson-by-lesson booklets written by a Head of Physics, so whoever is teaching physics can teach it well, specialist or not. Sign up now for two full lessons free, with answers and mark schemes, sent to you in January.</p>
 <!-- KIT FORM: replace KIT_FORM_ID with the form id from Kit (Grow > Landing pages & forms > your form > Publish > HTML).
      Custom fields "school" and "role" must exist in Kit. Lessons are emailed by broadcast once released. -->
-<form class="signup" action="https://app.kit.com/forms/KIT_FORM_ID/subscriptions" method="post">
+<form class="signup" action="#" onsubmit="return false" aria-label="Sign-up (opens in January)">
 <label>First name<input id="fname" name="fields[first_name]" type="text" autocomplete="given-name" required></label>
 <label>School email<input id="email" name="email_address" type="email" autocomplete="email" required></label>
 <label>School (optional)<input id="school" name="fields[school]" type="text" autocomplete="organization"></label>
 <label>Your role<select id="role" name="fields[role]"><option>Head of Physics</option><option>Head of Science</option><option>Physics teacher</option><option>Other</option></select></label>
-<button class="btn full" type="submit">Reserve my free lessons</button>
+<button class="btn full" type="button" disabled style="opacity:.55;cursor:not-allowed">Sign-ups open in January</button>
 <p class="small full">We'll email you both lessons in January, then occasional PhysIQ news. Unsubscribe any time. <a href="privacy.html">Privacy notice</a></p>
 </form>
 </div>
@@ -173,8 +175,8 @@
 <div class="head"><h2>One price for your whole department</h2><p class="lead">Every teacher at your school is covered, and every file carries a "Licensed to" footer with your school's name.</p></div>
 <!-- PAYHIP: at launch, swap the two "Register interest" mailto links for Payhip product links ("Buy the booklets", "Subscribe my department"). -->
 <div class="prices">
-<div class="price"><span class="tag">Start here</span><h3>Booklets</h3><p class="amt">£195<small> once</small></p><p>Every PhysIQ booklet released so far as editable Word files for your whole department, yours to keep. If you move to a subscription later, the £195 comes off your first year.</p><a href="mailto:hello@physiq.uk?subject=Booklets%20-%20register%20interest">Register interest</a></div>
-<div class="price main"><span class="tag">Most departments choose this</span><h3>Department</h3><p class="amt">£395<small> a year</small></p><p class="band-note">£295 under 600 pupils, £395 for 600 to 1,200, £495 over 1,200.</p><p class="founding"><b>Founding offer:</b> the first 25 schools pay £199 for year one and £295 for year two.</p><p>All the booklets, plus the members' site: answer booklets with Teacher's Eye notes, my hand-annotated copy of every booklet, tests and mark schemes, with slides and lesson plans added as they're ready. Fresh assessments every year and every new topic, including the new-specification version.</p><a href="mailto:hello@physiq.uk?subject=Department%20founding%20offer%20-%20register%20interest">Register interest</a></div>
+<div class="price"><span class="tag">Start here</span><h3>Booklets</h3><p class="amt">£195<small> once</small></p><p>Every PhysIQ booklet released so far as editable Word files for your whole department, yours to keep. If you move to a subscription later, the £195 comes off your first year.</p><a aria-disabled="true" style="pointer-events:none;opacity:.6">Orders open in January</a></div>
+<div class="price main"><span class="tag">Most departments choose this</span><h3>Department</h3><p class="amt">£395<small> a year</small></p><p class="band-note">£295 under 600 pupils, £395 for 600 to 1,200, £495 over 1,200.</p><p class="founding"><b>Founding offer:</b> the first 25 schools pay £199 for year one and £295 for year two.</p><p>All the booklets, plus the members' site: answer booklets with Teacher's Eye notes, my hand-annotated copy of every booklet, tests and mark schemes, with slides and lesson plans added as they're ready. Fresh assessments every year and every new topic, including the new-specification version.</p><a aria-disabled="true" style="pointer-events:none;opacity:.6">Orders open in January</a></div>
 <div class="price"><span class="tag">10 schools only</span><h3>Partner School</h3><p class="amt"><small>from </small>£995<small> a year</small></p><p class="band-note">£995, £1,250 or £1,495 by school size.</p><p>Everything in Department, plus a 90-minute live online session for your team on teaching physics as a non-specialist, a live Q&amp;A with me every term, a custom mock paper each year with mark scheme, booklets with your school's logo on the covers, and priority email support. Online auto-marked homework checking is coming in spring.</p><a href="departments.html">Ask about this</a></div>
 </div>
 <p class="note"><!-- TRUST-OFFER: threshold and one-discount rule await Dan (mkt-24) --><b>Trusts:</b> each school is priced on its own size, and each gets 15% off its first-year price when three or more schools in the same trust join. One discount per school: you get whichever is bigger.</p>
