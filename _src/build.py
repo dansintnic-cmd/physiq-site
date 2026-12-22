@@ -41,7 +41,8 @@ FOOT = """</main>
 </div>
 <nav aria-label="Footer">
 <a href="privacy.html">Privacy</a>
-<a href="licence.html">Licence terms</a>
+<a href="licence.html">Licence</a>
+<a href="terms.html">Terms of sale</a>
 <a href="departments.html">Invoices and orders</a>
 <span>hello@physiq.uk</span>
 </nav>
