@@ -243,7 +243,7 @@ function draw(top){keep();app.innerHTML=({start,ask,end})[D.view]();if(top){scro
 
 const ready=()=>D.course&&D.tier&&D.units.length;
 function start(){const U=units(),all=U.length===D.units.length;return`<div class="col">
-<section><h1 class="big" tabindex="-1" data-h>Find your weak spots in five minutes</h1><p class="lead">Ten quick GCSE Physics questions, marked as you go. At the end you'll see what to work on first. There's no sign-up, and your answers stay on this device.</p></section>
+<section><h1 class="big" tabindex="-1" data-h>Find your weak spots</h1><p class="lead">Ten quick GCSE Physics questions, marked as you go. At the end you'll see what to work on first. There's no sign-up, and your answers stay on this device.</p></section>
 <fieldset><legend>Which course are you doing?</legend><div class="two"><button data-set="course:C" ${press(D.course==='C')}>Combined<small>Two science GCSEs</small></button><button data-set="course:P" ${press(D.course==='P')}>Triple<small>Physics as its own GCSE</small></button></div></fieldset>
 <fieldset><legend>Which tier?</legend><div class="two"><button data-set="tier:F" ${press(D.tier==='F')}>Foundation<small>Grades 1 to 5</small></button><button data-set="tier:H" ${press(D.tier==='H')}>Higher<small>Grades 4 to 9</small></button></div><p class="soft">If you don't know yet, pick Foundation. You can do it again on Higher.</p></fieldset>
 <fieldset><legend>Which topics have you been taught?</legend><div class="pick">${U.map(([u,n])=>`<button data-unit="${u}" ${press(D.units.includes(u))}><i aria-hidden="true"></i>${n}</button>`).join('')}</div><div><button class="text" data-all="${all?0:1}">${all?'Clear them all':'Choose them all'}</button></div></fieldset>
