@@ -195,3 +195,19 @@ body{background-color:#000;background-image:linear-gradient(var(--line) 1px,tran
 .price .band-note{margin:-4px 0 0;font:400 13px var(--mono);color:var(--dim)}
 #future .ways,#homework .ways{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.way sup a+a{margin-left:4px}
 html{overflow-x:clip}
+.who-switch{display:flex;flex-wrap:wrap;width:max-content;max-width:100%;border:1px solid #2a2a2a;margin:0 0 28px;background:var(--card)}
+.who-switch a{padding:10px 18px;font:500 14px var(--mono);color:var(--soft);text-decoration:none;transition:color .2s var(--ease),background .2s var(--ease)}
+.who-switch a:hover{color:var(--ink)}
+.who-switch a.on{background:var(--neon);color:#000}
+.students .ways{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.never{border-left:3px solid var(--neon);padding:16px 20px;background:var(--card);margin:32px 0}
+.ai-label{display:inline-block;font:500 12px var(--mono);color:#000;background:var(--neon);padding:2px 8px;margin-left:8px;vertical-align:middle}
+.parent-form{display:grid;gap:14px;max-width:520px;margin-top:20px}
+.parent-form label{display:grid;gap:6px;font:500 13px var(--mono);color:var(--soft)}
+.parent-form input{padding:12px;background:#000;border:1px solid #2a2a2a;color:var(--ink);font:400 16px var(--sans)}
+.parent-form .check{display:flex;gap:10px;align-items:flex-start;font:400 15px/1.5 var(--sans);color:var(--soft)}
+.parent-form .check input{margin-top:4px}
+.students .kicker{display:inline-block;margin:0 0 20px;font:500 13px var(--mono);color:var(--neon);border-left:3px solid var(--neon);padding:4px 0 4px 12px}
+.students .head .lead{max-width:720px}
+.students .ways{grid-template-columns:repeat(3,1fr)}
+@media (max-width:1000px){.students .ways{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
