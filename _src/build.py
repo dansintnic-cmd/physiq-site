@@ -25,10 +25,10 @@ HEAD = """<!DOCTYPE html>
 <header class="top"><div class="wrap">
 <a class="logo" href="index.html">{logo}<span class="word">Phys<span>IQ</span></span></a>
 <nav aria-label="Main">
-<a href="index.html#booklets">Booklets</a>
-<a href="index.html#free">Free lessons</a>
+<a href="booklets.html">Booklets</a>
+<a href="free-lessons.html">Free lessons</a>
 <a href="departments.html">For departments</a>
-<a href="index.html#about">About</a>
+<a href="about.html">About</a>
 <a href="students.html">Students</a>
 <a class="btn" href="index.html#signup">Get 2 free lessons</a>
 </nav>
@@ -56,5 +56,7 @@ for f in sorted(src.glob("*.body.html")):
     lines = re.sub(r"<!--.*?-->\n?", "", f.read_text(encoding="utf-8"), flags=re.S).split("\n", 2)
     title, desc, body = lines[0].strip(), lines[1].strip(), lines[2]
     page = HEAD.format(title=title, desc=desc, logo=LOGO) + body + FOOT
+    _out = f.name.replace(".body.html", ".html")
+    page = page.replace(f'<a href="{_out}">', f'<a href="{_out}" aria-current="page">', 1)
     (out / f.name.replace(".body", "")).write_text(page, encoding="utf-8")
     print("built", f.name.replace(".body", ""))
