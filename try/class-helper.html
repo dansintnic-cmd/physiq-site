@@ -30,7 +30,7 @@ h3{font-size:1.0625rem;line-height:1.25;margin:0}
 p{margin:0}
 b{font-weight:700}
 button{font:inherit;font-weight:600;color:var(--ink);background:none;border:2px solid var(--rule);min-height:46px;padding:8px 14px;cursor:pointer;touch-action:manipulation;text-align:left}
-button:hover:not(:disabled){border-color:var(--live)}
+@media(hover:hover){button:hover:not(:disabled){border-color:var(--live)}}
 button:disabled{cursor:default}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 .go{background:var(--live);border-color:var(--live);color:var(--on-live);font-weight:700;text-align:center}
@@ -197,6 +197,7 @@ ol.rule{margin:0;padding-left:1.3em;display:grid;gap:8px}
 .score .k{width:44px;display:block}
 .score b.n{font-size:1.25rem}
 a{color:var(--live);text-underline-offset:3px}
+.skip{color:var(--soft);justify-self:start;font-weight:500;font-size:.9375rem}
 </style>
 </head>
 <body><div style="background:#0B0B0B;border-bottom:1px solid #2a2a2a;color:#A3A3A3;font:14px/1.4 Arial,sans-serif;padding:10px 16px;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;align-items:center"><span><b style="color:#44D62C">Early demo.</b> Any record shown belongs to Curious Comet, a made-up student. Nothing leaves your browser.</span><a href="../students.html#try" style="color:#44D62C">&larr; Back to PhysIQ</a></div>
@@ -205,7 +206,7 @@ a{color:var(--live);text-underline-offset:3px}
 </header>
 <nav><div class="wrap"><div id="steps" role="list"></div></div></nav>
 <main class="wrap" id="main"></main>
-<footer class="wrap"><p>© PhysIQ. Trial page. No login is needed. Nothing you tap or type is saved or sent anywhere, so it is gone when you close the page.</p></footer>
+<footer class="wrap"><p>© PhysIQ. Trial page. No login is needed. Your marks, your skips and your next-lesson guess are kept on this device only, so that your progress can be shown to you. Nothing is sent anywhere, and nobody else sees it.</p></footer>
 <script>
 /* All the words, numbers and answers for the class helper. No page code in here.
    Nuclide symbols are written {A|Z|Sym} and drawn by the page.
@@ -618,12 +619,48 @@ if (typeof module !== "undefined") module.exports = CONTENT;
 
 </script>
 <script>
+/* PhysIQ shared results, version 1. Paste this into any practice tool so that it can feed the mastery tracker.
+   Nothing leaves the browser: results are added to one list in localStorage. No names, no typed answers.
+
+   ONE RESULT
+   {v:1, t: time in ms, src: which tool, sp: spec point '4.4.2.3', kind: one letter, lvl: 'Core'|'Stretch'|'Challenge',
+    end: how it finished, got, max: marks, help: 0 none | 1 hint or second go | 2 saw the solution first,
+    soft: true for multiple choice or self-marked (counts half), mins, set: only for 'off', the setting's name}
+
+   src   lesson, drill, basics, graph, spot, practical, cards, checkpoint, test, avoid (the "you've been avoiding these" test), check (weak spot check), marking
+   sp    from mastery-tracker/_build/spec.js (91 points). '' only when a setting covers a kind of question and no one topic.
+   kind  f facts, c calculations, r rearranging, u unit changes, g graphs and data, p practicals, e short explanations, s 6-mark answers.
+         '' only when a setting covers a topic and no one kind of question.
+   end   done     answered
+         skipped  pressed Skip, or left blank and moved past it
+         later    was suggested and put off
+         left     started this question and gave up. Send one, for the question they were on. Not for questions never reached.
+         timeout  the clock ran out. Recorded, but never counted as avoiding.
+         off      a setting was switched off when a session started */
+const PHYSIQ_KEY='physiq-results-v1';
+function sendResults(list){
+ try{const old=JSON.parse(localStorage.getItem(PHYSIQ_KEY)||'[]');
+  localStorage.setItem(PHYSIQ_KEY,JSON.stringify([...(Array.isArray(old)?old:[]),...list].slice(-5000)))}catch(e){}
+ return list}
+const result=o=>({v:1,t:Date.now(),src:'',sp:'',kind:'',lvl:'Stretch',end:'done',got:0,max:0,help:0,soft:false,mins:0,...o});
+/* Call once when a session STARTS, once for each group of settings.
+   group: [{set:'Best-fit lines', on:true, sp:['4.5.3'], kind:'g'}, ...]: every toggle in the group, and whether it is on now.
+   If less than half the group is on, the student is choosing what to practise, which isn't avoiding, so nothing is recorded.
+   Leave out toggles that aren't about physics (clock, sound, number of questions) and any that are off by default. */
+function settingsOff(src,group,t=Date.now()){
+ if(group.filter(g=>g.on).length<group.length/2)return[];
+ return group.filter(g=>!g.on).flatMap(g=>(g.sp&&g.sp.length?g.sp:['']).filter(sp=>sp||g.kind).map(sp=>result({t,src,sp,kind:g.kind||'',end:'off',set:g.set})))}
+if(typeof module!=='undefined')module.exports={PHYSIQ_KEY,sendResults,result,settingsOff};
+
+</script>
+<script>
 const KELVIN = {"sine": "<svg class=\"k k-sine\" viewBox=\"0 -100 260 282\" aria-hidden=\"true\"><rect x=\"177\" y=\"-8\" width=\"18\" height=\"10\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><polyline points=\"186,0 190,-34 176,-52 194,-80\" fill=\"none\" stroke=\"var(--k-line)\" stroke-width=\"4\" stroke-linejoin=\"miter\"/><circle cx=\"194\" cy=\"-84\" r=\"7\" fill=\"var(--k-tip)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><polygon points=\"34,0 226,0 250,24 250,152 226,176 34,176 10,152 10,24\" fill=\"var(--k-body)\" stroke=\"var(--k-line)\" stroke-width=\"4\" stroke-linejoin=\"miter\"/><rect x=\"32\" y=\"24\" width=\"150\" height=\"112\" rx=\"0\" fill=\"var(--k-screen)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><line x1=\"62.0\" y1=\"27\" x2=\"62.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"92.0\" y1=\"27\" x2=\"92.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"122.0\" y1=\"27\" x2=\"122.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"152.0\" y1=\"27\" x2=\"152.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"52.0\" x2=\"179\" y2=\"52.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"80.0\" x2=\"179\" y2=\"80.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"108.0\" x2=\"179\" y2=\"108.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><path d=\"M40.0,80.0 L41.3,76.5 L42.7,73.0 L44.0,69.7 L45.4,66.5 L46.7,63.5 L48.0,60.8 L49.4,58.4 L50.7,56.4 L52.1,54.7 L53.4,53.4 L54.7,52.5 L56.1,52.1 L57.4,52.1 L58.8,52.5 L60.1,53.4 L61.4,54.7 L62.8,56.4 L64.1,58.4 L65.5,60.8 L66.8,63.5 L68.1,66.5 L69.5,69.7 L70.8,73.0 L72.2,76.5 L73.5,80.0 L74.8,83.5 L76.2,87.0 L77.5,90.3 L78.9,93.5 L80.2,96.5 L81.5,99.2 L82.9,101.6 L84.2,103.6 L85.6,105.3 L86.9,106.6 L88.2,107.5 L89.6,107.9 L90.9,107.9 L92.3,107.5 L93.6,106.6 L94.9,105.3 L96.3,103.6 L97.6,101.6 L99.0,99.2 L100.3,96.5 L101.6,93.5 L103.0,90.3 L104.3,87.0 L105.7,83.5 L107.0,80.0 L108.3,76.5 L109.7,73.0 L111.0,69.7 L112.4,66.5 L113.7,63.5 L115.0,60.8 L116.4,58.4 L117.7,56.4 L119.1,54.7 L120.4,53.4 L121.7,52.5 L123.1,52.1 L124.4,52.1 L125.8,52.5 L127.1,53.4 L128.4,54.7 L129.8,56.4 L131.1,58.4 L132.5,60.8 L133.8,63.5 L135.1,66.5 L136.5,69.7 L137.8,73.0 L139.2,76.5 L140.5,80.0 L141.8,83.5 L143.2,87.0 L144.5,90.3 L145.9,93.5 L147.2,96.5 L148.5,99.2 L149.9,101.6 L151.2,103.6 L152.6,105.3 L153.9,106.6 L155.2,107.5 L156.6,107.9 L157.9,107.9 L159.3,107.5 L160.6,106.6 L161.9,105.3 L163.3,103.6 L164.6,101.6 L166.0,99.2 L167.3,96.5 L168.6,93.5 L170.0,90.3 L171.3,87.0 L172.7,83.5 L174.0,80.0\" fill=\"none\" stroke=\"var(--k-trace)\" stroke-width=\"4.3076923076923075\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"218\" cy=\"50\" r=\"14\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><line x1=\"218\" y1=\"50\" x2=\"209.6\" y2=\"41.6\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><circle cx=\"218\" cy=\"98\" r=\"14\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><line x1=\"218\" y1=\"98\" x2=\"224.8\" y2=\"88.3\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><rect x=\"210\" y=\"128\" width=\"16\" height=\"10\" fill=\"var(--k-tip)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><line x1=\"32\" y1=\"154\" x2=\"182\" y2=\"154\" stroke=\"var(--k-line)\" stroke-width=\"3\"/></svg>", "spiky": "<svg class=\"k k-spiky\" viewBox=\"0 -100 260 282\" aria-hidden=\"true\"><rect x=\"177\" y=\"-8\" width=\"18\" height=\"10\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><polyline points=\"186,0 186,-46 189,-82\" fill=\"none\" stroke=\"var(--k-line)\" stroke-width=\"4\" stroke-linejoin=\"miter\"/><circle cx=\"189\" cy=\"-88\" r=\"7\" fill=\"var(--k-tip)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><polygon points=\"34,0 226,0 250,24 250,152 226,176 34,176 10,152 10,24\" fill=\"var(--k-body)\" stroke=\"var(--k-line)\" stroke-width=\"4\" stroke-linejoin=\"miter\"/><rect x=\"32\" y=\"24\" width=\"150\" height=\"112\" rx=\"0\" fill=\"var(--k-screen)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><line x1=\"62.0\" y1=\"27\" x2=\"62.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"92.0\" y1=\"27\" x2=\"92.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"122.0\" y1=\"27\" x2=\"122.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"152.0\" y1=\"27\" x2=\"152.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"52.0\" x2=\"179\" y2=\"52.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"80.0\" x2=\"179\" y2=\"80.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"108.0\" x2=\"179\" y2=\"108.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><path d=\"M40.0,80.0 L47.4,76.2 L54.9,100.9 L62.3,49.6 L69.8,91.4 L77.2,43.9 L84.7,114.2 L92.1,72.4 L99.6,57.2 L107.0,108.5 L114.4,64.8 L121.9,87.6 L129.3,47.7 L136.8,102.8 L144.2,76.2 L151.7,61.0 L159.1,116.1 L166.6,68.6 L174.0,80.0\" fill=\"none\" stroke=\"var(--k-trace)\" stroke-width=\"4.3076923076923075\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"218\" cy=\"50\" r=\"14\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><line x1=\"218\" y1=\"50\" x2=\"209.6\" y2=\"41.6\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><circle cx=\"218\" cy=\"98\" r=\"14\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><line x1=\"218\" y1=\"98\" x2=\"224.8\" y2=\"88.3\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><rect x=\"210\" y=\"128\" width=\"16\" height=\"10\" fill=\"var(--k-tip)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><line x1=\"32\" y1=\"154\" x2=\"182\" y2=\"154\" stroke=\"var(--k-line)\" stroke-width=\"3\"/></svg>", "flat": "<svg class=\"k k-flat\" viewBox=\"0 -100 260 282\" aria-hidden=\"true\"><rect x=\"177\" y=\"-8\" width=\"18\" height=\"10\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><polyline points=\"186,0 190,-34 176,-52 194,-80\" fill=\"none\" stroke=\"var(--k-line)\" stroke-width=\"4\" stroke-linejoin=\"miter\"/><circle cx=\"194\" cy=\"-84\" r=\"7\" fill=\"var(--k-tip)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><polygon points=\"34,0 226,0 250,24 250,152 226,176 34,176 10,152 10,24\" fill=\"var(--k-body)\" stroke=\"var(--k-line)\" stroke-width=\"4\" stroke-linejoin=\"miter\"/><rect x=\"32\" y=\"24\" width=\"150\" height=\"112\" rx=\"0\" fill=\"var(--k-screen)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><line x1=\"62.0\" y1=\"27\" x2=\"62.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"92.0\" y1=\"27\" x2=\"92.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"122.0\" y1=\"27\" x2=\"122.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"152.0\" y1=\"27\" x2=\"152.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"52.0\" x2=\"179\" y2=\"52.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"80.0\" x2=\"179\" y2=\"80.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"108.0\" x2=\"179\" y2=\"108.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><path d=\"M40.0,80.0 L174.0,80.0\" fill=\"none\" stroke=\"var(--k-trace)\" stroke-width=\"4.3076923076923075\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"218\" cy=\"50\" r=\"14\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><line x1=\"218\" y1=\"50\" x2=\"209.6\" y2=\"41.6\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><circle cx=\"218\" cy=\"98\" r=\"14\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><line x1=\"218\" y1=\"98\" x2=\"224.8\" y2=\"88.3\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><rect x=\"210\" y=\"128\" width=\"16\" height=\"10\" fill=\"var(--k-tip)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><line x1=\"32\" y1=\"154\" x2=\"182\" y2=\"154\" stroke=\"var(--k-line)\" stroke-width=\"3\"/></svg>"};
 const BOOKLET = {"atoms": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 1 (Atomic Basics) and lesson 2 (Isotopes).", "model": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 10 (Development of the Model of the Atom) and lesson 11 (Rutherford Scattering).", "decay": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 3 (Nature of Decay) and lesson 8 (Structure of Radiation).", "stops": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 9 (Properties of Radiation).", "equations": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 12 (Nuclear Equations).", "halflife": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 4 (Half-Life Theory), lesson 5 (Half-Life Modelling Practical), lesson 6 (Half-Life Graphs) and lesson 7 (Half-Life Calculations)."};
 </script>
 <script>
 // Draws the class helper from CONTENT and marks answers on the page.
-// Nothing is stored or sent: everything lives in S and is lost when the page closes.
+// Nothing is sent anywhere. Two things are kept on the device: each answered question goes to the shared results list
+// (shared/results.js), and the next-lesson guess is kept so the answer can be given on a later visit.
 const T = CONTENT.topics, BY = Object.fromEntries(T.map(t => [t.id, t]));
 const MAX_PICKS = 3;
 // Where a shaky "what you need already" check sends the student.
@@ -639,6 +676,11 @@ const rich = s => String(s).replace(/\{([^|}]+)\|([^|}]+)\|([^}]+)\}/g,
 const kel = (face, say, sub) => `<div class="kel">${KELVIN[face]}<div class="bubble"><span class="who">K.E.L.V.I.N.</span><span class="say">${say}</span>${sub ? `<span class="sub">${sub}</span>` : ""}</div></div>`;
 const qState = id => S.ans[id] || (S.ans[id] = { tries: 0, done: false, ok: false, bad: [], v: "", msg: "" });
 const pState = id => S.prep[id] || (S.prep[id] = { ready: [], guess: null, shown: false });
+// The lesson a student is waiting for, and their guess: {next: topic id, guess: option number, t: time}.
+const WAIT_KEY = "physiq-helper-v1";
+const waiting = () => { try { const w = JSON.parse(localStorage.getItem(WAIT_KEY) || "null"); return w && BY[w.next] && BY[w.next].prep.wonder.options[w.guess] != null ? w : null; } catch (e) { return null; } };
+const setWaiting = w => { try { w ? localStorage.setItem(WAIT_KEY, JSON.stringify(w)) : localStorage.removeItem(WAIT_KEY); } catch (e) { } };
+const record = (q, st) => sendResults([result({ src: "lesson", sp: q.sp, kind: q.kind, lvl: q.lvl, end: st.skip ? "skipped" : "done", got: st.ok ? 1 : 0, max: 1, help: st.skip ? 0 : st.ok ? (st.tries > 1 ? 1 : 0) : 2, soft: q.type === "mc" })]);
 
 // Reads what a student typed: "1 440", "1,440" and "85 Bq" all work.
 function parseNum(raw) {
@@ -718,7 +760,11 @@ function numHtml(q, st) {
   return `<div class="row"><label class="small" for="in-${q.id}">Your answer</label><input type="text" inputmode="decimal" autocomplete="off" id="in-${q.id}" data-in="${q.id}" value="${esc(st.v)}" class="${st.done ? (st.ok ? "ok" : "no") : ""}" ${st.done ? "disabled" : ""}><span>${q.unit}</span>
     ${st.done ? "" : `<button type="button" class="go" data-check="${q.id}">Check</button>`}</div>`;
 }
+function skipHtml(q, st) {
+  return st.done ? "" : `<button type="button" class="link skip" data-skip="${q.id}">Skip this one</button>`;
+}
 function fbHtml(q, st) {
+  if (st.skip) return `<div class="fb"><span class="head">Skipped.</span><span>${rich(q.sol)}</span></div>`;
   if (st.done && st.ok) return `<div class="fb right"><span class="head">${st.tries === 1 ? "Right first time." : "Right on the second go."}</span><span>${rich(q.sol)}</span></div>`;
   if (st.done) return `<div class="fb wrong"><span class="head">Not this time. Here is how it works.</span><span>${rich(q.sol)}</span></div>`;
   if (st.msg) return `<div class="fb care"><span class="head">Not quite. One more go.</span><span>${rich(st.msg)}</span></div>`;
@@ -727,7 +773,7 @@ function fbHtml(q, st) {
 function questionCard(q, n, of) {
   const st = qState(q.id);
   return `<section class="card" id="card-${q.id}"><div class="eyebrow"><span>Question ${n} of ${of}</span><span class="tag">${q.lvl}</span></div>
-    <p class="q">${rich(q.q)}</p>${q.type === "mc" ? mcHtml(q, st) : numHtml(q, st)}<div aria-live="polite">${fbHtml(q, st)}</div></section>`;
+    <p class="q">${rich(q.q)}</p>${q.type === "mc" ? mcHtml(q, st) : numHtml(q, st)}${skipHtml(q, st)}<div aria-live="polite">${fbHtml(q, st)}</div></section>`;
 }
 function answer(q, good, trapMsg) {
   const st = qState(q.id);
@@ -735,16 +781,23 @@ function answer(q, good, trapMsg) {
   if (good) { st.done = st.ok = true; }
   else if (st.tries >= 2) { st.done = true; }
   else st.msg = trapMsg;
+  if (st.done) record(q, st);
 }
 
 // ---------- views ----------
 function home() {
+  const w = waiting();
+  if (w && !S.later) return kel("sine", `Have you had the lesson on ${BY[w.next].name.toLowerCase()} yet?`, "You made a guess last time. I've kept it for you.") + `
+  <div class="menu">
+    <button type="button" data-had="1"><b>Yes, I've had it</b><span>Tell me how my guess did.</span></button>
+    <button type="button" data-had="0"><b>Not yet</b><span>Keep my guess and show me the menu.</span></button>
+  </div>`;
   return kel("sine", "What are you doing in class?", "Tell me, and I'll line up the right notes and questions. No typing needed.") + `
   <div class="menu">
     <button type="button" data-go="pick"><b>What we've done in class</b><span>Short notes and questions on up to your last three topics.</span></button>
     <button type="button" data-go="pickNext"><b>Getting ready for next lesson</b><span>Five minutes, so the lesson makes more sense when you get there.</span></button>
   </div>
-  <p class="small">This trial covers six topics from ${CONTENT.unit}.</p>`;
+  <p class="small">This is a first look, with six topics from ${CONTENT.unit}. More topics are on the way.</p>`;
 }
 function topicButtons(multi) {
   return `<p class="unit">${CONTENT.unit}</p><div class="menu pick">` + T.map(t => {
@@ -774,7 +827,7 @@ function topicView(t) {
 }
 const tally = t => {
   const st = t.questions.map(q => qState(q.id));
-  return { right: st.filter(s => s.ok).length, first: st.filter(s => s.ok && s.tries === 1).length, tried: st.filter(s => s.done).length, n: st.length };
+  return { right: st.filter(s => s.ok).length, first: st.filter(s => s.ok && s.tries === 1).length, tried: st.filter(s => s.done && !s.skip).length, skipped: st.filter(s => s.skip).length, seen: st.filter(s => s.done).length, n: st.length };
 };
 function results() {
   const rows = S.picks.map(id => ({ t: BY[id], ...tally(BY[id]) }));
@@ -784,9 +837,9 @@ function results() {
   let h = kel(overall, !tried ? "You haven't tried any questions yet." : overall === "sine" ? "Strong signal. That's going in well." : overall === "spiky" ? "Getting there. A few to look at again." : "Signal's weak on this. Notes first, then another go.",
     tried ? `${right} right out of ${tried} tried.` : "Go back and have a go. Two tries at each.");
   h += `<section class="card"><div class="eyebrow"><span>How it went</span></div>` + rows.map(r =>
-    `<div class="score">${KELVIN[face(r)]}<span><b>${r.t.name}</b><br><span class="small">${r.tried ? `${r.first} right first time` : "not tried yet"}${r.tried && r.tried < r.n ? `, ${r.n - r.tried} not tried` : ""}</span></span><b class="n">${r.right}/${r.n}</b></div>`).join("") + `</section>`;
+    `<div class="score">${KELVIN[face(r)]}<span><b>${r.t.name}</b><br><span class="small">${r.tried ? `${r.first} right first time` : "none tried yet"}${r.skipped ? `, ${r.skipped} skipped` : ""}${r.seen && r.seen < r.n ? `, ${r.n - r.seen} not reached` : ""}</span></span><b class="n">${r.right}/${r.n}</b></div>`).join("") + `</section>`;
   const again = [];
-  for (const r of rows) for (const q of r.t.questions) { const s = qState(q.id); if (s.done && (!s.ok || s.tries > 1)) again.push(`<li><b>${r.t.name}:</b> ${r.t.notes[q.note][0].toLowerCase()}</li>`); }
+  for (const r of rows) for (const q of r.t.questions) { const s = qState(q.id); if (s.done && !s.skip && (!s.ok || s.tries > 1)) again.push(`<li><b>${r.t.name}:</b> ${r.t.notes[q.note][0].toLowerCase()}</li>`); }
   if (again.length) h += `<section class="card"><div class="eyebrow"><span>Read these notes again</span></div><ul class="todo">${[...new Set(again)].join("")}</ul></section>`;
   h += `<div class="foot"><button type="button" data-tab="${S.picks.length - 1}">Back</button><button type="button" class="go" data-go="pickNext">Get ready for next lesson</button></div>`;
   return h;
@@ -810,9 +863,9 @@ function prep(t) {
   h += `<section class="card"><div class="eyebrow"><span>4. One thing to wonder about</span></div><p class="q">${p.wonder.q}</p><div class="opts">` + p.wonder.options.map((o, i) => {
     const mine = st.guess === i, cls = st.shown ? (i === p.wonder.right ? "right" : mine ? "wrong" : "dim") : mine ? "held" : "";
     return `<button type="button" data-guess="${i}" class="${cls}" ${st.shown ? "disabled" : ""}><span class="mk">${st.shown ? (i === p.wonder.right ? "✓" : mine ? "✗" : "ABC"[i]) : mine ? "●" : "ABC"[i]}</span><span>${o}</span></button>`;
-  }).join("") + `</div>` + (st.guess != null && !st.shown ? `<div class="fb care"><span class="head">Guess noted.</span><span>I'm not telling you yet. You can change it until the lesson. Take it with you and see if you were right.</span></div>` : "") + `</section>`;
+  }).join("") + `</div>` + (st.guess != null && !st.shown ? `<div class="fb care"><span class="head">Guess noted.</span><span>I'm not telling you yet. You can change it until the lesson. I'll keep it on this device and ask you about it next time you open this page.</span></div>` : "") + `</section>`;
   h += `<section class="card lock"><div class="eyebrow"><span>After the lesson</span></div>`;
-  if (!st.shown) h += `<p class="small">Come back when you've had the lesson and I'll tell you how your guess did.</p><button type="button" class="go" data-shown="1" ${st.guess == null ? "disabled" : ""}>${st.guess == null ? "Make a guess first" : "I've had this lesson"}</button>`;
+  if (!st.shown) h += `<p class="small">Come back on this device when you've had the lesson and I'll tell you how your guess did.</p><button type="button" class="go" data-shown="1" ${st.guess == null ? "disabled" : ""}>${st.guess == null ? "Make a guess first" : "I've had this lesson"}</button>`;
   else h += `<div class="fb ${st.guess === p.wonder.right ? "right" : "care"}"><span class="head">${st.guess === p.wonder.right ? "Your guess was right." : "Your guess was off, which makes the real answer easier to remember."}</span><span>${rich(p.after)}</span></div><button type="button" class="go" data-notes="${t.id}">Notes and questions on this topic</button>`;
   h += `</section><div class="foot"><button type="button" data-go="pickNext">Choose a different lesson</button></div>`;
   return h;
@@ -833,7 +886,7 @@ function draw(keep) {
   const y = window.scrollY;
   document.getElementById("course").textContent = "Class helper, trial";
   let tabs = "";
-  if (S.view === "class") tabs = S.picks.map((id, i) => `<button type="button" data-tab="${i}" ${S.tab === i ? 'aria-current="step"' : ""} class="${tally(BY[id]).tried === BY[id].questions.length ? "done" : ""}"><span class="n">${i + 1}</span>${BY[id].name}</button>`).join("") +
+  if (S.view === "class") tabs = S.picks.map((id, i) => `<button type="button" data-tab="${i}" ${S.tab === i ? 'aria-current="step"' : ""} class="${tally(BY[id]).seen === BY[id].questions.length ? "done" : ""}"><span class="n">${i + 1}</span>${BY[id].name}</button>`).join("") +
     `<button type="button" data-tab="${S.picks.length}" ${S.tab === S.picks.length ? 'aria-current="step"' : ""}>How it went</button>`;
   strip.innerHTML = tabs; strip.parentElement.parentElement.hidden = !tabs;
   document.getElementById("home").hidden = S.view === "home";
@@ -846,7 +899,14 @@ const findQ = id => T.flatMap(t => t.questions).find(q => q.id === id);
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || b.disabled) return;
   const d = b.dataset;
-  if (b.id === "home") { S = blank(); return draw(); }
+  if (b.id === "home") { S = blank(); S.later = true; return draw(); }
+  if (d.had) {
+    const w = waiting();
+    if (d.had === "1" && w) { S.next = w.next; S.view = "prep"; const p = pState(w.next); p.guess = w.guess; p.shown = true; setWaiting(null); }
+    else S.later = true;
+    return draw();
+  }
+  if (d.skip) { const q = findQ(d.skip), st = qState(q.id); st.done = st.skip = true; record(q, st); return draw(true); }
   if (d.go) { S.view = d.go; if (d.go === "class") S.tab = 0; return draw(); }
   if (d.pick) {
     if (S.view === "pickNext") { S.next = d.pick; S.view = "prep"; return draw(); }
@@ -866,21 +926,12 @@ document.addEventListener("click", e => {
   }
   const p = S.view === "prep" && pState(S.next);
   if (d.ready) { p.ready[+d.ready] = +d.o; return draw(true); }
-  if (d.guess) { p.guess = +d.guess; return draw(true); }
-  if (d.shown) { p.shown = true; return draw(true); }
+  if (d.guess) { p.guess = +d.guess; setWaiting({ next: S.next, guess: p.guess, t: Date.now() }); return draw(true); }
+  if (d.shown) { p.shown = true; const w = waiting(); if (w && w.next === S.next) setWaiting(null); return draw(true); }
 });
 document.addEventListener("input", e => { const id = e.target.dataset && e.target.dataset.in; if (id) qState(id).v = e.target.value; });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.in) { const b = main.querySelector(`[data-check="${e.target.dataset.in}"]`); if (b) b.click(); } });
 
-// The answers so far in the result format the mastery tracker reads. Not sent anywhere in this trial.
-function physiqResults() {
-  const out = [];
-  for (const t of T) for (const q of t.questions) {
-    const s = S.ans[q.id]; if (!s || !s.done) continue;
-    out.push({ t: Date.now(), src: "lesson", sp: q.sp, kind: q.kind, lvl: q.lvl, end: "done", got: s.ok ? 1 : 0, max: 1, help: s.ok ? (s.tries > 1 ? 1 : 0) : 2, soft: q.type === "mc" });
-  }
-  return out;
-}
 S = blank(); draw();
 
 </script>

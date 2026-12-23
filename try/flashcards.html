@@ -219,7 +219,7 @@ const route=s=>SPEC.filter(p=>(s.course==='P'||!p.P)&&(s.tier==='H'||!p.H));
     end: how it finished, got, max: marks, help: 0 none | 1 hint or second go | 2 saw the solution first,
     soft: true for multiple choice or self-marked (counts half), mins, set: only for 'off', the setting's name}
 
-   src   lesson, drill, basics, graph, spot, practical, cards, checkpoint, test, avoid (the "you've been avoiding these" test), marking
+   src   lesson, drill, basics, graph, spot, practical, cards, checkpoint, test, avoid (the "you've been avoiding these" test), check (weak spot check), marking
    sp    from mastery-tracker/_build/spec.js (91 points). '' only when a setting covers a kind of question and no one topic.
    kind  f facts, c calculations, r rearranging, u unit changes, g graphs and data, p practicals, e short explanations, s 6-mark answers.
          '' only when a setting covers a topic and no one kind of question.
@@ -411,6 +411,8 @@ const DAY=864e5;
 const GAP=[0,1,2,4,8,16];          /* days until a card in box 1 to 5 comes back */
 const WEIGHT=[0,0,.25,.5,.75,1];   /* what a card in each box adds to the mastery score */
 const RULE={goal:10,spares:2,blitz:{secs:60,min:8,pass:.8,days:3,pool:10,words:24}};
+/* The first set anyone sees: quick wins on the atom, in this order, before anything with powers of ten. */
+const START=['a10','a01','a08','a04','a05','b01','b08','a09'];
 const KEY='physiq-topbox-v1',REST='physiq-rest-v1';
 
 /* Days are counted in the student's own time zone. */
@@ -440,8 +442,15 @@ function waiting(S,today){const a=deck(S,true),day=S.days[today]||{};
  return{due,fresh:unseen.slice(0,Math.max(0,S.set.fresh-(day.fresh||0))),unseen:unseen.length}}
 function shuffle(a,rnd){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor((rnd||Math.random)()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 /* A set is mostly cards coming back, with room kept for up to three new ones so the deck keeps opening up. */
-function session(S,today,rnd){const w=waiting(S,today),due=w.due.slice(0,S.set.size-Math.min(3,w.fresh.length));
+function session(S,today,rnd){const w=waiting(S,today);
+ if(!Object.keys(S.cards).length){const on=deck(S,true),a=START.map(id=>on.find(c=>c.id===id)).filter(Boolean);
+  return a.concat(w.fresh.filter(c=>!a.includes(c))).slice(0,w.fresh.length)}
+ const due=w.due.slice(0,S.set.size-Math.min(3,w.fresh.length));
  return shuffle(due.concat(w.fresh.slice(0,S.set.size-due.length)),rnd)}
+/* A set on one spec point, for a job opened from the tracker or planner: due and new cards on it, or a repeat if it has neither.
+   It ignores a topic switch, because the student has just asked for this topic. */
+function focusSet(S,sp,today,rnd){const a=deck(S).filter(c=>c.sp===sp),due=a.filter(c=>S.cards[c.id]&&S.cards[c.id].due<=today),q=due.concat(a.filter(c=>!S.cards[c.id])).slice(0,8);
+ return q.length?{mode:'main',q}:{mode:'extra',q:shuffle(a,rnd).slice(0,8)}}
 /* Was there anything to do on that day? Used to judge days that were missed. */
 const hadWork=(S,d)=>{const a=deck(S,true);return a.some(c=>!S.cards[c.id]||S.cards[c.id].due<=d)};
 
@@ -450,7 +459,8 @@ function boxes(S){const n=[0,0,0,0,0,0];for(const c of deck(S))n[(S.cards[c.id]|
 
 /* Results go out in the shared PhysIQ format (shared/results.js). Cards are quick recall, so every one is sent
    as Core level and half weight (soft), which stops cards alone from making a spec point look secure on Higher. */
-const cardResult=(c,now,got,secs)=>result({t:now,src:'cards',sp:c.sp,kind:c.k,lvl:'Core',got,max:1,soft:true,mins:Math.round((secs||0)/6)/10});
+/* gave = pressed I don't know, so they saw the answer: help 2, no mark. */
+const cardResult=(c,now,got,secs,gave)=>result({help:gave?2:0,t:now,src:'cards',sp:c.sp,kind:c.k,lvl:'Core',got,max:1,soft:true,mins:Math.round((secs||0)/6)/10});
 const turned=(c,now,end)=>result({t:now,src:'cards',sp:c.sp,kind:c.k,lvl:'Core',end});
 function keep(S,list){for(const e of list)S.log.push(e);if(S.log.length>3000)S.log.splice(0,S.log.length-3000);sendResults(list)}
 /* Topics and kinds of card that are switched off, noted when a set starts. */
@@ -464,9 +474,9 @@ function target(S,today){const d=S.days[today]=S.days[today]||{n:0,right:0,fresh
 
 /* An answer. mode: 'main' moves the card between boxes; 'again' is a second look in the same session;
    'extra' is practice when nothing is due; 'blitz' is the 60-second round. Only 'main' moves cards. */
-function answer(S,c,ok,today,now,secs,mode){const out={from:0,to:0,back:0,counted:false};
+function answer(S,c,ok,today,now,secs,mode,gave){const out={from:0,to:0,back:0,counted:false};
  if(mode==='again'){if(!ok)S.combo.cur=0;return out}
- keep(S,[cardResult(c,now,ok?1:0,secs)]);
+ keep(S,[cardResult(c,now,ok?1:0,secs,gave)]);
  if(mode==='blitz')return out;
  const d=target(S,today);
  if(mode==='main'){const st=S.cards[c.id],from=st?st.b:0,to=ok?Math.min(5,from===0?2:from+1):1;
@@ -545,16 +555,21 @@ const days=n=>n===1?'tomorrow':'in '+n+' days',pl=(n,w)=>n+' '+w+(n===1?'':'s');
 let S,R,canSave=true,view='home',P=null,B=null,ask=null;
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY));S=v&&v.v===1?v:fresh()}catch(e){S=fresh()}
  try{R=readRest(localStorage.getItem(REST))}catch(e){R=readRest(null)}
- const f=fresh();S.set=Object.assign(f.set,S.set);S.set.types=Object.assign(fresh().set.types,S.set.types)}
+ const f=fresh();S.set=Object.assign(f.set,S.set);S.set.types=Object.assign(fresh().set.types,S.set.types);
+ /* a first visit starts from the course and tier already given to the tracker or the weak spot check */
+ if(isNew()&&!S.set.asked)for(const k of['physiq-check-v1','physiq-mastery-v2'])try{const v=JSON.parse(localStorage.getItem(k)),o=v&&(v.own||v);if(o){if('CP'.includes(o.course||'?'))S.set.course=o.course;if('FH'.includes(o.tier||'?'))S.set.tier=o.tier}}catch(e){}}
+const isNew=()=>!Object.keys(S.cards).length;
+/* flashcards.html#sp-4-4-4-1 opens on one topic */
+let FOCUS='';const readHash=()=>{const m=location.hash.match(/^#sp-([\d-]+)$/);FOCUS=m?m[1].replace(/-/g,'.'):''},focusOn=()=>FOCUS&&deck(S).some(c=>c.sp===FOCUS)?FOCUS:'';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(REST,JSON.stringify(R))}catch(e){canSave=false}}
 const now=()=>Date.now()+S.off*DAY,today=()=>dayOf(now());
 
 function go(v){view=v;if(v!=='play'&&v!=='done')P=null;render();scrollTo(0,0)}
 function render(){settle(S,R,today());save();document.documentElement.classList.toggle('bright',!!S.set.bright);
  const solo=view==='play'||view==='blitz'||view==='done';$('#nav').hidden=solo;main.classList.toggle('solo',solo);
- document.querySelectorAll('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.go===view));
- $('#sub').textContent='P4 Atomic structure, '+(S.set.course==='P'?'GCSE Physics':'Combined Science')+(S.off?' · pretend date: '+nice(today()):'');
- main.innerHTML=({home,play,done,boxes:boxView,settings,blitz})[view]();
+ document.querySelectorAll('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.go===(view==='about'?'settings':view)));
+ $('#sub').textContent='Atomic structure and radiation, '+(S.set.course==='P'?'GCSE Physics':'Combined Science')+(S.off?' · pretend date: '+nice(today()):'');
+ main.innerHTML=({home,play,done,boxes:boxView,settings,about,blitz})[view]();
  const f=main.querySelector('[autofocus]');if(f)f.focus({preventScroll:true})}
 
 /* ---------- Today ---------- */
@@ -570,7 +585,12 @@ function home(){const t=today(),w=waiting(S,t),n=Math.min(S.set.size,w.due.lengt
  if(d.done)msg=n?`Today is counted. ${pl(w.due.length+w.fresh.length,'more card')} can wait until tomorrow, or you can do another set now.`:'Today’s cards are done. The next ones come back when they are due.';
  else if(!n)msg='Nothing is due today, so your streak is safe. Cards come back when they are due.';
  else if(rest)msg='Today is one of your rest days. Nothing is needed, and the cards will wait for you.';
- else msg=`${pl(w.due.length,'card')} coming back today and ${w.fresh.length} new. Every right answer moves a card up a box.`;
+ else msg=`${w.due.length?pl(w.due.length,'card')+' coming back today'+(w.fresh.length?' and '+w.fresh.length+' new':''):pl(w.fresh.length,'new card')+' today'}. Every right answer moves a card up a box.`;
+ const f=focusOn(),job=f?`<div class="panel"><h3>${esc(PT[f].name)}</h3><p>A short set on this topic only.</p><button class="go" data-act="focus">Start these cards (${focusSet(S,f,t).q.length})</button></div>`:'';
+ if(isNew())return`<section class="say">${K('sine')}<p>Short cards that come back just before you forget them. Get one right and it waits longer. Get one wrong and you see it again tomorrow.</p></section>
+ <div class="list"><h3>Your course</h3>${seg('course',[['P','GCSE Physics'],['C','Combined Science']],S.set.course)}${seg('tier',[['F','Foundation'],['H','Higher']],S.set.tier)}</div>
+ ${job}<button class="${f?'':'go '}big" ${f?'style="width:100%;min-height:56px"':''} data-act="start">Start with ${n} cards</button>
+ <p class="soft small">A set takes a few minutes. If you don’t know one, say so and you will see the answer. ${canSave?'Progress is saved on this device only.':'This browser is not letting the page save, so progress will be lost when you close it.'}</p>`;
  let lost='';
  if(s.lost){const open=blitzOpen(S,t),until=nice(s.lost.day+RULE.blitz.days),secs=blitzSecs(S);
   lost=`<div class="panel"><h3>Your ${s.lost.was}-day streak stopped on ${nice(s.lost.day)}</h3>
@@ -582,14 +602,14 @@ function home(){const t=today(),w=waiting(S,t),n=Math.min(S.set.size,w.due.lengt
   <div class="stat"><em>Streak</em><b>${s.cur}<small>${s.cur===1?'day':'days'}</small></b><span>Best ${s.best}</span></div>
   <div class="stat"><em>Combo</em><b>${S.combo.cur}</b><span>Best ${S.combo.best}</span></div>
   <div class="stat"><em>Mastery</em><b>${Math.round(mastery(S)*100)}<small>%</small></b><span>${pl(deck(S).length,'card')}</span></div>
- </div>${lost}
- ${n?`<button class="go big" data-act="start">${d.done?'Do another set':'Start today’s cards'} (${n})</button>`:`<button class="big" style="width:100%;min-height:56px" data-act="extra">Practise 10 cards anyway</button>`}
+ </div>${lost}${job}
+ ${n?`<button class="${job?'':'go '}big" ${job?'style="width:100%;min-height:56px"':''} data-act="start">${d.done?'Do another set':'Start today’s cards'} (${n})</button>`:`<button class="big" style="width:100%;min-height:56px" data-act="extra">Practise 10 cards anyway</button>`}
  <div class="list" style="gap:8px">${weekStrip()}<p class="soft small">${pl(sparesLeft(S,t),'spare day')} left this month for days you miss. Rest days are chosen in Settings.</p></div>
  <div class="list" style="gap:10px"><h3>Your boxes</h3>${stairs()}<p class="soft small">${boxes(S)[0]} cards not started yet. ${canSave?'Progress is saved on this device only.':'This browser is not letting the page save, so progress will be lost when you close it.'}</p></div>`}
 
 /* ---------- A set of cards ---------- */
 function begin(mode){const t=today();let q;
- if(mode==='extra')q=shuffle(deck(S,true)).slice(0,10);else q=session(S,t);
+ if(mode==='focus'){const x=focusSet(S,focusOn(),t);q=x.q;mode=x.mode}else if(mode==='extra')q=shuffle(deck(S,true)).slice(0,10);else q=session(S,t);
  if(!q.length)return;target(S,t);noteOff(S,now());P={mode,q,i:0,again:[],stage:'main',right:0,n:0,up:0,counted:false,start:S.combo.cur};show();go('play')}
 function show(){const c=P.q[P.i];P.res=null;P.t0=Date.now();P.typed='';
  if(c.type==='pick'||c.type==='word')P.opts=shuffle(c.o.map((o,i)=>i));
@@ -598,15 +618,15 @@ function cardHead(c){const st=S.cards[c.id];return`<div class="tag"><span>${esc(
 function body(c,res,blitz){
  if(c.type==='pick'||c.type==='word'){const o=blitz?B.opts:P.opts;return`<div class="opts">${o.map(i=>{const txt=c.type==='word'?c.o[i][0]:c.o[i];
    const cls=res?(i===0?'yes':i===res.pick?'no':''):'';return`<button data-pick="${i}" class="${cls}" ${res?'disabled':''}>${fmt(txt)}</button>`}).join('')}</div>`}
- if(c.type==='type')return res?`<p class="soft">You typed: <b>${esc(res.typed||'nothing')}</b></p>`:
+ if(c.type==='type')return res?res.gave?'':`<p class="soft">You typed: <b>${esc(res.typed||'nothing')}</b></p>`:
   `<form class="typed" data-form="type"><input type="text" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="${c.n!=null&&c.n>=0?'decimal':'text'}" aria-label="Your answer" autofocus><button class="go">Check</button></form>`;
  const n=c.p.length,linked=Object.keys(P.links).length;
- return`<div class="m"><div>${c.p.map((p,i)=>`<button data-left="${i}" class="${P.sel===i?'sel':''} ${res?(P.links[i]===i?'yes':'no'):''}" ${res?'disabled':''}><b>${i+1}</b>${fmt(p[0])}</button>`).join('')}</div>
-  <div>${P.rights.map(j=>{const l=Object.keys(P.links).find(k=>P.links[k]===j);return`<button data-right="${j}" class="${res&&l!=null?(+l===j?'yes':'no'):''}" ${res?'disabled':''}>${l!=null?`<b>${+l+1}</b>`:''}${fmt(c.p[j][1])}</button>`}).join('')}</div></div>
+ return`<div class="m"><div>${c.p.map((p,i)=>`<button data-left="${i}" class="${P.sel===i?'sel':''} ${res&&!res.gave?(P.links[i]===i?'yes':'no'):''}" ${res?'disabled':''}><b>${i+1}</b>${fmt(p[0])}</button>`).join('')}</div>
+  <div>${P.rights.map(j=>{const l=Object.keys(P.links).find(k=>P.links[k]===j);return`<button data-right="${j}" class="${res&&!res.gave&&l!=null?(+l===j?'yes':'no'):''}" ${res?'disabled':''}>${l!=null?`<b>${+l+1}</b>`:''}${fmt(c.p[j][1])}</button>`}).join('')}</div></div>
   ${res?'':`<p class="soft small">Tap a term on the left, then its partner on the right.</p><button class="go" data-act="checkmatch" ${linked<n?'disabled':''}>Check</button>`}`}
-function feedback(c,res){const ok=res.ok;let h=`<h3>${ok?'Right':'Not yet'}</h3>`,ans='';
+function feedback(c,res){const ok=res.ok;let h=`<h3>${ok?'Right':res.gave?'Here it is':'Not yet'}</h3>`,ans='';
  if(c.type==='pick')ans=fmt(c.o[0]);if(c.type==='type')ans=c.n!=null?String(c.n).replace('-','−'):esc(c.a[0]);
- if(c.type==='word'){h+=ok?`<p>${fmt(c.o[0][1])}</p>`:`<p><b>Your choice:</b> ${fmt(c.o[res.pick][1])}</p><p><b>The wording that gets the mark:</b> ${fmt(c.o[0][0])} ${fmt(c.o[0][1])}</p>`}
+ if(c.type==='word'){h+=ok?`<p>${fmt(c.o[0][1])}</p>`:`${res.gave?'':`<p><b>Your choice:</b> ${fmt(c.o[res.pick][1])}</p>`}<p><b>The wording that gets the mark:</b> ${fmt(c.o[0][0])} ${fmt(c.o[0][1])}</p>`}
  else{if(!ok&&c.type==='match')h+=`<p>${c.p.map(p=>`<b>${fmt(p[0])}:</b> ${fmt(p[1])}`).join('<br>')}</p>`;else if(!ok)h+=`<p>The answer is <b>${ans}</b>.</p>`;
   if(res.spell)h+=`<p>Check the spelling: <b>${esc(res.spell)}</b>.</p>`;h+=`<p>${fmt(c.why)}</p>`}
  let mv='';const o=res.out;
@@ -620,18 +640,18 @@ function play(){const c=P.q[P.i],res=P.res,total=P.q.length;
  return`<div class="top"><button data-act="leave" aria-label="Leave this set">✕</button><div class="bar" aria-hidden="true"><i style="width:${Math.round((P.i+(res?1:0))/total*100)}%"></i></div><span class="combo">${S.combo.cur} <small>combo</small></span></div>
  <p class="soft small">${P.stage==='again'?'Second look':P.mode==='extra'?'Extra practice':'Card'} ${P.i+1} of ${total}</p>
  <div class="card">${cardHead(c)}<p class="q">${fmt(c.q)}</p>${body(c,res)}</div>
- ${res?feedback(c,res)+`<button class="go big" data-act="next" autofocus>${P.i+1<total||(P.stage==='main'&&P.again.length&&S.set.again)?'Next card':'Finish'}</button>`:`<button class="text" data-act="skipcard">Skip this card for now</button>`}`}
+ ${res?feedback(c,res)+`<button class="go big" data-act="next" autofocus>${P.i+1<total||(P.stage==='main'&&P.again.length&&S.set.again)?'Next card':'Finish'}</button>`:`<button data-act="dunno">I don’t know, show me</button><button class="text" data-act="skipcard">Skip this card for now</button>`}`}
 function mark(c,ok,extra){const secs=(Date.now()-P.t0)/1000,mode=P.stage==='again'?'again':P.mode==='extra'?'extra':'main';
- const out=answer(S,c,ok,today(),now(),secs,mode);P.res=Object.assign({ok,out},extra);
+ const out=answer(S,c,ok,today(),now(),secs,mode,extra&&extra.gave);P.res=Object.assign({ok,out},extra);
  if(mode!=='again'){P.n++;if(ok)P.right++;else if(mode==='main')P.again.push(c);if(ok&&out.to>out.from&&out.from)P.up++;if(out.counted)P.counted=true}
  render()}
-function next(){P.i++;if(P.i>=P.q.length){if(P.stage==='main'&&P.again.length&&S.set.again){P.stage='again';P.q=P.again;P.i=0;P.again=[]}else return go('done')}show();render();scrollTo(0,0)}
+function next(){P.i++;if(P.i>=P.q.length){if(P.stage==='main'&&P.again.length&&S.set.again){P.stage='again';P.q=P.again;P.i=0;P.again=[]}else{if(FOCUS){FOCUS='';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}return go('done')}}show();render();scrollTo(0,0)}
 function done(){const t=today(),w=waiting(S,t),more=w.due.length+w.fresh.length,d=S.days[t]||{},s=S.st;
  const line=P.counted?`Today is counted. Your streak is ${pl(s.cur,'day')}.`:d.done?`Today was already counted. Your streak is ${pl(s.cur,'day')}.`:`Today counts once you have answered ${d.goal} cards. You are on ${d.n}.`;
  return`<section class="say">${K('sine')}<p>Set finished. ${line}</p></section>
  <div class="stats"><div class="stat"><em>Right first time</em><b>${P.right}<small>of ${P.n}</small></b></div><div class="stat"><em>Combo</em><b>${S.combo.cur}</b><span>Best ${S.combo.best}</span></div><div class="stat"><em>Mastery</em><b>${Math.round(mastery(S)*100)}<small>%</small></b><span>${pl(P.up,'card')} moved up</span></div></div>
  <div class="list" style="gap:10px"><h3>Your boxes</h3>${stairs()}</div>
- <button class="go big" data-go="home">Done for today</button>
+ <button class="go big" data-go="home">Done</button>
  ${more?`<button class="text" data-act="start">${pl(more,'more card')} waiting. Do another set.</button>`:''}`}
 
 /* ---------- The blitz ---------- */
@@ -645,10 +665,10 @@ function blitzEnd(){clearInterval(B.tick);B.stage='end';B.was=S.st.lost?S.st.los
 function blitz(){const r=RULE.blitz;
  if(B.stage==='intro')return`<div class="top"><button data-go="home" aria-label="Back">✕</button><h2>${B.real?'Streak blitz':'Blitz, practice go'}</h2></div>
   <section class="say">${K('spiky')}<p>${B.secs} seconds of short cards${B.real?' that you have met before':''}. Answer at least ${r.min}, and get ${r.pass*100}% of them right.</p></section>
-  <ul class="plain"><li>Each card moves on as soon as you answer. There is no going back.</li><li>${r.min} answered needs 7 right. 10 answered needs 8 right.</li><li>${B.real?'Pass, and your '+S.st.lost.was+'-day streak carries on. There is one go a day.':'This go is for practice. It changes nothing.'}</li><li>Cards do not move boxes in a blitz.</li></ul>
+  <ul class="plain"><li>Each card moves on as soon as you answer. There is no going back, and a pass counts as a wrong answer.</li><li>${r.min} answered needs 7 right. 10 answered needs 8 right.</li><li>${B.real?'Pass, and your '+S.st.lost.was+'-day streak carries on. There is one go a day.':'This go is for practice. It changes nothing.'}</li><li>Cards do not move boxes in a blitz.</li></ul>
   <button class="go big" data-act="blitzgo">Start the clock</button><p class="soft small">Extra time can be switched on in Settings.</p>`;
  if(B.stage==='run'){const c=B.c;return`<div class="top"><span class="combo" id="left">${B.secs} s</span><div class="clock" aria-hidden="true"><i></i></div><span class="combo">${B.right}<small> of ${B.n}</small></span></div>
-  <div class="card"><p class="q">${fmt(c.q)}</p>${c.type==='pick'?body(c,null,true):`<form class="typed" data-form="blitz"><input type="text" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="${c.n!=null&&c.n>=0?'decimal':'text'}" aria-label="Your answer" autofocus><button class="go">Enter</button></form>`}</div>`}
+  <div class="card"><p class="q">${fmt(c.q)}</p>${c.type==='pick'?body(c,null,true):`<form class="typed" data-form="blitz"><input type="text" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="${c.n!=null&&c.n>=0?'decimal':'text'}" aria-label="Your answer" autofocus><button class="go">Enter</button></form>`}</div><button data-act="pass">Pass</button>`}
  const pc=B.n?Math.round(B.right/B.n*100):0,why=B.n<r.min?`You answered ${B.n}. The blitz needs at least ${r.min}.`:`${r.pass*100}% was needed.`;
  return`<section class="say">${K(B.ok?'sine':'spiky')}<p>${B.ok?(B.real?`Passed. Your streak is back, and stands at ${pl(S.st.cur,'day')}.`:'That would have passed.'):(B.real?`Not this time. ${why} ${S.st.lost&&today()-S.st.lost.day<r.days?'You can have another go tomorrow.':'Your best streak stays on the board, and a new one starts with your next set.'}`:`That would not have passed. ${why}`)}</p></section>
  <div class="stats"><div class="stat"><em>Answered</em><b>${B.n}</b><span>Needed ${r.min}</span></div><div class="stat"><em>Right</em><b>${B.right}</b></div><div class="stat"><em>Score</em><b>${pc}<small>%</small></b><span>Needed ${r.pass*100}%</span></div></div>
@@ -664,17 +684,23 @@ function boxView(){const pts=[...new Set(deck(S).map(c=>c.sp))];
  <p class="small soft">Mastery is the share of the way your cards have climbed. It reaches 100% when every card is in the top box, which takes at least three weeks.</p>
  <div class="list"><h3>Mastery by topic</h3>${pts.map(sp=>{const cs=deck(S).filter(c=>c.sp===sp),m=Math.round(mastery(S,cs)*100);
   return`<div class="pt"><span>${esc(PT[sp].name)}${S.set.skip[sp]?' <span class="soft small">(switched off)</span>':''}</span><b>${m}%</b><div class="bar"><i style="width:${m}%"></i></div></div>`}).join('')}</div>
- <div class="panel"><h3>For trying it out</h3><p class="small soft">These buttons are only in this trial. Jump forward to watch cards come back, and to see what a missed day does to the streak.${S.off?' The page is pretending that today is '+nice(today())+'.':''}</p>
-  <div class="seg"><button data-jump="1">Next day</button><button data-jump="3">3 days on</button><button data-jump="7">A week on</button></div>
-  <button data-act="blitz-try">Try the 60-second blitz</button>
-  ${ask==='reset'?`<p>Clear all progress on this device and start again?</p><div class="seg"><button data-act="reset-yes">Yes, clear it</button><button data-act="reset-no">No, keep it</button></div>`:'<button class="text" data-act="reset">Start again from nothing</button>'}</div>`}
+ <button data-act="blitz-try">Try a ${blitzSecs(S)}-second blitz</button>`}
+
+/* ---------- About ---------- */
+function about(){const log=S.log,dn=log.filter(e=>e.end==='done').length;
+ return`<h2>About this demo</h2>
+ <p>This is a trial with one topic, atomic structure and radiation. More topics are on the way.</p>
+ <div class="set"><h3>Try the calendar</h3><p class="small soft">Jump forward to watch cards come back, and to see what a missed day does to the streak.${S.off?' The page is pretending that today is '+nice(today())+'.':''}</p>
+  <div class="seg"><button data-jump="1">Next day</button><button data-jump="3">3 days on</button><button data-jump="7">A week on</button></div></div>
+ <div class="set"><h3>What is stored</h3><p class="small soft">${dn} answers and ${log.length-dn} notes of cards skipped, sets left early or things switched off are stored on this device, in the format the PhysIQ mastery tracker reads. Nothing is sent anywhere in this trial.</p>
+  <p class="small">${esc(weekLine(S,R,today()))}</p><button data-act="copy">Copy my results</button><p class="small soft" id="copied" hidden></p><textarea id="out" hidden readonly></textarea></div>
+ <button data-go="settings">Back to Settings</button>`}
 
 /* ---------- Settings ---------- */
 function seg(key,opts,val){return`<div class="seg">${opts.map(([v,l])=>`<button data-set="${key}:${v}" aria-pressed="${String(val)===String(v)}">${l}</button>`).join('')}</div>`}
 function tog(label,attr,on,dis){return`<div class="tog"><span>${label}</span><button ${attr} aria-pressed="${!!on}" ${dis?'disabled':''}>${on?'On':'Off'}</button></div>`}
 function settings(){const s=S.set,pts=[...new Set(deck(S).map(c=>c.sp))],typesOn=Object.values(s.types).filter(Boolean).length,ptsOn=pts.filter(p=>!s.skip[p]).length;
  const names={pick:'Choose the answer',type:'Type the answer',match:'Match up',word:'Which wording gets the mark?'};
- const log=S.log,dn=log.filter(e=>e.end==='done').length;
  return`<h2>Settings</h2>
  <div class="set" style="border-top:0;padding-top:0"><h3>Your course</h3>${seg('course',[['P','GCSE Physics'],['C','Combined Science']],s.course)}${seg('tier',[['H','Higher'],['F','Foundation']],s.tier)}</div>
  <div class="set"><h3>Rest days</h3><p class="small soft">Pick the days you do not want to study, such as weekends or the evening you have sport. A rest day never breaks your streak. If you do cards anyway, they still count.</p>
@@ -692,8 +718,8 @@ function settings(){const s=S.set,pts=[...new Set(deck(S).map(c=>c.sp))],typesOn
   <p class="small soft">Top Box keeps a note of the topics and kinds of card you switch off, and of cards you skip. Your report will say so plainly, so that nothing gets quietly left out of your revision.</p></div>
  <div class="set"><h3>Blitz time</h3>${seg('extra',[[0,'60 s'],[25,'75 s'],[50,'90 s']],s.extra)}<p class="small soft">Choose more time if you have extra time in exams, or simply read more slowly. The pass mark stays the same.</p></div>
  <div class="set">${tog('Bright screen','data-flag="bright"',s.bright)}</div>
- <div class="set"><h3>Your results</h3><p class="small soft">${dn} answers and ${log.length-dn} notes of cards skipped, sets left early or things switched off are stored on this device, in the format the PhysIQ mastery tracker reads. Nothing is sent anywhere in this trial.</p>
-  <p class="small">${esc(weekLine(S,R,today()))}</p><button data-act="copy">Copy my results</button><p class="small soft" id="copied" hidden></p><textarea id="out" hidden readonly></textarea></div>`}
+ <div class="set">${ask==='reset'?`<p>Clear all progress on this device and start again?</p><div class="seg"><button data-act="reset-yes">Yes, clear it</button><button data-act="reset-no">No, keep it</button></div>`:'<button data-act="reset">Clear my progress and start again</button>'}
+  <button class="text" data-go="about">About this demo</button></div>`}
 
 /* ---------- Taps ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,c=P&&P.q[P.i];
@@ -703,13 +729,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(d.right!=null&&P&&!P.res){const j=+d.right;for(const k of Object.keys(P.links))if(P.links[k]===j)delete P.links[k];
   if(P.sel==null){const free=c.p.map((p,i)=>i).find(i=>P.links[i]==null);P.sel=free}if(P.sel!=null){P.links[P.sel]=j;const nxt=c.p.map((p,i)=>i).find(i=>P.links[i]==null);P.sel=nxt==null?null:nxt}return render()}
  if(d.jump){S.off+=+d.jump;return go('home')}
- if(d.set){const[k,v]=d.set.split(':');S.set[k]=/^\d+$/.test(v)?+v:v;return render()}
+ if(d.set){const[k,v]=d.set.split(':');S.set[k]=/^\d+$/.test(v)?+v:v;if(k==='course'||k==='tier')S.set.asked=1;return render()}
  if(d.flag){S.set[d.flag]=S.set[d.flag]?0:1;return render()}
  if(d.type){S.set.types[d.type]=S.set.types[d.type]?0:1;return render()}
  if(d.sp){if(S.set.skip[d.sp])delete S.set.skip[d.sp];else S.set.skip[d.sp]=1;return render()}
  if(d.rest!=null){const i=+d.rest;R.week[i]=!R.week[i];if(!R.week[i])R.why[i]='';return render()}
  switch(d.act){
-  case'start':return begin('main');case'extra':return begin('extra');
+  case'start':return begin('main');case'extra':return begin('extra');case'focus':return begin('focus');
+  case'dunno':return mark(c,false,{gave:1});case'pass':return blitzAnswer(false);
   case'next':return next();
   case'checkmatch':return mark(c,c.p.every((p,i)=>P.links[i]===i),{});
   case'skipcard':skip(S,c,now());P.q.splice(P.i,1);if(P.i>=P.q.length){P.i--;return next()}show();return render();
@@ -727,7 +754,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.datas
  if(f==='type'&&P&&!P.res){const c=P.q[P.i],r=check(c,v);if(r.blank)return;mark(c,r.ok,{typed:v.trim(),spell:r.spell})}
  if(f==='blitz'){const r=check(B.c,v);if(r.blank)return;blitzAnswer(r.ok)}});
 document.addEventListener('change',e=>{const i=e.target.dataset.why;if(i!=null){R.why[+i]=e.target.value.trim();save()}});
-load();render();
+addEventListener('hashchange',()=>{readHash();if(view==='home')render()});readHash();load();render();
 </script>
 </body>
 </html>

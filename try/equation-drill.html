@@ -64,6 +64,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;background:var(--live
 .bar .go{flex:none;min-height:52px;padding:0 26px;font-size:1.0625rem}
 .bar p{line-height:1.25}.bar b{font-size:1.125rem}
 .note{color:var(--hit)}
+.first{display:grid;gap:14px;max-width:44rem}.job{background:var(--panel);padding:16px;display:grid;gap:10px}.more{margin-top:20px;border-bottom:1px solid var(--rule)}.more summary{align-items:center;min-height:56px}.more summary::after{content:"+";font-size:1.5rem;color:var(--live)}.more[open] summary::after{content:"−"}.more small{display:block;color:var(--soft);font-size:.9375rem;margin-top:2px}.more>div{padding-top:8px}.hint{border-left:4px solid var(--hit);padding:4px 0 4px 12px;display:grid;gap:4px}.hd.big{display:block;width:clamp(90px,16vw,150px)}
 .tap{display:grid;gap:8px}.tap button{min-height:60px;font-weight:400;font-size:1.1875rem;padding:8px 14px;text-align:left;display:flex;gap:14px;align-items:center;line-height:1.3}.tap .no{color:var(--soft);font-size:.875rem;flex:none}
 .tap .ok{border-color:var(--live);background:color-mix(in srgb,var(--live) 22%,var(--bg));opacity:1;color:var(--ink)}.tap .bad{border-color:var(--hit);opacity:1;color:var(--ink)}.tap .no2{opacity:.55}
 .line{font-size:1.5rem;min-height:64px;padding:12px 14px;background:var(--panel);border:2px solid var(--live);line-height:1.4;overflow-wrap:anywhere}
@@ -112,12 +113,12 @@ summary b{flex:none}
 details{border-top:1px solid var(--rule)}summary{cursor:pointer;padding:12px 0;display:flex;gap:12px;justify-content:space-between}details>div{padding-bottom:16px;display:grid;gap:10px}
 .acts{display:flex;flex-wrap:wrap;gap:8px}.acts button{min-height:52px;padding:0 20px}
 section{margin-top:36px}
-.chart{position:relative;padding-right:40px;height:220px;display:flex;align-items:flex-end;gap:6px;border-bottom:2px solid var(--soft);margin-top:26px}
+.chart{position:relative;padding-right:4px;height:220px;display:flex;align-items:flex-end;gap:6px;border-bottom:2px solid var(--soft);margin-top:26px}
 .chart>div{flex:0 1 64px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:.8125rem}
 .chart>div::after{content:"";height:var(--h);background:var(--live);display:block}
 .chart span{position:relative;z-index:1;align-self:center;background:var(--bg);padding:0 2px}
 .chart hr{position:absolute;inset:auto 0 80%;margin:0;border:0;border-top:2px dashed var(--soft)}
-.chart em{position:absolute;right:0;bottom:calc(80% + 4px);font-size:.8125rem;font-style:normal;color:var(--soft);background:var(--bg);padding-left:6px}
+.chart em{position:absolute;right:0;bottom:100%;font-size:.8125rem;font-style:normal;color:var(--soft);background:var(--bg);padding-left:6px}
 .lead{list-style:none;margin:16px 0 0;padding:0;font-size:1.125rem}
 .lead li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;padding:13px 8px;border-top:1px solid var(--rule);align-items:center}
 .lead .me{background:color-mix(in srgb,var(--live) 16%,var(--bg));border:2px solid var(--live)}
@@ -136,7 +137,7 @@ section{margin-top:36px}
 </style>
 </head>
 <body><div style="background:#0B0B0B;border-bottom:1px solid #2a2a2a;color:#A3A3A3;font:14px/1.4 Arial,sans-serif;padding:10px 16px;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;align-items:center"><span><b style="color:#44D62C">Early demo.</b> Any record shown belongs to Curious Comet, a made-up student. Nothing leaves your browser.</span><a href="../students.html#try" style="color:#44D62C">&larr; Back to PhysIQ</a></div>
-<header class="wrap"><h1>Equation drill</h1><nav aria-label="Pages"><button data-go="setup">Drill</button><button data-go="progress">Progress</button><button data-go="board">Class</button></nav><button id="bright" type="button">Bright room</button></header>
+<header class="wrap"><h1>Equation drill</h1><nav aria-label="Pages"><button data-go="setup">Drill</button><button data-go="progress">Progress</button></nav><button id="bright" type="button">Bright room</button></header>
 <main class="wrap" id="app"></main>
 <script>
 {
@@ -449,9 +450,9 @@ function attempt(set,r,w,eqId){
  const cv=[];// [symbol, unit]
  if(w.conv&&!noConv){const ch=[];
   const fits=(s,x)=>Object.keys(U).filter(u=>u!==homes[s]&&!(u==='tonnes'&&cl(x)===1000)&&U[u].g&&set.conv.includes(U[u].g)&&U[u].d===U[homes[s]].d&&(z=>z>=U[u].r[0]&&z<=U[u].r[1]&&(s===uk&&wantSf||sfOf(z)<=(lev?4:3)))(cl(x*fac(homes[s])/fac(u))));
-  for(const s of given)if(!(s in K)&&pool[s]!==0)for(const u of fits(s,pool[s]))ch.push([s,u]);
-  if(!set.pickUnit)for(const u of fits(uk,T.v))ch.push([uk,u]);
-  if(!ch.length)return null;const n=!ratio&&lev&&r()<.3?2:1;
+  for(const s of given)if(!(s in K)&&pool[s]!==0)for(const u of fits(s,pool[s]))if(!set.ez||EASY.includes(u))ch.push([s,u]);
+  if(!set.pickUnit&&!set.ez)for(const u of fits(uk,T.v))ch.push([uk,u]);
+  if(!ch.length)return null;const n=!ratio&&!set.ez&&lev&&r()<.3?2:1;
   for(const c of mix(r,ch))if(cv.length<n&&!cv.some(d=>d[0]===c[0]))cv.push(c)}
  const inC=cv.filter(c=>c[0]!==uk),outC=cv.find(c=>c[0]===uk),unit=outC?outC[1]:homes[uk],home=homes[uk],ko=fac(home)/fac(unit);
  const shown={};for(const s of given){const c=cv.find(c=>c[0]===s);shown[s]=c?[cl(pool[s]*fac(homes[s])/fac(c[1])),c[1]]:[pool[s],homes[s]]}
@@ -520,19 +521,22 @@ function attempt(set,r,w,eqId){
  return{key,ids,text:`${scene} ${said}.`,consts,ask:`Calculate the ${ask}.`,how:how&&how+'.',unit,home,ans,lo,hi,sf:wantSf,std:wantStd,exam,marks,line,cand,eqOpts,unitOpts,sym:re[re.length-1][0],
   feat:{re:re.some(x=>x[1]),conv:cv.length,step:two}}}
 
-/* A whole test. set: {course,tier,eq[],n,re,conv[],cv,num,step,marks[],pickEq,pickUnit}. Sliders: 0 none, 1 some, 2 every question. */
+/* A whole drill. set: {course,tier,eq[],n,re,conv[],cv,num,step,marks[],pickEq,pickUnit,ez}. Sliders: 0 none, 1 some, 2 every question.
+   ez: two in every ten questions change one unit, always an everyday one and never in the answer. */
+const EASY=['minutes','cm','g','mA'];
 function makeTest(set,seed){
  const r=RNG(seed),ids=usable(set).map(e=>e.id),qs=[],bent=new Set();if(!ids.length)return{qs,bent:[]};
  let bag=[];const seen=new Set(),want=(v,p)=>v===2||(v===1&&r()<p);
  const okM=q=>set.marks.includes(Math.min(6,q.marks.length));
  const hasCh=chainsFor(set).length>0;if(set.step===2&&!hasCh)bent.add('step');
+ const few=set.ez?new Set(mix(r,[...Array(set.n).keys()]).slice(0,Math.round(set.n/5))):null;
  for(let i=0;i<set.n;i++){
-  const w={re:want(set.re,.5),conv:set.conv.length>0&&want(set.cv,.55),step:hasCh&&want(set.step,.35)};
+  const w={re:want(set.re,.5),conv:set.conv.length>0&&(few?set.cv>0&&few.has(i):want(set.cv,.55)),step:hasCh&&want(set.step,.35)};
   const free={re:set.re===1,conv:set.cv===1,step:set.step===1};let q=null;
   for(let t=0;t<900&&!q;t++){
    if(!bag.length)bag=mix(r,ids);const e=bag.pop(),x={...w};
-   if(t>40){if(free.re)x.re=r()<.5;if(free.conv&&set.conv.length)x.conv=r()<.5;if(free.step)x.step=hasCh&&r()<.35} // "some" may flex
-   if(t>300)x.step=hasCh&&r()<.3&&set.step>0;if(t>450)x.conv=r()<.3&&set.conv.length>0&&set.cv>0;if(t>600)x.re=r()<.5;
+   if(t>40){if(free.re)x.re=r()<.5;if(free.conv&&set.conv.length&&!few)x.conv=r()<.5;if(free.step)x.step=hasCh&&r()<.35} // "some" may flex
+   if(t>300)x.step=hasCh&&r()<.3&&set.step>0;if(t>450)x.conv=!few&&r()<.3&&set.conv.length>0&&set.cv>0;if(t>600)x.re=r()<.5;
    const c=attempt(set,r,x,e);if(!c)continue;if(t<840&&!okM(c))continue;
    const k=t<200?c.key:c.key+c.ans+c.text;if(t<700&&seen.has(k)&&(t>=200||seen.has(c.key)))continue;
    if(t<200&&ids.length>3&&qs.length&&!x.step&&qs[qs.length-1].ids[0]===c.ids[0])continue;
@@ -544,7 +548,7 @@ function makeTest(set,seed){
 
 /* Marking. resp: {eq:[ids], num:'text', unit:'id'}. Returns which marks were earned and one line on what went wrong. */
 function mark(q,resp){
- const got=q.marks.map(()=>false),msgs=[],p=parse(resp.num||'');
+ let blind=false;const got=q.marks.map(()=>false),msgs=[],p=parse(resp.num||'');
  const give=f=>q.marks.forEach((m,i)=>{if(f(m))got[i]=true});
  if(q.eqOpts){const a=resp.eq||[];if(a.length===q.ids.length&&q.ids.every(i=>a.includes(i)))give(m=>m[0]==='pick');else msgs.push('Check which equation links these quantities.')}
  let unitOk=true;
@@ -566,9 +570,9 @@ function mark(q,resp){
   if(res){give(m=>/conv|sub|rearr|mid|ans/.test(m[0])&&!res.lose.includes(m[0])&&!res.lose.includes('conv:'+m[1]));if(res.msg)msgs.push(res.msg);
    if(q.sf){if(near(x,rnd(res.base,q.sf))&&p.sf<=q.sf)give(m=>m[0]==='sf');else msgs.push(`Round to ${q.sf} significant figures.`)}
    if(q.std){if(p.std)give(m=>m[0]==='std');else msgs.push('Standard form is a number from 1 up to 10, times a power of ten.')}}
-  else msgs.push('That number does not match a slip we recognise. Compare your working with the solution, line by line.')}
+  else blind=true,msgs.push('That number does not match a slip we recognise. Compare your working with the solution, line by line.')}
  else msgs.push(resp.num?'That could not be read as a number.':'No answer given.');
- return{got,score:got.filter(Boolean).length,max:got.length,msg:msgs.join(' ')}}
+ return{got,score:got.filter(Boolean).length,max:got.length,msg:msgs.join(' '),blind}}
 
 /* PhysIQ equation drill, Basics: short one-mark questions on symbols, units, prefixes, standard form and rearranging.
    No page code in here. Uses the tables and helpers in engine.js. */
@@ -736,14 +740,17 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const sy=k=>{const s=SYM[k]||k;if(s[0]==='"')return s.slice(1);const d=s[0]==='Δ'?'Δ':'',[a,b]=(d?s.slice(1):s).split('_');return`${d}<i>${a}</i>${b?`<sub>${b}</sub>`:''}`};
 const tx=s=>esc(s).replace(/\{(\w+)\}/g,(_,k)=>sy(k)).replace(/[⁰¹²³⁴-⁹⁻]+/g,m=>`<sup>${[...m].map(c=>UNSUP[c]==='-'?'−':UNSUP[c]).join('')}</sup>`);
 const eqx=id=>tx(BY[id].sheet||BY[id].e);
-const PRE={Core:{re:0,cv:1,num:0,step:0,pickEq:false,pickUnit:false},Stretch:{re:1,cv:1,num:1,step:0,pickEq:true,pickUnit:false},Challenge:{re:1,cv:1,num:2,step:1,pickEq:true,pickUnit:true}};
+const PRE={Core:{ez:true,re:0,cv:1,num:0,step:0,pickEq:false,pickUnit:false},Stretch:{ez:false,re:1,cv:1,num:1,step:0,pickEq:true,pickUnit:false},Challenge:{ez:false,re:1,cv:1,num:2,step:1,pickEq:true,pickUnit:true}};
 const PSAY={Core:'Friendly numbers, equation given',Stretch:'Choose and rearrange',Challenge:'Exam numbers, linked equations'};
+const EZ='A few easy ones';
 const SL=[['re','Rearranging',['None','Some questions','Every question']],['cv','Unit changes',['None','Some questions','Every question']],['num','Numbers',['Friendly','Decimals','Exam: standard form and rounding']],['step','Two equations linked',['None','Some questions','Every question']]];
 const SKILL=[['pick','Choosing the equation',['pick']],['conv','Changing units',['conv']],['sub','Putting numbers in',['sub','sub2']],['rearr','Rearranging',['rearr','rearr2']],['ans','Working out the answer',['ans','mid']],['round','Rounding and standard form',['sf','std']],['unit','Choosing the unit',['unit']]];
-const NICK=[['Quiet','Turbo','Cosmic','Steady','Curious','Swift','Magnetic','Bouncing','Hidden','Brave','Orbiting','Patient'],['Quark','Tortoise','Photon','Otter','Comet','Neutron','Falcon','Magnet','Badger','Pulsar','Gecko','Electron']];
-const fresh={course:'C',tier:'H',eq:EQ.map(e=>e.id),n:10,conv:CONV.map(c=>c[0]),marks:[1,2,3,4,5,6],clock:'exam',feed:'now',mode:'f',b:{sk:BSK.map(k=>k[0]),lv:'Core'},...PRE.Stretch};
+
+const fresh={course:'C',tier:'F',tp:false,eq:EQ.map(e=>e.id),n:10,conv:CONV.map(c=>c[0]),marks:[1,2,3,4,5,6],clock:'exam',feed:'now',mode:'f',b:{sk:BSK.map(k=>k[0]),lv:'Core'},...PRE.Core};
+/* a first visit starts from the course and tier already given to the weak spot check or the tracker */
+for(const k of['physiq-check-v1','physiq-mastery-v2'])try{const v=JSON.parse(localStorage.getItem(k)),o=v&&(v.own||v);if(o){if('CP'.includes(o.course||'?'))fresh.course=o.course;if('FH'.includes(o.tier||'?'))fresh.tier=o.tier}}catch(e){}
 let save={h:[],set:fresh,nick:'Curious Comet'};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.h)save={...save,...s,set:{...fresh,...s.set,b:{...fresh.b,...(s.set||{}).b}}}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.h)save={...save,...s,set:{...fresh,tp:true,ez:!!s.set&&s.set.re===0&&s.set.num===0&&s.set.step===0&&s.set.cv===1,...s.set,b:{...fresh.b,...(s.set||{}).b}}}}catch(e){}
 /* every answer, skip and switched-off setting, in the format the progress tracker reads */
 const LOG='physiq-results-v1';let log=[];try{const l=JSON.parse(localStorage.getItem(LOG));if(Array.isArray(l))log=l}catch(e){}
 const send=a=>{log=log.concat(a).slice(-4000);try{localStorage.setItem(LOG,JSON.stringify(log))}catch(e){}};
@@ -754,16 +761,17 @@ const secs=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%
 const press=(on)=>`aria-pressed="${!!on}"`;
 const level=()=>Object.keys(PRE).find(k=>Object.entries(PRE[k]).every(([a,b])=>set()[a]===b))||'';
 
-/* ---------- choosing a test ---------- */
+/* ---------- choosing a drill ---------- */
 const basic=()=>set().mode==='b',BSAY={Core:'Spot it: symbols, units and one step',Stretch:'Both directions, small numbers too',Challenge:'Build it yourself, mixed units'};
 function make(){const s=set();if(basic()){plan={qs:makeBasics(s,S.seed,S.want),bent:[]};eg=makeBasics({...s,n:1},S.seed+egSeed*7919)[0]||null;return}plan=makeTest(s,S.seed);eg=makeTest({...s,n:1},S.seed+egSeed*7919).qs[0]}
 /* marks for picking an equation or unit are quick, so they add no time */
 const timed=qs=>qs.reduce((a,q)=>q.k?a+q.t:a+q.marks.filter(m=>m[0]!=='pick'&&m[0]!=='unit').length,0);
 const limit=(qs,m=timed(qs))=>qs[0]&&qs[0].k?{exam:1,fast:.6,off:0}[set().clock]*m:set().clock==='exam'?m*60:set().clock==='fast'?m*40:0;
-const pace=(s,cl)=>`<div class="seg" role="group" aria-label="Number of questions">${[10,20].map(n=>`<button data-set="n:${n}" ${press(s.n===n)}>${n} questions</button>`).join('')}</div>
-<div class="seg" role="group" aria-label="Clock">${cl.map(([k,t])=>`<button data-set="clock:${k}" ${press(s.clock===k)} style="min-height:56px">${t}</button>`).join('')}</div>
+const pace=(s,cl)=>`<div class="seg" role="group" aria-label="Clock">${cl.map(([k,t])=>`<button data-set="clock:${k}" ${press(s.clock===k)} style="min-height:56px">${t}</button>`).join('')}</div>
 <div class="seg" role="group" aria-label="Marking">${[['now','Mark each answer'],['end','Mark at the end']].map(([k,t])=>`<button data-set="feed:${k}" ${press(s.feed===k)}>${t}</button>`).join('')}</div>`,
 chips=s=>`<h3>Unit changes to use</h3><div class="chips">${CONV.map(([k,t])=>`<button data-tog="conv:${k}" ${press(s.conv.includes(k))}>${t}</button>`).join('')}</div>`,
+count=s=>`<div class="seg" role="group" aria-label="Number of questions">${[10,20].map(n=>`<button data-set="n:${n}" ${press(s.n===n)}>${n} questions</button>`).join('')}</div>`,
+more=(s,av,inner)=>`<details class="more" id="more" ${S.more?'open':''}><summary><span><b>More settings</b><small>${[s.course==='P'?'Physics':'Combined Science',s.tier==='H'?'Higher':'Foundation',(n=>n===av.length?'all equations':n===1?'1 equation':n+' equations')(av.filter(e=>s.eq.includes(e.id)).length),s.clock==='off'?'no time limit':s.clock==='fast'?'fast clock':'',s.feed==='end'?'marked at the end':''].filter(Boolean).join(', ')}</small></span></summary><div>${inner}</div></details>`,
 foot=`<div class="bar"><div class="wrap"><p id="sum" aria-live="polite"></p><button class="go" id="start">Start</button></div></div>`,
 chooser=(s,av)=>`<div class="box"><h2>Choose the equations</h2>
 <div class="seg" role="group" aria-label="Course"><button data-set="course:C" ${press(s.course==='C')}>Combined Science</button><button data-set="course:P" ${press(s.course==='P')}>Physics</button></div>
@@ -771,25 +779,30 @@ chooser=(s,av)=>`<div class="box"><h2>Choose the equations</h2>
 <div class="chips"><button data-pick="all">All</button><button data-pick="none">Clear</button><button data-pick="p1">Paper 1</button><button data-pick="p2">Paper 2</button>${basic()?'':'<button data-pick="weak">My weakest five</button>'}</div><p class="note" id="pickmsg" hidden></p>
 ${Object.entries(TOPIC).map(([t,n])=>{const es=av.filter(e=>e.t===t);return es.length?`<div class="topic"><div><h3>${n}</h3><button class="text" data-topic="${t}">${es.every(e=>s.eq.includes(e.id))?'Clear':'Select all'}</button></div><div class="chips eqs">${es.map(e=>`<button data-tog="eq:${e.id}" ${press(s.eq.includes(e.id))} aria-label="${e.n}">${eqx(e.id)}${e.P||e.H?`<span class="tag">${[e.P?'Physics only':'',e.H?'Higher':''].filter(Boolean).join(', ')}</span>`:''}</button>`).join('')}</div></div>`:''}).join('')}
 </div>`;
+/* equation-drill.html#sp-4-3-2-3 offers a short drill on one spec point, for a job from the tracker or planner. The student's own choices stay as they were. */
+let focus='';const readHash=()=>{const m=location.hash.match(/^#sp-([\d-]+)$/);focus=m?m[1].replace(/-/g,'.'):''};readHash();
+const focusEq=()=>focus?EQ.filter(e=>available(set(),e)&&eqPoint(e.id,set().course)===focus).map(e=>e.id):[];
+const focusBox=()=>{const f=focusEq();return f.length?`<div class="job"><h2>${f.map(i=>BY[i].n).join(', ')}</h2><p>Five questions on ${f.length>1?'these equations':'this equation'} only, at ${level()||'your own'} level.</p><button class="go" id="focus">Start these five</button></div>`:''};
+function focusStart(){const s=set();s.mode='f';const qs=makeTest({...s,eq:focusEq(),n:5},S.seed+5).qs;if(!qs.length)return;focus='';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}plan={qs,bent:[]};start();S.off=[]}
 function setup(){make();const s=set(),L=level(),av=EQ.filter(e=>available(s,e));
 const modes=`<div class="seg mode" role="group" aria-label="Kind of practice"><button data-set="mode:f" ${press(s.mode!=='b')}>Full questions</button><button data-set="mode:b" ${press(s.mode==='b')}>Basics</button></div>`;
-if(basic()){app.innerHTML=`<div class="cols"><div class="box">${modes}
+if(basic()){app.innerHTML=`<div class="first">${focusBox()}${modes}
 <p class="soft">Quick one-mark questions on the things every calculation needs.</p>
 <div class="pre">${Object.keys(BSAY).map(k=>`<button data-blv="${k}" ${press(s.b.lv===k)}><b>${k}</b><small>${BSAY[k]}</small></button>`).join('')}</div>
-<h3>What to practise</h3><div class="chips">${BSK.map(([k,t])=>`<button data-bsk="${k}" ${press(s.b.sk.includes(k))}>${t}</button>`).join('')}</div>
+${count(s)}</div>${more(s,av,`<div class="cols"><div class="box"><h3>What to practise</h3><div class="chips">${BSK.map(([k,t])=>`<button data-bsk="${k}" ${press(s.b.sk.includes(k))}>${t}</button>`).join('')}</div>
 ${pace(s,[['exam','Steady'],['fast','Fast'],['off','No limit<br>counts up']])}
 <div class="eg" id="eg"></div>
-${s.b.sk.includes('pre')?chips(s):''}</div>${chooser(s,av)}</div>${foot}`;sums();return}
-app.innerHTML=`<div class="cols"><div class="box">${modes}
+${s.b.sk.includes('pre')?chips(s):''}</div>${chooser(s,av)}</div>`)}${foot}`;sums();return}
+app.innerHTML=`<div class="first">${focusBox()}${modes}
 <div class="pre">${Object.keys(PRE).map(k=>`<button data-pre="${k}" ${press(L===k)}><b>${k}</b><small>${PSAY[k]}</small></button>`).join('')}</div>
-${pace(s,[['exam','Exam pace<br>60 s a mark'],['fast','Fast<br>40 s a mark'],['off','No limit<br>counts up']])}
+${count(s)}</div>${more(s,av,`<div class="cols"><div class="box">${pace(s,[['exam','Exam pace<br>60 s a mark'],['fast','Fast<br>40 s a mark'],['off','No limit<br>counts up']])}
 <div class="eg" id="eg"></div>
 <h2 style="margin-top:14px">Set the difficulty</h2>
-${SL.map(([k,t,o])=>`<div class="sl"><label for="sl-${k}">${t}<span id="o-${k}">${o[s[k]]}</span></label><input type="range" id="sl-${k}" data-sl="${k}" min="0" max="2" step="1" value="${s[k]}" aria-valuetext="${o[s[k]]}"></div>`).join('')}
+${SL.map(([k,t,o])=>`<div class="sl"><label for="sl-${k}">${t}<span id="o-${k}">${k==='cv'&&s.ez&&s.cv?EZ:o[s[k]]}</span></label><input type="range" id="sl-${k}" data-sl="${k}" min="0" max="2" step="1" value="${s[k]}" aria-valuetext="${o[s[k]]}"></div>`).join('')}
 ${chips(s)}
 <h3>Marks for a question</h3><div class="chips">${[2,3,4,5,6].map(k=>`<button data-tog="marks:${k}" ${press(s.marks.includes(k))}>${k===6?'6 or more':k}</button>`).join('')}</div>
 <h3>Extra marks for choosing, with no extra time</h3><div class="chips"><button data-flip="pickEq" ${press(s.pickEq)}>Choose the equation</button><button data-flip="pickUnit" ${press(s.pickUnit)}>Choose the unit</button></div>
-</div>${chooser(s,av)}</div>${foot}`;
+</div>${chooser(s,av)}</div>`)}${foot}`;
 sums()}
 function sums(){const t0=limit(plan.qs);if(basic()){const s=set(),k=plan.qs.length;$('#start').disabled=!k;$('#sum').innerHTML=k?`<b>${k} quick question${k>1?'s':''}</b><br><span class="soft">${t0?secs(t0)+' on the clock':'No time limit'}</span>`:`<b>${s.b.sk.length?'Choose more equations':'Choose something to practise'}</b>`;
 $('#eg').innerHTML=eg?`<div class="meter"><h3>A question like this</h3><button class="text" id="another">Show another</button></div>${k<s.n?`<p class="note">Your choices only make ${k} different question${k>1?'s':''}.</p>`:''}<p>${tx(eg.ask)}</p>${eg.show?`<p>${tx(eg.show)}</p>`:''}${eg.opts?`<p class="soft">${eg.opts.map(tx).join(' &nbsp; / &nbsp; ')}</p>`:''}`:'<p>Nothing to ask with these choices yet.</p>';return}const m=plan.qs.reduce((a,q)=>a+q.marks.length,0),t=limit(plan.qs);
@@ -800,8 +813,13 @@ $('#eg').innerHTML=eg?`<div class="meter"><h3>A question like this</h3><button c
 const qtext=q=>`${tx(q.text)} ${q.consts.map(c=>tx(c)+'.').join(' ')} <b>${q.ask}</b> ${tx(q.how)} <span class="soft">[${q.marks.length} marks]</span>`;
 function changed(full){S.seed=(S.seed*31+7)%2147483647|0;keep();if(full){const y=scrollY,a=document.activeElement,sel=a&&['pre','set','tog','flip','pick','topic','blv','bsk'].map(k=>a.dataset[k]&&`[data-${k}="${a.dataset[k]}"]`).find(Boolean);setup();scrollTo(0,y);if(sel&&$(sel))$(sel).focus({preventScroll:true})}else{make();sums()}}
 
-/* ---------- the test ---------- */
-function start(){const s=set();S={view:'test',seed:S.seed,qs:plan.qs,i:0,r:plan.qs.map(()=>({num:'',eq:[],unit:'',t:0})),phase:'ask',limit:limit(plan.qs),feed:s.feed,lv:basic()?set().b.lv:level()||'Own mix',b:basic(),course:set().course,off:basic()?basicOff({...set(),eq:usable(set()).map(e=>e.id)},{t:Date.now(),course:set().course}):fromDrillSettings({...set(),eq:usable(set()).map(e=>e.id)},EQ.filter(e=>available(set(),e)).map(e=>e.id),{t:Date.now(),course:set().course}),dl:set().step||set().num===2?'Challenge':set().re?'Stretch':'Core'};S.at=Date.now();draw1();scrollTo(0,0)}
+/* ---------- the drill ---------- */
+/* Core leaves rearranging out by design, so only a student's own mix can count as switching it off */
+/* five easier ones on whatever was dropped; the student's own settings are left alone */
+function easier(){const b=S.b,s={...set(),...PRE.Core,cv:0,ez:false,n:5,pickEq:false,pickUnit:false,marks:[1,2,3,4,5,6],mode:b?'b':'f'};
+ if(b)s.b={lv:'Core',sk:[...new Set(S.qs.filter((q,i)=>!S.r[i].m.score).map(q=>q.k))]};else{const l=S.lost;s.eq=s.eq.filter(i=>l.includes(i))}
+ const qs=b?makeBasics(s,S.seed+3):makeTest(s,S.seed+3).qs;if(!qs.length)return;plan={qs,bent:[]};start();S.lv='Core';S.dl='Core';S.off=[];S.limit=0;S.five=true}
+function start(){const s=set();S={view:'test',seed:S.seed,qs:plan.qs,i:0,r:plan.qs.map(()=>({num:'',eq:[],unit:'',t:0})),phase:'ask',limit:limit(plan.qs),feed:s.feed,lv:basic()?set().b.lv:level()||'Own mix',b:basic(),course:set().course,off:basic()?basicOff({...set(),eq:usable(set()).map(e=>e.id)},{t:Date.now(),course:set().course}):fromDrillSettings({...set(),eq:usable(set()).map(e=>e.id)},EQ.filter(e=>available(set(),e)).map(e=>e.id),{t:Date.now(),course:set().course}).filter(e=>e.kind==='c'||!level()),dl:set().step||set().num===2?'Challenge':set().re?'Stretch':'Core'};S.at=Date.now();draw1();scrollTo(0,0)}
 const spent=()=>S.r.reduce((a,x)=>a+x.t,0)+(S.view==='test'&&S.phase==='ask'?(Date.now()-S.at)/1000:0);
 const bank=()=>{if(S.phase==='ask'){S.r[S.i].t+=(Date.now()-S.at)/1000;S.at=Date.now()}};
 const dots=(end=S.feed==='end')=>`<div class="dots ${end?'nav':''}">${S.qs.map((x,i)=>{const m=S.r[i].m,c=(i===S.i?'now ':'')+(m?m.score===m.max?'full':m.score?'part':'none':end&&S.r[i].num?'done':'');return end?`<button data-jump="${i}" class="${c}" aria-label="Question ${i+1}${S.r[i].num?', answered':''}">${i+1}</button>`:`<span class="${c}"></span>`}).join('')}</div>`,
@@ -816,7 +834,7 @@ app.innerHTML=`<div class="play">${dots()}
 <div class="box">${q.opts?`<div class="tap">${q.opts.map((o,i)=>`<button data-opt="${i}" ${ask?press(r.num===String(i)):'disabled'} class="${ask?'':i===q.a?'ok':r.num===String(i)?'bad':'no2'}"><span class="no" aria-hidden="true">${i+1}</span><span>${tx(o)}</span></button>`).join('')}</div>`
 :q.tiles?`<div class="line" aria-live="polite">${sy(q.sub)} = ${tx(r.num)}</div>${ask?`<div class="pad tiles">${q.tiles.map(t=>`<button data-tile="${t}">${tx(t==='²'?'▢²':t)}</button>`).join('')}<button data-tile="⌫" aria-label="Delete">⌫</button><button class="go" id="check">${end?S.i===S.qs.length-1?'Save':'Next':'Check'}</button></div>`:''}`
 :`<div class="ans"><input id="num" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" value="${esc(r.num)}" ${ask?'':'disabled'}>${q.unit?`<output>${tx(q.unit)}</output>`:''}</div>${ask?keypad(end):''}`}
-${ask?`<div class="foot"><button class="text" id="stop">End test</button>${end?'':'<button class="text" id="skip">Skip</button>'}</div>`:''}</div></div>
+${ask?`<div class="foot"><button class="text" id="stop">End drill</button>${end?'':'<button class="text" id="skip">Skip</button>'}</div>`:''}</div></div>
 ${ask?'':won?'<p role="status" style="font-size:1.6rem;font-weight:700;color:var(--live)">Right</p>':`<div class="fb"><div class="hd">${KEL.care}<div><h2>Not this time</h2><p>${tx(r.m.msg)}</p></div></div>${q.opts?'':`<p>The answer is <b>${bright(q)}</b></p>`}<div class="sol"><p style="font-weight:400">${tx(q.why)}</p></div><div class="acts"><button class="go" id="next">${S.i===S.qs.length-1?'See results':'Next question'}</button></div></div>`}</div>`;
 tick();const n=$('#num');if(ask){if(n){n.focus({preventScroll:true});n.setSelectionRange(99,99)}}
 else if(won){const me=S;clearTimeout(S.nx);S.nx=setTimeout(()=>{if(S===me&&S.view==='test'&&S.phase==='look')onward()},650)}
@@ -833,21 +851,30 @@ ${ask?q.eqOpts?`<h3>Choose ${two?'the two equations you need':'the equation'}</h
 </div>${ask?`<div class="box"><div class="ans"><label for="num">${sy(q.sym)} =</label><input id="num" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" value="${esc(r.num)}">${q.unitOpts||q.unit==='no unit'?'':`<output>${tx(q.unit)}</output>`}</div>
 ${q.sf||q.std?`<p class="soft">${[q.sf?q.sf+' significant figures':'',q.std?'standard form':''].filter(Boolean).join(', ')}</p>`:''}
 ${q.unitOpts?`<div class="chips" role="group" aria-label="Unit">${q.unitOpts.map(u=>`<button data-unit="${u}" ${press(r.unit===u)}>${tx(u)}</button>`).join('')}</div>`:''}
+${r.first?`<div class="hint" role="status"><b>Not quite. Have a second go, for half marks.</b><p>${tx(point(q))}</p></div>`:''}
 ${keypad(end)}
-<div class="foot"><button class="text" id="stop">End test</button>${end?'':'<button class="text" id="skip">Skip</button>'}</div></div>`:''}</div>
-${ask?'':`<div class="fb ${r.m.score===r.m.max?'full':''}"><div class="hd">${r.m.score===r.m.max?KEL.good:KEL.care}<div><h2>${r.m.score} out of ${r.m.max}</h2><p>${tx(r.m.msg)}</p></div></div>${solve(q,r)}<div class="acts"><button class="go" id="next">${S.i===S.qs.length-1?'See results':'Next question'}</button></div></div>`}
+<div class="foot"><button class="text" id="stop">End drill</button>${end?'':'<button class="text" id="skip">Skip</button>'}</div></div>`:''}</div>
+${ask?'':`<div class="fb ${r.m.score===r.m.max?'full':''}"><div class="hd">${r.m.score===r.m.max?KEL.good:KEL.care}<div><h2>${pts(r.m.score)} out of ${r.m.max}</h2><p>${tx(r.m.msg)}</p></div></div>${solve(q,r)}<div class="acts"><button class="go" id="next">${S.i===S.qs.length-1?'See results':'Next question'}</button></div></div>`}
 </div>`;
 tick();if(ask){const n=$('#num');n.focus({preventScroll:true});n.setSelectionRange(99,99)}else{$('#next').focus({preventScroll:true});$('.fb').scrollIntoView({block:'nearest'})}}
+const pts=x=>x%1?(x>1?Math.floor(x):'')+'½':String(x);
 const solve=(q,r)=>`<p>Your answer: <b>${r.num?tx(r.num.replace(/×10/,' × 10')):'none'}${r.num&&q.unitOpts?' '+tx(r.unit||'(no unit chosen)'):r.num&&q.unit!=='no unit'?' '+tx(q.unit):''}</b></p><ul class="marks">${q.marks.map((m,i)=>`<li class="${r.m.got[i]?'y':''}"><span>${tx(m[1])}</span></li>`).join('')}</ul><div class="sol">${q.line.map(l=>`<p>${tx(l[1])}</p>`).join('')}</div>`;
 function tick(){const c=$('#clock');if(S.view!=='test'||!c)return;const t=spent();if(S.limit){const left=S.limit-t;c.textContent=secs(left);c.classList.toggle('low',left<30);if(left<=0&&S.phase==='ask'){bank();finish('time')}}else c.textContent=secs(t)}
 setInterval(tick,250);
 function check(){const q=S.qs[S.i],r=S.r[S.i];if(!r)return;if($('#num'))r.num=$('#num').value.trim();else if(!S.b)return;
  if(S.feed==='end'){bank();if(S.i<S.qs.length-1){S.i++;S.at=Date.now();draw1()}else{const left=S.r.findIndex(x=>!x.num);if(left<0||S.last)finish();else{S.last=true;S.i=left;S.at=Date.now();draw1()}}return}
  if(!r.num){if($('#num'))$('#num').focus();return}
- bank();r.m=markAny(q,r);S.phase='look';draw1()}
-function finish(why){const now=Date.now(),seen=S.r.reduce((a,r,i)=>r.t>0?i:a,-1);S.r.forEach((r,i)=>{if(!r.m)r.m=markAny(S.qs[i],r)});
+ if(r.first&&r.num===r.first){const h=$('.hint b');if(h)h.textContent='Change your answer first.';$('#num').focus();return}
+ bank();const g=markR(q,r);if(g.blind&&!r.first&&S.lv==='Core'&&!S.b){r.first=r.num;r.eq=[...r.eq];S.at=Date.now();draw1();return}
+ r.m=g;S.phase='look';draw1()}
+/* Core gives one second go when the answer does not match a slip we know, for half marks */
+const markR=(q,r)=>{const g=markAny(q,r);return r.first?{...g,half:true,score:g.score/2,got:g.got.map(x=>x/2),msg:g.score?(g.msg+' Half marks, because this was a second go.').trim():g.msg}:g};
+const point=q=>{const l=k=>(q.line.find(x=>x[0]===k)||[])[1],c=q.marks.find(m=>m[0]==='conv');if(c)return`Start with the unit change, ${c[1]}. Do that before any numbers go in.`;
+ if(q.feat.re)return'Check the rearranging line. Whatever you do to one side, do to the other.';const e=l('eq');
+ return/²/.test(e)?`Check the line where the numbers go in. In ${e}, work out the squared part first.`:`Check the line where the numbers go in. Write ${e} with each number under its symbol, then work it out again.`};
+function finish(why){const now=Date.now(),seen=S.r.reduce((a,r,i)=>r.t>0?i:a,-1);S.r.forEach((r,i)=>{if(!r.m){if(!r.num&&r.first)r.num=r.first;r.m=markR(S.qs[i],r)}});
  /* an unanswered question counts as skipped only if it was passed over; after the clock runs out or an early finish, ones never reached are left out */
- send([...S.off,...S.qs.flatMap((q,i)=>{const r=S.r[i],e=r.num?'done':r.skip?'skipped':why==='time'?'timeout':why==='stop'?i>seen?'':'left':'skipped',o={t:now,course:S.course,secs:r.t,end:e,lvl:S.dl};return!e?[]:q.k?[fromBasic(q,r.m,o)]:fromDrill(q,r.m,o)})]);S.off=[];
+ send([...S.off,...S.qs.flatMap((q,i)=>{const r=S.r[i],e=r.num?'done':r.skip?'skipped':why==='time'?'timeout':why==='stop'?i>seen?'':'left':'skipped',o={t:now,course:S.course,secs:r.t,end:e,lvl:S.dl};return!e?[]:q.k?[fromBasic(q,r.m,o)]:fromDrill(q,r.m,o).map(x=>r.first?{...x,help:1}:x)})]);S.off=[];
  const m=S.r.reduce((a,r)=>a+r.m.score,0),x=S.r.reduce((a,r)=>a+r.m.max,0),sk={},eq={},f={};let st=0,run=0;
  S.qs.forEach((q,i)=>{const g=S.r[i].m;run=g.score===g.max?run+1:0;st=Math.max(st,run);
   if(q.k){sk[q.k]=sk[q.k]||[0,0];sk[q.k][0]+=g.score;sk[q.k][1]++;f[q.key]=[...(f[q.key]||[0,0]).map((v,j)=>v+(j?1:g.score)).slice(0,2),q.lab];return}
@@ -858,25 +885,36 @@ function finish(why){const now=Date.now(),seen=S.r.reduce((a,r,i)=>r.t>0?i:a,-1)
  if(why!=='stop'){const p=m/x;if(mine.length){if(p>old.p)S.pb.push('Best score');if(p>=.8&&S.rec.s/m<old.pace)S.pb.push('Quickest pace');if(st>old.st)S.pb.push('Longest run of right answers')}save.h.push(S.rec);save.h=save.h.slice(-300);keep()}
  S.view='results';draw();scrollTo(0,0)}
 const best=h=>({p:Math.max(0,...h.map(a=>a.m/a.x)),pace:Math.min(Infinity,...h.filter(a=>a.m/a.x>=.8).map(a=>a.s/a.m)),st:Math.max(0,...h.map(a=>a.st))});
-const bars=(rows)=>`<div class="rows">${rows.map(([t,g,x,s])=>`<div class="row"><span>${t}${s?`<small>${s}</small>`:''}</span><div class="tr"><i class="${g/x<.6?'lo':''}" style="width:${100*g/x}%"></i></div><span>${g}/${x}</span></div>`).join('')}</div>`;
+const bars=(rows)=>`<div class="rows">${rows.map(([t,g,x,s])=>`<div class="row"><span>${t}${s?`<small>${s}</small>`:''}</span><div class="tr"><i class="${g/x<.6?'lo':''}" style="width:${100*g/x}%"></i></div><span>${pts(g)}/${x}</span></div>`).join('')}</div>`;
+const qlistB=()=>`<section><h2>Every question</h2>${S.qs.map((q,i)=>{const r=S.r[i],w=r.m.score;return`<details><summary><span>${i+1}. ${tx(q.ask)}</span><b style="white-space:nowrap;color:var(--${w?'live':'hit'})">${w?'Right':r.num?'Missed':'No answer'}</b></summary><div>${q.show?`<p>${tx(q.show)}</p>`:''}<p>Your answer: <b>${bans(q,r.num)}</b></p>${w?'':`<p>Right answer: <b>${bright(q)}</b></p>`}<div class="sol"><p style="font-weight:400">${tx(q.why)}</p></div></div></details>`}).join('')}</section>`;
 function resultsB(){const c=S.rec,p=Math.round(100*c.m/c.x),lost=[...new Set(S.qs.filter((q,i)=>!S.r[i].m.score).map(q=>q.key))],sk=BSK.filter(k=>c.sk[k[0]]).map(k=>[k[1],...c.sk[k[0]]]);
+S.lost=lost;if(p<40){const w=[...sk].sort((a,b)=>a[1]/a[2]-b[1]/b[2])[0];app.innerHTML=low(w[0],BFIX[BSK.find(k=>k[1]===w[0])[0]],c,'right',!!lost.length,bars(sk))+qlistB();return}
 app.innerHTML=`<div class="top"><div class="score">${p>=70?KEL.good:KEL.care}<div><b>${p}%</b>${c.m} of ${c.x} right</div></div><div class="box">
 <p style="font-size:1.25rem;line-height:1.35">${S.why==='time'?'Time ran out. ':S.why==='stop'?'You ended this one early, so it is not in your record. ':''}${lost.length?'Go again on the ones you missed while they are fresh.':'All right. Try the next level up, or the fast clock.'}</p>
 ${S.pb.length?`<p><b style="color:var(--live)">New personal best:</b> ${S.pb.join(', ').toLowerCase()}</p>`:''}
 <dl class="stats"><div><dt>Time</dt><dd>${secs(c.s)}</dd></div><div><dt>Pace</dt><dd>${c.m?(c.s/c.m).toFixed(1)+' s':'–'}</dd><small>for each right answer</small></div><div><dt>Longest run right</dt><dd>${c.st}</dd></div></dl>
 <div class="acts">${lost.length?'<button class="go" id="bfix">Practise what I missed</button>':''}<button ${lost.length?'':'class="go"'} id="again">Same settings, new questions</button><button data-go="setup">Change settings</button></div></div></div>
 <section><h2>By skill</h2>${bars(sk)}</section>
-<section><h2>Every question</h2>${S.qs.map((q,i)=>{const r=S.r[i],w=r.m.score;return`<details><summary><span>${i+1}. ${tx(q.ask)}</span><b style="white-space:nowrap;color:var(--${w?'live':'hit'})">${w?'Right':r.num?'Missed':'No answer'}</b></summary><div>${q.show?`<p>${tx(q.show)}</p>`:''}<p>Your answer: <b>${bans(q,r.num)}</b></p>${w?'':`<p>Right answer: <b>${bright(q)}</b></p>`}<div class="sol"><p style="font-weight:400">${tx(q.why)}</p></div></div></details>`}).join('')}</section>`;S.lost=lost}
+${qlistB()}`}
 const missed=()=>{const o={};for(const a of save.h.filter(a=>a.b).slice(-15))for(const k in a.f){o[k]=o[k]||[0,0,''];o[k][0]+=a.f[k][0];o[k][1]+=a.f[k][1];o[k][2]=a.f[k][2]}return Object.entries(o).filter(a=>a[1][0]<a[1][1]).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]||b[1][1]-a[1][1])};
+const qlist=()=>`<section><h2>Every question, worked through</h2>${S.qs.map((q,i)=>{const r=S.r[i];return`<details><summary><span>${i+1}. ${q.ask}</span><b style="white-space:nowrap;color:var(--${r.m.score===r.m.max?'live':'hit'})">${r.m.score?`${pts(r.m.score)} of ${r.m.max}`:r.num?'Go over this':'Not answered'}</b></summary><div><p>${qtext(q)}</p>${solve(q,r)}${r.m.msg?`<p class="soft">${tx(r.m.msg)}</p>`:''}</div></details>`}).join('')}</section>`;
+/* a low score opens with one thing to fix, not a big number */
+const FIX={conv:'Change every value into its standard unit before it goes into the equation.',sub:'Write the equation, then write it again with each number in place of its symbol.',pick:'List the quantities you are given and the one you want, then find the equation with exactly those in it.',rearr:'Put the numbers in first, then undo what is being done to the one you want.',ans:'Type the whole line into your calculator, and work out any squared part first.',round:'Count significant figures from the first digit that is not zero, and round once at the end.',unit:'Learn the unit with the quantity, as a pair.'},
+BFIX={sym:'Learn five symbols at a time, saying the quantity as you write each one.',unit:'Learn the unit with the quantity, as a pair.',pre:'Ask first whether the number should get bigger or smaller, then multiply or divide.',std:'Count how many places the point moves. That count is the power of ten.',re:'See what is being done to the letter you want, then do the opposite to both sides.'};
+const low=(name,tip,c,word,lost,detail)=>`<div class="top"><div class="hd big">${KEL.care}</div><div class="box"><p class="soft">${S.why==='time'?'Time ran out. ':''}One thing to fix first</p><h2 style="font-size:2rem;margin:0">${name}</h2><p style="font-size:1.25rem;line-height:1.35">${tip}</p>
+<p>${c.m?`You picked up ${pts(c.m)} of ${c.x} ${word==='right'?'answers':'marks'}. `:''}${S.why==='stop'?'You ended this one early, so it is not in your record.':''}</p>
+<div class="acts">${lost?'<button class="go" id="easy">Try five easier ones</button>':''}<button data-go="setup">Change settings</button></div></div></div>
+<details class="more" style="margin-top:28px"><summary><span><b>See every skill</b></span></summary><div>${detail}</div></details>`;
 function results(){if(S.rec.b){resultsB();return}const c=S.rec,p=Math.round(100*c.m/c.x),lost=[...new Set(S.qs.flatMap((q,i)=>S.r[i].m.score<S.r[i].m.max?q.ids:[]))];
- const sk=SKILL.filter(k=>c.sk[k[0]]).map(k=>[k[1],...c.sk[k[0]]]),weak=[...sk].sort((a,b)=>a[1]/a[2]-b[1]/b[2])[0];
-app.innerHTML=`<div class="top"><div class="score">${p>=70?KEL.good:KEL.care}<div><b>${p}%</b>${c.m} of ${c.x} marks</div></div><div class="box">
+ const sk=SKILL.filter(k=>c.sk[k[0]]).map(k=>[k[1],...c.sk[k[0]]]),weak=[...sk].sort((a,b)=>a[1]/a[2]-b[1]/b[2])[0];S.lost=lost;
+if(p<40){app.innerHTML=low(weak[0],FIX[SKILL.find(k=>k[1]===weak[0])[0]],c,'marks',!!lost.length,bars(sk))+qlist();return}
+app.innerHTML=`<div class="top"><div class="score">${p>=70?KEL.good:KEL.care}<div><b>${p}%</b>${pts(c.m)} of ${c.x} marks</div></div><div class="box">
 <p style="font-size:1.25rem;line-height:1.35">${S.why==='time'?'Time ran out. ':S.why==='stop'?'You ended this one early, so it is not in your record. ':''}${weak[1]<weak[2]?`Most of what you dropped was in <b>${weak[0].toLowerCase()}</b>.`:'Full marks on every skill. Move a slider up next time.'}</p>
 ${S.pb.length?`<p><b style="color:var(--live)">New personal best:</b> ${S.pb.join(', ').toLowerCase()}</p>`:''}
 <dl class="stats"><div><dt>Fully right</dt><dd>${c.r} of ${c.n}</dd></div><div><dt>Time</dt><dd>${secs(c.s)}</dd></div><div><dt>Pace</dt><dd>${c.m?Math.round(c.s/c.m)+' s':'–'}</dd><small>for each mark earned</small></div></dl>
 <div class="acts"><button class="go" id="again">Same settings, new numbers</button>${lost.length?`<button id="fix" data-ids="${lost}">Practise what I dropped</button>`:''}<button data-go="setup">Change settings</button></div></div></div>
 <div class="cols"><section><h2>Marks by skill</h2>${bars(sk)}</section><section><h2>Marks by equation</h2>${bars(Object.entries(c.eq).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).map(([id,[g,x]])=>[eqx(id),g,x]))}</section></div>
-<section><h2>Every question, worked through</h2>${S.qs.map((q,i)=>{const r=S.r[i];return`<details><summary><span>${i+1}. ${q.ask}</span><b style="white-space:nowrap;color:var(--${r.m.score===r.m.max?'live':'hit'})">${r.m.score} of ${r.m.max}</b></summary><div><p>${qtext(q)}</p>${solve(q,r)}${r.m.msg?`<p class="soft">${tx(r.m.msg)}</p>`:''}</div></details>`}).join('')}</section>`}
+${qlist()}`}
 
 /* ---------- record ---------- */
 function sampleHist(){const r=RNG(41),out=[],ids=usable({...fresh,course:'C'}).map(e=>e.id);for(let i=0;i<12;i++){const sk={},eq={};let m=0,x=0;SKILL.forEach(([k],j)=>{const n=[8,5,10,6,10,2,0][j];if(!n)return;const g=Math.min(n,Math.round(n*(.42+i*.035+r()*.18-(k==='conv'?.12:0))));sk[k]=[g,n];m+=g;x+=n});
@@ -885,76 +923,70 @@ function sampleHist(){const r=RNG(41),out=[],ids=usable({...fresh,course:'C'}).m
 const total=(h,f)=>{const o={};for(const a of h)for(const k in a[f]){o[k]=o[k]||[0,0];o[k][0]+=a[f][k][0];o[k][1]+=a[f][k][1]}return o};
 function progB(tabs){const h=save.h.filter(a=>a.b);if(!h.length){app.innerHTML=tabs+`<div class="score" style="margin-top:24px">${KEL.good}<div><h2 style="font-size:2rem">No Basics yet</h2><p>Ten quick questions take about three minutes.</p></div></div><div class="acts" style="margin-top:20px"><button class="go" id="gob">Set up Basics</button></div>`;return}
  const b=best(h),sk=total(h.slice(-10),'sk'),miss=missed().slice(0,8);
-app.innerHTML=tabs+`<dl class="stats" style="margin-top:24px"><div><dt>Best score</dt><dd>${Math.round(b.p*100)}%</dd></div><div><dt>Best pace</dt><dd>${isFinite(b.pace)?b.pace.toFixed(1)+' s':'–'}</dd><small>a right answer, from 80%</small></div><div><dt>Longest run right</dt><dd>${b.st}</dd></div><div><dt>Right this week</dt><dd>${h.filter(a=>a.t>Date.now()-7*864e5).reduce((a,c)=>a+c.m,0)}</dd></div></dl>
-${chart(h.slice(-12))}<div class="cols"><section><h2>Skills, last 10 tests</h2>${bars(BSK.filter(k=>sk[k[0]]).map(k=>[k[1],...sk[k[0]]]))}</section><section><h2>Not secure yet</h2>${miss.length?bars(miss.map(([,[g,x,l]])=>[tx(l),g,x]))+'<div class="acts" style="margin-top:16px"><button class="go" id="bweak">Practise these</button></div>':'<p>Nothing missed in your recent tests.</p>'}</section></div>${list(h)}${wipe()}`}
+app.innerHTML=tabs+`<dl class="stats" style="margin-top:24px"><div><dt>Best score</dt><dd>${b.p>=.4?Math.round(b.p*100)+'%':'–'}</dd></div><div><dt>Best pace</dt><dd>${isFinite(b.pace)?b.pace.toFixed(1)+' s':'–'}</dd><small>a right answer, from 80%</small></div><div><dt>Longest run right</dt><dd>${b.st}</dd></div><div><dt>Right this week</dt><dd>${h.filter(a=>a.t>Date.now()-7*864e5).reduce((a,c)=>a+c.m,0)}</dd></div></dl>
+${chart(h.slice(-12))}<div class="cols"><section><h2>Skills, last 10 drills</h2>${bars(BSK.filter(k=>sk[k[0]]).map(k=>[k[1],...sk[k[0]]]))}</section><section><h2>Not secure yet</h2>${miss.length?bars(miss.map(([,[g,x,l]])=>[tx(l),g,x]))+'<div class="acts" style="margin-top:16px"><button class="go" id="bweak">Practise these</button></div>':'<p>Nothing missed in your recent drills.</p>'}</section></div>${list(h)}${wipe()}`}
 const day=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),
 wipe=()=>`<p class="soft" style="margin-top:24px">This record is kept in this browser only. <button class="text" id="wipe">${S.wipe?'Tap again to delete it all':'Delete my record'}</button></p>`,
-chart=L=>`<section><h2>Accuracy in your last ${L.length===1?'test':L.length+' tests'}</h2><div class="chart" role="img" aria-label="Percentage in each test: ${L.map(a=>Math.round(100*a.m/a.x)).join(', ')}"><hr><em>80%</em>${L.map(a=>`<div style="--h:${100*a.m/a.x}%" title="${day(a.t)}, ${a.lv}, ${a.m} of ${a.x} marks"><span>${Math.round(100*a.m/a.x)}</span></div>`).join('')}</div><p class="soft" style="display:flex;justify-content:space-between;margin-top:6px"><span>${day(L[0].t)}</span>${L.length>1?`<span>${day(L[L.length-1].t)}</span>`:''}</p></section>`,list=h=>`<section><h2>Test by test</h2>${h.slice(-20).reverse().map(a=>`<div class="lead" style="margin:0"><li style="grid-template-columns:4.5em minmax(0,1fr) auto"><span class="soft">${day(a.t)}</span><span>${a.lv}, ${a.n} questions<br><span class="soft">${a.m} of ${a.x} marks in ${secs(a.s)}</span></span><b>${Math.round(100*a.m/a.x)}%</b></li></div>`).join('')}</section>`;
+chart=L=>L.length<2?`<section><h2>Accuracy</h2><p>One drill done, with ${pts(L[0].m)} of ${L[0].x} marks. Finish another and a chart of your progress starts here.</p></section>`:`<section><h2>Accuracy in your last ${L.length} drills</h2><div class="chart" role="img" aria-label="Percentage in each drill: ${L.map(a=>Math.round(100*a.m/a.x)).join(', ')}"><hr><em>aim for 80%</em>${L.map(a=>`<div style="--h:${100*a.m/a.x}%" title="${day(a.t)}, ${a.lv}, ${a.m} of ${a.x} marks"><span>${Math.round(100*a.m/a.x)}</span></div>`).join('')}</div><p class="soft" style="display:flex;justify-content:space-between;margin-top:6px"><span>${day(L[0].t)}</span>${L.length>1?`<span>${day(L[L.length-1].t)}</span>`:''}</p></section>`,list=h=>`<section><h2>Drill by drill</h2>${h.slice(-20).reverse().map(a=>`<div class="lead" style="margin:0"><li style="grid-template-columns:4.5em minmax(0,1fr) auto"><span class="soft">${day(a.t)}</span><span>${a.lv}, ${a.n} questions<br><span class="soft">${a.m} of ${a.x} marks in ${secs(a.s)}</span></span><b>${a.m/a.x<.4?'':Math.round(100*a.m/a.x)+'%'}</b></li></div>`).join('')}</section>`;
 function progress(){const tabs=demo?'':`<div class="seg" role="group" aria-label="Which record" style="max-width:26rem">${[['f','Full questions'],['b','Basics']].map(([k,t])=>`<button data-rec="${k}" ${press((S.rk||set().mode)===k)}>${t}</button>`).join('')}</div>`;if(!demo&&(S.rk||set().mode)==='b'){progB(tabs);return}
  const h=demo?sampleHist():save.h.filter(a=>!a.b);
- if(!h.length){app.innerHTML=tabs+`<div class="score" style="margin-top:24px">${KEL.good}<div><h2 style="font-size:2rem">No tests yet</h2><p>Finish one and your accuracy, marks and pace start building here.</p></div></div><div class="acts" style="margin-top:20px"><button class="go" data-go="setup">Set up a test</button><button id="demo">See an example record</button></div>`;return}
+ if(!h.length){app.innerHTML=tabs+`<div class="score" style="margin-top:24px">${KEL.good}<div><h2 style="font-size:2rem">No drills yet</h2><p>Finish one and your accuracy, marks and pace start building here.</p></div></div><div class="acts" style="margin-top:20px"><button class="go" data-go="setup">Set up a drill</button><button id="demo">See an example record</button></div>`;return}
  const b=best(h),wk=h.filter(a=>a.t>Date.now()-7*864e5),L=h.slice(-12),sk=total(h.slice(-10),'sk'),eq=total(h,'eq');
 app.innerHTML=`${demo?'<p class="sample" style="margin-bottom:20px">An example record with made-up results. <button class="text" id="undemo">Back to mine</button></p>':tabs+'<div style="height:24px"></div>'}
-<dl class="stats"><div><dt>Best score</dt><dd>${Math.round(b.p*100)}%</dd></div><div><dt>Best pace</dt><dd>${isFinite(b.pace)?Math.round(b.pace)+' s a mark':'–'}</dd><small>counts from 80% accuracy</small></div><div><dt>Longest run right</dt><dd>${b.st}</dd><small>questions in one test</small></div><div><dt>Marks this week</dt><dd>${wk.reduce((a,c)=>a+c.m,0)}</dd></div></dl>
+<dl class="stats"><div><dt>Best score</dt><dd>${b.p>=.4?Math.round(b.p*100)+'%':'–'}</dd></div><div><dt>Best pace</dt><dd>${isFinite(b.pace)?Math.round(b.pace)+' s a mark':'–'}</dd><small>counts from 80% accuracy</small></div><div><dt>Longest run right</dt><dd>${b.st}</dd><small>questions in one drill</small></div><div><dt>Marks this week</dt><dd>${wk.reduce((a,c)=>a+c.m,0)}</dd></div></dl>
 ${chart(L)}
-<div class="cols"><section><h2>Skills, last 10 tests</h2>${bars(SKILL.filter(k=>sk[k[0]]).map(k=>[k[1],...sk[k[0]]]))}</section><section><h2>Equations, weakest first</h2>${bars(Object.entries(eq).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).slice(0,10).map(([id,[g,x]])=>[eqx(id),g,x]))}${demo?'':'<div class="acts" style="margin-top:16px"><button class="go" id="weak">Drill my weakest five</button></div>'}</section></div>
+<div class="cols"><section><h2>Skills, last 10 drills</h2>${bars(SKILL.filter(k=>sk[k[0]]).map(k=>[k[1],...sk[k[0]]]))}</section><section><h2>Equations, weakest first</h2>${bars(Object.entries(eq).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).slice(0,10).map(([id,[g,x]])=>[eqx(id),g,x]))}${demo?'':'<div class="acts" style="margin-top:16px"><button class="go" id="weak">Drill my weakest five</button></div>'}</section></div>
 ${list(h)}${demo?'':wipe()}`}
-/* ---------- class board (sample) ---------- */
-const CLASS=[['Turbo Tortoise',184,91,47,9],['Quiet Quark',171,88,52,14],['Orbiting Otter',156,79,38,6],['Magnetic Badger',149,94,58,3],['Swift Pulsar',133,83,41,11],['Patient Photon',120,96,66,8],['Bouncing Gecko',104,72,44,19],['Hidden Neutron',97,85,55,5],['Steady Falcon',88,81,49,22],['Brave Electron',61,68,71,16]];
-const RANK={marks:['Marks',1,v=>v+' marks',-1],acc:['Accuracy',2,v=>v+'%',-1],pace:['Pace',3,v=>v+' s a mark',1],up:['Most improved',4,v=>(v<0?'−':'+')+Math.abs(v)+'%',-1]};
-function board(){const full=save.h.filter(a=>!a.b),wk=full.filter(a=>a.t>Date.now()-7*864e5),pr=full.filter(a=>a.t<=Date.now()-7*864e5&&a.t>Date.now()-14*864e5),sum=(h,k)=>h.reduce((a,c)=>a+c[k],0),ac=h=>Math.round(100*sum(h,'m')/sum(h,'x'));
- const me=wk.length?[save.nick,sum(wk,'m'),ac(wk),sum(wk,'m')?Math.round(sum(wk,'s')/sum(wk,'m')):null,pr.length?ac(wk)-ac(pr):null,1]:null,[,c,f,dir]=RANK[rank];
- let l=[...CLASS,...(me?[me]:[])].filter(a=>a[c]!==null&&(rank!=='pace'||a[2]>=80)).sort((a,b)=>dir*(a[c]-b[c])),pos=l.findIndex(a=>a[5]);
- const say=!me?'Finish a full test this week and your row appears here.':pos<0?rank==='pace'?`Pace opens at 80% accuracy. You are on ${me[2]}% this week.`:'This one needs two weeks of tests.':'';
-app.innerHTML=`<p class="sample">A sample class. Every nickname and score here is made up, apart from your own row.</p>
-<h2 style="font-size:1.75rem;margin:22px 0 12px">This week</h2><div class="seg" role="group" aria-label="Rank by">${Object.entries(RANK).map(([k,[t]])=>`<button data-rank="${k}" ${press(rank===k)}>${t}</button>`).join('')}</div>
-<ol class="lead">${l.map((a,i)=>i<5||a[5]?`<li class="${a[5]?'me':''}"><b>${i+1}</b><span>${esc(a[0])}${a[5]?' (you)':''}</span><b>${f(a[c])}</b></li>`:'').join('')}</ol>${say?`<p style="padding:14px 8px">${say}</p>`:''}
-<p class="soft" style="margin-top:14px;max-width:60ch">Only the top five and your own place are shown. Pace counts once accuracy reaches 80%, so rushing does not pay. Basics are left out, because their marks come much faster.</p>
-<section><h2>Your nickname</h2><div class="acts" style="align-items:center"><b style="font-size:1.25rem">${esc(save.nick)}</b><button id="nick">Give me another</button></div></section>`}
+
 
 /* ---------- moving around ---------- */
-function draw(){document.body.className='';document.querySelectorAll('nav [data-go]').forEach(b=>{const on=b.dataset.go===({test:'setup',results:'setup'}[S.view]||S.view);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});({setup,test:draw1,results,progress,board})[S.view]()}
+function draw(){document.body.className='';document.querySelectorAll('nav [data-go]').forEach(b=>{const on=b.dataset.go===({test:'setup',results:'setup'}[S.view]||S.view);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});({setup,test:draw1,results,progress})[S.view]()}
+const TAB={setup:'Drill',progress:'Progress'};
 const weakest=()=>{const eq=total(save.h,'eq');return Object.entries(eq).filter(([id])=>available(set(),BY[id])).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).slice(0,5).map(a=>a[0])};
 const norm=v=>{v=v.replace(/[eExX*]/g,'×').replace(/\^/g,'').replace(/-/g,'−').replace(/×+/g,'×');const i=v.indexOf('×');if(i<0)return v.replace(/[^0-9.−,\s/]/g,'');let a=v.slice(0,i),b=v.slice(i+1).replace(/[⁰¹²³⁴-⁹⁻]/g,c=>UNSUP[c]).replace(/−/g,'-').replace(/×/g,'');b=b.replace(/^10?/,'').replace(/[^0-9-]/g,'');return a+'×10'+[...b].map(c=>SUP[c]).join('')};
 function type(k){const n=$('#num');if(!n)return;let v=n.value,p=v.indexOf('×');if(k==='⌫')v=p>=0&&p===v.length-3?v.slice(0,p):v.slice(0,-1);else if(k==='×10ⁿ'){if(p<0)v+='×10'}else if(p>=0)v+=k==='.'?'':SUP[k==='−'?'-':k];else v+=k;n.value=v;S.r[S.i].num=v}
+document.addEventListener('toggle',e=>{if(e.target.id==='more')S.more=e.target.open},true);
 document.addEventListener('input',e=>{if(e.target.id==='num'){const n=e.target;if(e.inputType&&e.inputType.startsWith('delete')){if(/×(10?)?$/.test(n.value)&&!n.value.endsWith('×10'))n.value=n.value.split('×')[0]}else n.value=norm(n.value);S.r[S.i].num=n.value}
- const k=e.target.dataset.sl;if(k){const v=+e.target.value;set()[k]=v;const t=SL.find(s=>s[0]===k)[2][v];$('#o-'+k).textContent=t;e.target.setAttribute('aria-valuetext',t);document.querySelectorAll('[data-pre]').forEach(b=>b.setAttribute('aria-pressed',level()===b.dataset.pre));clearTimeout(S.w);S.w=setTimeout(()=>S.view==='setup'&&changed(),120)}});
+ const k=e.target.dataset.sl;if(k){const v=+e.target.value;set()[k]=v;if(k==='cv')set().ez=false;const t=SL.find(s=>s[0]===k)[2][v];$('#o-'+k).textContent=t;e.target.setAttribute('aria-valuetext',t);document.querySelectorAll('[data-pre]').forEach(b=>b.setAttribute('aria-pressed',level()===b.dataset.pre));clearTimeout(S.w);S.w=setTimeout(()=>S.view==='setup'&&changed(),120)}});
 document.addEventListener('keydown',e=>{if(S.b&&S.view==='test'&&S.phase==='ask'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&S.qs[S.i].opts&&/^[1-4]$/.test(e.key)){e.preventDefault();S.r[S.i].num=String(e.key-1);check();return}if(e.key==='Enter'&&e.target.id==='num'){e.preventDefault();check()}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,s=set(),id=b.id;
  if(id!=='wipe')S.wipe=false;
- if(d.go){if(S.view==='test'){bank();if(!S.leave){S.leave=true;S.at=Date.now();b.textContent='Leave this test?';setTimeout(()=>{S.leave=false;b.textContent={setup:'Drill',progress:'Progress',board:'Class'}[d.go]},3000);return}b.textContent={setup:'Drill',progress:'Progress',board:'Class'}[d.go]}
+ if(d.go){if(S.view==='test'){bank();if(!S.leave){S.leave=true;S.at=Date.now();b.textContent='Leave this drill?';setTimeout(()=>{S.leave=false;b.textContent=TAB[d.go]},3000);return}b.textContent=TAB[d.go];finish('stop')}
   S={view:d.go,seed:S.seed+1};demo=false;draw();scrollTo(0,0)}
  else if(id==='bright')b.textContent=document.documentElement.classList.toggle('bright')?'Dark room':'Bright room';
- else if(d.pre){Object.assign(s,PRE[d.pre]);changed(1)}
- else if(d.set){const[k,v]=d.set.split(':');s[k]=k==='n'?+v:v;changed(1)}
+ else if(d.pre){Object.assign(s,PRE[d.pre]);if(!s.tp)s.tier=d.pre==='Core'?'F':'H';changed(1)}
+ else if(d.set){const[k,v]=d.set.split(':');s[k]=k==='n'?+v:v;if(k==='tier')s.tp=true;changed(1)}
  else if(d.flip){s[d.flip]=!s[d.flip];changed(1)}
  else if(d.tog){const[k,v]=d.tog.split(':'),x=k==='marks'?+v:v;let a=s[k].includes(x)?s[k].filter(y=>y!==x):[...s[k],x];if(k==='marks'&&!a.some(y=>y>1))a=[1,x];s[k]=a;changed(1)}
  else if(d.topic){const es=EQ.filter(q=>q.t===d.topic&&available(s,q)).map(q=>q.id),all=es.every(q=>s.eq.includes(q));s.eq=s.eq.filter(q=>!es.includes(q)).concat(all?[]:es);changed(1)}
- else if(d.pick){let m='';if(d.pick==='weak'){const w=weakest();if(w.length)s.eq=w;else m='Finish a test first, then this picks the five where you drop most marks.'}else s.eq=EQ.filter(q=>d.pick==='all'||d.pick==='p1'&&q.t<'P5'||d.pick==='p2'&&q.t>='P5').map(q=>q.id);changed(1);if(m){$('#pickmsg').textContent=m;$('#pickmsg').hidden=false}}
+ else if(d.pick){let m='';if(d.pick==='weak'){const w=weakest();if(w.length)s.eq=w;else m='Finish a drill first, then this picks the five where you drop most marks.'}else s.eq=EQ.filter(q=>d.pick==='all'||d.pick==='p1'&&q.t<'P5'||d.pick==='p2'&&q.t>='P5').map(q=>q.id);changed(1);if(m){$('#pickmsg').textContent=m;$('#pickmsg').hidden=false}}
  else if(id==='another'){egSeed++;make();sums();$('#another').focus({preventScroll:true})}
  else if(id==='start')start();
+ else if(id==='focus')focusStart();
  else if(d.key){type(d.key);$('#num').focus({preventScroll:true})}
  else if(d.eq){const r=S.r[S.i],n=S.qs[S.i].ids.length;r.eq=r.eq.includes(d.eq)?r.eq.filter(x=>x!==d.eq):[...r.eq,d.eq].slice(-n);document.querySelectorAll('[data-eq]').forEach(x=>x.setAttribute('aria-pressed',r.eq.includes(x.dataset.eq)));$('#num').focus({preventScroll:true})}
  else if(d.unit){S.r[S.i].unit=d.unit;document.querySelectorAll('[data-unit]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#num').focus({preventScroll:true})}
  else if(d.jump){bank();S.i=+d.jump;S.at=Date.now();draw1()}
  else if(id==='check')check();
- else if(id==='skip'){const r=S.r[S.i];r.num='';r.eq=[];r.unit='';r.skip=true;bank();r.m=markAny(S.qs[S.i],r);S.phase='look';draw1()}
+ else if(id==='skip'){const r=S.r[S.i];if(r.first)r.num=r.first;else{r.num='';r.eq=[];r.unit='';r.skip=true}bank();r.m=markR(S.qs[S.i],r);S.phase='look';draw1()}
  else if(id==='next')onward();
  else if(d.opt!==undefined){if(S.phase==='ask'){S.r[S.i].num=d.opt;check()}}
  else if(d.tile){const r=S.r[S.i],t=r.num?r.num.split(' '):[];if(d.tile==='⌫')t.pop();else if(t.length<24)t.push(d.tile);r.num=t.join(' ');$('.line').innerHTML=sy(S.qs[S.i].sub)+' = '+tx(r.num)}
- else if(d.blv){s.b.lv=d.blv;changed(1)}
+ else if(d.blv){s.b.lv=d.blv;if(!s.tp)s.tier=d.blv==='Core'?'F':'H';changed(1)}
  else if(d.bsk){s.b.sk=s.b.sk.includes(d.bsk)?s.b.sk.filter(x=>x!==d.bsk):[...s.b.sk,d.bsk];changed(1)}
- else if(id==='stop'){if(S.sure){bank();finish(S.r.every(r=>r.num)?'':'stop')}else{S.sure=true;b.textContent='Tap again to end';setTimeout(()=>{S.sure=false;if(b.isConnected)b.textContent='End test'},3000)}}
+ else if(id==='stop'){if(S.sure){bank();finish(S.r.every(r=>r.num)?'':'stop')}else{S.sure=true;b.textContent='Tap again to end';setTimeout(()=>{S.sure=false;if(b.isConnected)b.textContent='End drill'},3000)}}
  else if(id==='again'){S.want=null;S.seed=S.seed*17%2147483647|0;make();start()}
  else if(id==='bfix'||id==='bweak'){S.want=id==='bfix'?S.lost:missed().slice(0,10).map(a=>a[0]);s.mode='b';if(id==='bweak')s.b.sk=[...new Set([...s.b.sk,...S.want.map(k=>k.startsWith('same')?'unit':k.split(':')[0])])];keep();S.seed+=1;make();start()}
+ else if(id==='easy')easier();
  else if(id==='fix'){s.eq=d.ids.split(',');keep();S.seed+=1;make();start()}
  else if(id==='weak'){s.mode='f';s.eq=weakest();keep();make();start()}
  else if(id==='demo'){demo=true;draw()}else if(id==='undemo'){demo=false;draw()}
  else if(id==='wipe'){if(S.wipe){save.h=[];keep();log=[];send([])}S.wipe=!S.wipe;draw()}
- else if(id==='nick'){const p=a=>a[Math.floor(Math.random()*a.length)];save.nick=p(NICK[0])+' '+p(NICK[1]);keep();draw()}
+ 
  else if(d.rec){S.rk=d.rec;draw()}
  else if(id==='gob'){s.mode='b';keep();S={view:'setup',seed:S.seed+1};draw();scrollTo(0,0)}
- else if(d.rank){rank=d.rank;draw()}});
+ });
+addEventListener('hashchange',()=>{readHash();if(S.view==='setup')draw()});
 draw();
 }
 </script>

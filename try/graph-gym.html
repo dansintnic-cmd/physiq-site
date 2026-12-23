@@ -100,17 +100,25 @@ table{border-collapse:collapse;width:100%;font-size:1rem}th,td{border:1px solid 
 .row small{display:block;color:var(--soft);font-size:.875rem}
 section{margin-top:32px}
 .rules td:first-child,.rules th:first-child{text-align:left}.rules td{font-size:.9375rem}
+.pad{position:fixed;inset:auto 0 0;background:var(--bg);border-top:2px solid var(--live);z-index:6;padding-block:8px max(8px,env(safe-area-inset-bottom))}
+.pad p{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:6px}.pad p b{font:600 1.375rem/1.2 Arial,sans-serif;min-height:1.2em}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-width:30rem;margin-inline:auto}.keys button{min-height:44px;padding:0;font-size:1.2rem;background:var(--panel)}.keys .go{background:var(--live);grid-column:span 2;font-size:1rem}
+.padon .play{padding-bottom:270px}.num input.on{border-color:var(--live)}
+details.more{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}details.more>summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:1.125rem;display:grid;gap:2px}details.more>summary span{font-weight:400;color:var(--soft);font-size:.9375rem}details.more>div{display:grid;gap:22px;padding:6px 0 18px}
+.warn{color:var(--hit);font-weight:600}
 @media(min-width:900px){
  nav{width:auto;order:0;margin-left:auto}nav button{padding:0 18px;flex:none}
  .cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
 @media(max-width:420px){.pre b{font-size:1.0625rem}.pre button{padding:10px 8px}.pre small{font-size:.8125rem}}
 @media(max-width:899px){.testing header{display:none}.testing main{padding-top:14px}}
+.job{background:var(--panel);padding:16px;display:grid;gap:10px;margin-bottom:20px}
 </style>
 </head>
 <body><div style="background:#0B0B0B;border-bottom:1px solid #2a2a2a;color:#A3A3A3;font:14px/1.4 Arial,sans-serif;padding:10px 16px;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;align-items:center"><span><b style="color:#44D62C">Early demo.</b> Any record shown belongs to Curious Comet, a made-up student. Nothing leaves your browser.</span><a href="../students.html#try" style="color:#44D62C">&larr; Back to PhysIQ</a></div>
 <header class="wrap"><h1>Graph gym</h1><nav aria-label="Pages"><button data-go="setup">Gym</button><button data-go="progress">Progress</button><button data-go="rules">How it's marked</button></nav><button id="bright" type="button">Bright room</button></header>
 <main class="wrap" id="app"></main>
+<div class="pad" id="pad" hidden><div class="wrap"><p><span id="padl"></span><b id="padv"></b></p><div class="keys"><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="back" aria-label="Delete">⌫</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="neg" aria-label="Plus or minus">±</button><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="next">Next</button><button type="button" data-key="0">0</button><button type="button" data-key=".">.</button><button type="button" data-key="done" class="go">Done</button></div></div></div>
 <script>
 /* Graph gym: every task and all the marking. No page code in here.
    Distances on the paper are measured in SMALL squares (5 small squares to a big square). */
@@ -627,6 +635,16 @@ function makeTask(id,cfg){
 function session(cfg){
  const on=available(cfg).filter(s=>cfg.skills[s.id]!==false).map(s=>s.id);if(!on.length)return[];
  const out=[];let bag=[];while(out.length<cfg.n){if(!bag.length)bag=shuf(on);out.push(makeTask(bag.pop(),cfg))}
+ out.sort((a,b)=>a.half-b.half);
+ /* Core: open with something gentle, never a full gradient calculation */
+ if(cfg.level===0&&out[0].skill==='gradient'||cfg.level===0&&out[0].skill==='bestfit'){const easy=['read','plot','axes','scale','anomaly'];let i=out.findIndex(t=>easy.includes(t.skill));
+  if(i<0){const id=easy.find(e=>on.includes(e));if(id){out.pop();out.unshift(makeTask(id,cfg));i=0}}
+  if(i>0){const[t]=out.splice(i,1);out.unshift(t)}}
+ return out.sort((a,b)=>a.half-b.half)}
+/* Up to n tasks on one spec point, at the student's level where there are some and harder only if there aren't. Empty when the gym has none for that course and tier. */
+function focusSession(cfg,sp,n=5){const c={...cfg,skills:{},topics:Object.keys(TOPIC),rpOnly:false,beyond:false,above:false},out=[];
+ for(let lv=cfg.level;lv<3&&!out.length;lv++){c.level=lv;const on=available(c).map(s=>s.id);let bag=[];
+  for(let k=0;k<900&&out.length<n;k++){if(!bag.length)bag=shuf(on);const t=makeTask(bag.pop(),c);if(t.sp===sp)out.push(t)}}
  return out.sort((a,b)=>a.half-b.half)}
 
 /* PhysIQ shared results, version 1. Paste this into any practice tool so that it can feed the mastery tracker.
@@ -661,19 +679,127 @@ function settingsOff(src,group,t=Date.now()){
  if(group.filter(g=>g.on).length<group.length/2)return[];
  return group.filter(g=>!g.on).flatMap(g=>(g.sp&&g.sp.length?g.sp:['']).filter(sp=>sp||g.kind).map(sp=>result({t,src,sp,kind:g.kind||'',end:'off',set:g.set})))}
 
+const SPN=(()=>{/* The spec breakdown. Titles are our own short names, numbered as in AQA 8463 (Physics).
+   Flags: P = GCSE Physics only, H = Higher tier only. Last field: question types that suit the point,
+   f facts, c calculations, r rearranging, u unit changes, g graphs and data, p practicals, e short explanations, s 6-mark answers. */
+const UNITS=[['P1','Energy',1],['P2','Electricity',1],['P3','Particle model',1],['P4','Atomic structure',1],['P5','Forces',2],['P6','Waves',2],['P7','Magnetism',2],['P8','Space',2]];
+const SPEC=[
+['4.1.1.1','Energy stores and systems','','fes'],
+['4.1.1.2','Kinetic, elastic and gravitational energy','','crue'],
+['4.1.1.3','Specific heat capacity','','crugps'],
+['4.1.1.4','Power','','crue'],
+['4.1.2.1','Wasted energy and insulation','','feps'],
+['4.1.2.2','Efficiency','','crue'],
+['4.1.3','Energy resources','','fges'],
+['4.2.1.1','Circuit symbols','','fp'],
+['4.2.1.2','Charge and current','','fcru'],
+['4.2.1.3','Current, resistance and p.d.','','crup'],
+['4.2.1.4','Resistors and their graphs','','fgpes'],
+['4.2.2','Series and parallel circuits','','fcres'],
+['4.2.3.1','a.c. and d.c.','','fge'],
+['4.2.3.2','Mains wiring and safety','','fes'],
+['4.2.4.1','Electrical power','','cru'],
+['4.2.4.2','Energy used by appliances','','cru'],
+['4.2.4.3','The National Grid','','fce'],
+['4.2.5.1','Static charge','P','fe'],
+['4.2.5.2','Electric fields','P','fge'],
+['4.3.1.1','Density','','crups'],
+['4.3.1.2','Changes of state','','fe'],
+['4.3.2.1','Internal energy','','fe'],
+['4.3.2.2','Heating and temperature change','','crue'],
+['4.3.2.3','Specific latent heat','','crug'],
+['4.3.3.1','Particle motion in gases','','fe'],
+['4.3.3.2','Gas pressure and volume','P','cre'],
+['4.3.3.3','Doing work on a gas','PH','fe'],
+['4.4.1.1','Structure of the atom','','fc'],
+['4.4.1.2','Mass number and isotopes','','fc'],
+['4.4.1.3','How the atomic model changed','','fes'],
+['4.4.2.1','Decay and types of radiation','','fes'],
+['4.4.2.2','Nuclear equations','','fc'],
+['4.4.2.3','Half-life','','cge'],
+['4.4.2.4','Contamination and irradiation','','fe'],
+['4.4.3.1','Background radiation','P','fg'],
+['4.4.3.2','Comparing half-lives','P','ge'],
+['4.4.3.3','Using radiation in medicine','P','fes'],
+['4.4.4.1','Nuclear fission','P','fe'],
+['4.4.4.2','Nuclear fusion','P','fe'],
+['4.5.1.1','Scalars and vectors','','fg'],
+['4.5.1.2','Contact and non-contact forces','','fe'],
+['4.5.1.3','Gravity and weight','','fcr'],
+['4.5.1.4','Resultant forces','','cge'],
+['4.5.2','Work done','','crue'],
+['4.5.3','Springs and stretching','','crugps'],
+['4.5.4','Moments, levers and gears','P','crue'],
+['4.5.5.1.1','Pressure in fluids','P','cru'],
+['4.5.5.1.2','Pressure in a column of liquid','PH','cre'],
+['4.5.5.2','Atmospheric pressure','P','fe'],
+['4.5.6.1.1','Distance and displacement','','fg'],
+['4.5.6.1.2','Speed','','fcru'],
+['4.5.6.1.3','Velocity','','fe'],
+['4.5.6.1.4','Distance–time graphs','','gce'],
+['4.5.6.1.5','Acceleration','','crug'],
+['4.5.6.2.1',"Newton's first law",'','fe'],
+['4.5.6.2.2',"Newton's second law",'','crups'],
+['4.5.6.2.3',"Newton's third law",'','fe'],
+['4.5.6.3.1','Stopping distance','','fge'],
+['4.5.6.3.2','Reaction time','','fpe'],
+['4.5.6.3.3','What affects braking distance','','fes'],
+['4.5.6.3.4','Braking and energy','','fce'],
+['4.5.7.1','Momentum','H','cru'],
+['4.5.7.2','Conservation of momentum','H','cre'],
+['4.5.7.3','Force and changing momentum','PH','crues'],
+['4.6.1.1','Transverse and longitudinal waves','','fe'],
+['4.6.1.2','Properties of waves','','crugp'],
+['4.6.1.3','Reflection','P','fgp'],
+['4.6.1.4','Sound waves','PH','fe'],
+['4.6.1.5','Waves for exploring','PH','fce'],
+['4.6.2.1','The electromagnetic spectrum','','fe'],
+['4.6.2.2','Refraction and infrared','','fgps'],
+['4.6.2.3','Radio, gamma and dangers','','fe'],
+['4.6.2.4','Using electromagnetic waves','','fes'],
+['4.6.2.5','Lenses','P','fcg'],
+['4.6.2.6','Visible light and colour','P','fe'],
+['4.6.3.1','Emitting and absorbing infrared','P','fe'],
+['4.6.3.2','Black bodies and radiation','P','fges'],
+['4.7.1.1','Poles of a magnet','','fe'],
+['4.7.1.2','Magnetic fields','','fgp'],
+['4.7.2.1','Electromagnetism','','fes'],
+['4.7.2.2',"Fleming's left-hand rule",'H','fcr'],
+['4.7.2.3','Electric motors','H','es'],
+['4.7.2.4','Loudspeakers','PH','es'],
+['4.7.3.1','Induced potential','PH','fe'],
+['4.7.3.2','Generators','PH','fge'],
+['4.7.3.3','Microphones','PH','fe'],
+['4.7.3.4','Transformers','PH','fcre'],
+['4.8.1.1','Our solar system','P','fe'],
+['4.8.1.2','Life cycle of a star','P','fes'],
+['4.8.1.3','Orbits and satellites','P','fe'],
+['4.8.2','Red-shift','P','fges']
+].map(([id,name,f,kinds])=>({id,name,P:f.includes('P'),H:f.includes('H'),kinds,unit:'P'+id[2]}));
+const PT=Object.fromEntries(SPEC.map(p=>[p.id,p]));
+const KINDS={f:'Facts and definitions',c:'Calculations',r:'Rearranging equations',u:'Unit changes',g:'Graphs and data',p:'Practicals',e:'Short explanations',s:'6-mark answers'};
+/* The number a student sees: Combined Science uses 6.x and renumbers motion and momentum. */
+const code=(id,course)=>course==='P'?id:id.replace(/^4\.5\.6/,'4.5.4').replace(/^4\.5\.7/,'4.5.5').replace(/^4/,'6');
+const route=s=>SPEC.filter(p=>(s.course==='P'||!p.P)&&(s.tier==='H'||!p.H));
+
+return PT})();
 const FACE={sine:`<svg class="k k-sine" viewBox="0 -100 260 282" aria-hidden="true"><rect x="177" y="-8" width="18" height="10" fill="var(--k-fill)" stroke="var(--k-line)" stroke-width="3"/><polyline points="186,0 190,-34 176,-52 194,-80" fill="none" stroke="var(--k-line)" stroke-width="4" stroke-linejoin="miter"/><circle cx="194" cy="-84" r="7" fill="var(--k-tip)" stroke="var(--k-line)" stroke-width="2.5"/><polygon points="34,0 226,0 250,24 250,152 226,176 34,176 10,152 10,24" fill="var(--k-body)" stroke="var(--k-line)" stroke-width="4" stroke-linejoin="miter"/><rect x="32" y="24" width="150" height="112" rx="0" fill="var(--k-screen)" stroke="var(--k-line)" stroke-width="2.5"/><line x1="62.0" y1="27" x2="62.0" y2="133" stroke="var(--k-grid)" stroke-width="1"/><line x1="92.0" y1="27" x2="92.0" y2="133" stroke="var(--k-grid)" stroke-width="1"/><line x1="122.0" y1="27" x2="122.0" y2="133" stroke="var(--k-grid)" stroke-width="1"/><line x1="152.0" y1="27" x2="152.0" y2="133" stroke="var(--k-grid)" stroke-width="1"/><line x1="35" y1="52.0" x2="179" y2="52.0" stroke="var(--k-grid)" stroke-width="1"/><line x1="35" y1="80.0" x2="179" y2="80.0" stroke="var(--k-grid)" stroke-width="1"/><line x1="35" y1="108.0" x2="179" y2="108.0" stroke="var(--k-grid)" stroke-width="1"/><path d="M40.0,80.0 L41.3,76.5 L42.7,73.0 L44.0,69.7 L45.4,66.5 L46.7,63.5 L48.0,60.8 L49.4,58.4 L50.7,56.4 L52.1,54.7 L53.4,53.4 L54.7,52.5 L56.1,52.1 L57.4,52.1 L58.8,52.5 L60.1,53.4 L61.4,54.7 L62.8,56.4 L64.1,58.4 L65.5,60.8 L66.8,63.5 L68.1,66.5 L69.5,69.7 L70.8,73.0 L72.2,76.5 L73.5,80.0 L74.8,83.5 L76.2,87.0 L77.5,90.3 L78.9,93.5 L80.2,96.5 L81.5,99.2 L82.9,101.6 L84.2,103.6 L85.6,105.3 L86.9,106.6 L88.2,107.5 L89.6,107.9 L90.9,107.9 L92.3,107.5 L93.6,106.6 L94.9,105.3 L96.3,103.6 L97.6,101.6 L99.0,99.2 L100.3,96.5 L101.6,93.5 L103.0,90.3 L104.3,87.0 L105.7,83.5 L107.0,80.0 L108.3,76.5 L109.7,73.0 L111.0,69.7 L112.4,66.5 L113.7,63.5 L115.0,60.8 L116.4,58.4 L117.7,56.4 L119.1,54.7 L120.4,53.4 L121.7,52.5 L123.1,52.1 L124.4,52.1 L125.8,52.5 L127.1,53.4 L128.4,54.7 L129.8,56.4 L131.1,58.4 L132.5,60.8 L133.8,63.5 L135.1,66.5 L136.5,69.7 L137.8,73.0 L139.2,76.5 L140.5,80.0 L141.8,83.5 L143.2,87.0 L144.5,90.3 L145.9,93.5 L147.2,96.5 L148.5,99.2 L149.9,101.6 L151.2,103.6 L152.6,105.3 L153.9,106.6 L155.2,107.5 L156.6,107.9 L157.9,107.9 L159.3,107.5 L160.6,106.6 L161.9,105.3 L163.3,103.6 L164.6,101.6 L166.0,99.2 L167.3,96.5 L168.6,93.5 L170.0,90.3 L171.3,87.0 L172.7,83.5 L174.0,80.0" fill="none" stroke="var(--k-trace)" stroke-width="4.3076923076923075" stroke-linejoin="round" stroke-linecap="round"/><circle cx="218" cy="50" r="14" fill="var(--k-fill)" stroke="var(--k-line)" stroke-width="3"/><line x1="218" y1="50" x2="209.6" y2="41.6" stroke="var(--k-line)" stroke-width="3"/><circle cx="218" cy="98" r="14" fill="var(--k-fill)" stroke="var(--k-line)" stroke-width="3"/><line x1="218" y1="98" x2="224.8" y2="88.3" stroke="var(--k-line)" stroke-width="3"/><rect x="210" y="128" width="16" height="10" fill="var(--k-tip)" stroke="var(--k-line)" stroke-width="2.5"/><line x1="32" y1="154" x2="182" y2="154" stroke="var(--k-line)" stroke-width="3"/></svg>`,spiky:`<svg class="k k-spiky" viewBox="0 -100 260 282" aria-hidden="true"><rect x="177" y="-8" width="18" height="10" fill="var(--k-fill)" stroke="var(--k-line)" stroke-width="3"/><polyline points="186,0 186,-46 189,-82" fill="none" stroke="var(--k-line)" stroke-width="4" stroke-linejoin="miter"/><circle cx="189" cy="-88" r="7" fill="var(--k-tip)" stroke="var(--k-line)" stroke-width="2.5"/><polygon points="34,0 226,0 250,24 250,152 226,176 34,176 10,152 10,24" fill="var(--k-body)" stroke="var(--k-line)" stroke-width="4" stroke-linejoin="miter"/><rect x="32" y="24" width="150" height="112" rx="0" fill="var(--k-screen)" stroke="var(--k-line)" stroke-width="2.5"/><line x1="62.0" y1="27" x2="62.0" y2="133" stroke="var(--k-grid)" stroke-width="1"/><line x1="92.0" y1="27" x2="92.0" y2="133" stroke="var(--k-grid)" stroke-width="1"/><line x1="122.0" y1="27" x2="122.0" y2="133" stroke="var(--k-grid)" stroke-width="1"/><line x1="152.0" y1="27" x2="152.0" y2="133" stroke="var(--k-grid)" stroke-width="1"/><line x1="35" y1="52.0" x2="179" y2="52.0" stroke="var(--k-grid)" stroke-width="1"/><line x1="35" y1="80.0" x2="179" y2="80.0" stroke="var(--k-grid)" stroke-width="1"/><line x1="35" y1="108.0" x2="179" y2="108.0" stroke="var(--k-grid)" stroke-width="1"/><path d="M40.0,80.0 L47.4,76.2 L54.9,100.9 L62.3,49.6 L69.8,91.4 L77.2,43.9 L84.7,114.2 L92.1,72.4 L99.6,57.2 L107.0,108.5 L114.4,64.8 L121.9,87.6 L129.3,47.7 L136.8,102.8 L144.2,76.2 L151.7,61.0 L159.1,116.1 L166.6,68.6 L174.0,80.0" fill="none" stroke="var(--k-trace)" stroke-width="4.3076923076923075" stroke-linejoin="round" stroke-linecap="round"/><circle cx="218" cy="50" r="14" fill="var(--k-fill)" stroke="var(--k-line)" stroke-width="3"/><line x1="218" y1="50" x2="209.6" y2="41.6" stroke="var(--k-line)" stroke-width="3"/><circle cx="218" cy="98" r="14" fill="var(--k-fill)" stroke="var(--k-line)" stroke-width="3"/><line x1="218" y1="98" x2="224.8" y2="88.3" stroke="var(--k-line)" stroke-width="3"/><rect x="210" y="128" width="16" height="10" fill="var(--k-tip)" stroke="var(--k-line)" stroke-width="2.5"/><line x1="32" y1="154" x2="182" y2="154" stroke="var(--k-line)" stroke-width="3"/></svg>`,flat:`<svg class="k k-flat" viewBox="0 -100 260 282" aria-hidden="true"><rect x="177" y="-8" width="18" height="10" fill="var(--k-fill)" stroke="var(--k-line)" stroke-width="3"/><polyline points="186,0 190,-34 176,-52 194,-80" fill="none" stroke="var(--k-line)" stroke-width="4" stroke-linejoin="miter"/><circle cx="194" cy="-84" r="7" fill="var(--k-tip)" stroke="var(--k-line)" stroke-width="2.5"/><polygon points="34,0 226,0 250,24 250,152 226,176 34,176 10,152 10,24" fill="var(--k-body)" stroke="var(--k-line)" stroke-width="4" stroke-linejoin="miter"/><rect x="32" y="24" width="150" height="112" rx="0" fill="var(--k-screen)" stroke="var(--k-line)" stroke-width="2.5"/><line x1="62.0" y1="27" x2="62.0" y2="133" stroke="var(--k-grid)" stroke-width="1"/><line x1="92.0" y1="27" x2="92.0" y2="133" stroke="var(--k-grid)" stroke-width="1"/><line x1="122.0" y1="27" x2="122.0" y2="133" stroke="var(--k-grid)" stroke-width="1"/><line x1="152.0" y1="27" x2="152.0" y2="133" stroke="var(--k-grid)" stroke-width="1"/><line x1="35" y1="52.0" x2="179" y2="52.0" stroke="var(--k-grid)" stroke-width="1"/><line x1="35" y1="80.0" x2="179" y2="80.0" stroke="var(--k-grid)" stroke-width="1"/><line x1="35" y1="108.0" x2="179" y2="108.0" stroke="var(--k-grid)" stroke-width="1"/><path d="M40.0,80.0 L174.0,80.0" fill="none" stroke="var(--k-trace)" stroke-width="4.3076923076923075" stroke-linejoin="round" stroke-linecap="round"/><circle cx="218" cy="50" r="14" fill="var(--k-fill)" stroke="var(--k-line)" stroke-width="3"/><line x1="218" y1="50" x2="209.6" y2="41.6" stroke="var(--k-line)" stroke-width="3"/><circle cx="218" cy="98" r="14" fill="var(--k-fill)" stroke="var(--k-line)" stroke-width="3"/><line x1="218" y1="98" x2="224.8" y2="88.3" stroke="var(--k-line)" stroke-width="3"/><rect x="210" y="128" width="16" height="10" fill="var(--k-tip)" stroke="var(--k-line)" stroke-width="2.5"/><line x1="32" y1="154" x2="182" y2="154" stroke="var(--k-line)" stroke-width="3"/></svg>`};
 const $=s=>document.querySelector(s),app=$('#app'),KEY='physiq-graph-gym-v1';
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const DEF={course:'C',tier:'H',level:0,skills:{},topics:Object.keys(TOPIC),rpOnly:false,beyond:false,above:false,n:5};
+/* a first visit starts from the course and tier already given to the weak spot check or the tracker */
+for(const k of['physiq-check-v1','physiq-mastery-v2'])try{const v=JSON.parse(localStorage.getItem(k)),o=v&&(v.own||v);if(o){if('CP'.includes(o.course||'?'))DEF.course=o.course;if('FH'.includes(o.tier||'?'))DEF.tier=o.tier}}catch(e){}
 let cfg={...DEF};try{cfg={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
 const V={view:'setup',run:null};
+/* graph-gym.html#sp-4-5-3 offers tasks on one spec point, for a job from the tracker or planner */
+let focus='';const readHash=()=>{const m=location.hash.match(/^#sp-([\d-]+)$/);focus=m?m[1].replace(/-/g,'.'):''};readHash();
 const history=()=>{try{const a=JSON.parse(localStorage.getItem(PHYSIQ_KEY)||'[]');return Array.isArray(a)?a.filter(e=>e.src==='graph'):[]}catch(e){return[]}};
 
 /* ---------- graph paper ---------- */
 let GID=0;
 function paper(host,g,mode,init){
- const W=360,L=50,RM=12,T=12,cell=(W-L-RM)/g.nx,pw=cell*g.nx,ph=cell*g.ny,H=T+ph+46,id='gp'+(++GID);
+ const W=360,L=50,RM=16,T=12,cell=(W-L-RM)/g.nx,pw=cell*g.nx,ph=cell*g.ny,H=T+ph+46,id='gp'+(++GID);
  const st={pts:[],sel:-1,line:null,h:'b',stroke:[],tool:'line',pick:null,ab:init?[...init]:null,cur:1,cells:new Set(),show:null,mode};
  host.className='gr'+(mode==='none'?'':' touch');
  host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph paper"><defs><clipPath id="c${id}"><rect x="${L}" y="${T}" width="${pw}" height="${ph}"/></clipPath></defs><g id="${id}"><g class="st"></g><g class="lv"></g></g></svg><div class="loupe" hidden><svg viewBox="0 0 44 44" style="width:100%;height:100%"><use href="#${id}"/></svg></div>`;
@@ -692,7 +818,7 @@ function paper(host,g,mode,init){
    if(g.x.min)s+=`<path d="M${L+4} ${T+ph-4}l4 8l4 -8l4 8" stroke="var(--hit)" stroke-width="1.4" fill="none"/>`}
   if(g.y.major)for(let i=0;i<=g.ny;i++)s+=`<text x="${L-6}" y="${f1(T+ph-i*cell+3.8)}" text-anchor="end">${fmt(g.y.min+i*g.y.major)}</text>`;
   const tl=a=>a.name+(a.unit?' in '+a.unit:'');
-  s+=`<text x="${L+pw/2}" y="${T+ph+34}" text-anchor="middle" font-weight="600" style="font-size:12.5px">${esc(tl(g.x))}</text><text transform="translate(12 ${T+ph/2}) rotate(-90)" text-anchor="middle" font-weight="600" style="font-size:12.5px">${esc(tl(g.y))}</text>`;
+  s+=`<text x="${L+pw/2}" y="${T+ph+34}" text-anchor="middle" style="font-size:12.5px;font-weight:600">${esc(tl(g.x))}</text><text transform="translate(12 ${T+ph/2}) rotate(-90)" text-anchor="middle" style="font-size:12.5px;font-weight:600">${esc(tl(g.y))}</text>`;
   let c='';
   if(g.parts)for(const p of g.parts){c+=`<polygon points="${p.poly.map(q=>f1(X(q[0]))+','+f1(Y(q[1]))).join(' ')}" fill="color-mix(in srgb,var(--live) 20%,transparent)" stroke="var(--live)" stroke-width=".8" stroke-dasharray="3 3"/>`;const cx=p.poly.reduce((a,q)=>a+q[0],0)/p.poly.length,cy=p.poly.reduce((a,q)=>a+q[1],0)/p.poly.length;c+=`<text x="${f1(X(cx))}" y="${f1(Y(cy)+5)}" text-anchor="middle" font-weight="700" style="font-size:15px">${p.n}</text>`}
   if(g.path)c+=`<polyline points="${g.path.map(q=>f1(X(q[0]))+','+f1(Y(q[1]))).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"/>`;
@@ -701,14 +827,16 @@ function paper(host,g,mode,init){
   if(g.pts&&g.y.major)for(const p of g.pts)c+=cross(p[0],p[1],'var(--ink)');
   if(g.dot)c+=`<circle cx="${f1(X(g.dot[0]))}" cy="${f1(Y(g.dot[1]))}" r="5.5" fill="none" stroke="var(--hit)" stroke-width="1.8"/>`;
   S.innerHTML=s+`<g clip-path="url(#c${id})">${c}</g>`}
- const handle=(p,name,on)=>`<circle cx="${f1(X(p[0]))}" cy="${f1(Y(p[1]))}" r="${on?7:5.5}" fill="${on?'color-mix(in srgb,var(--live) 30%,transparent)':'none'}" stroke="var(--live)" stroke-width="1.6"/><circle cx="${f1(X(p[0]))}" cy="${f1(Y(p[1]))}" r="1.2" fill="var(--live)"/><text x="${f1(X(p[0])+9)}" y="${f1(Y(p[1])-8)}" font-weight="700" style="fill:var(--live)">${name}</text>`;
+ /* the label sits off the line: q is the other end, so the label goes on the side away from the slope */
+ const handle=(p,name,on,q)=>{const x=X(p[0]),y=Y(p[1]),left=!q||X(p[0])<=X(q[0]),up=q?(Y(q[1])-y)*(X(q[0])-x)<=0:true,dx=left?-15:15,dy=(left?up:!up)?-11:20;
+  return`<circle cx="${f1(x)}" cy="${f1(y)}" r="${on?7:5.5}" fill="${on?'color-mix(in srgb,var(--live) 30%,transparent)':'none'}" stroke="var(--live)" stroke-width="1.6"/><circle cx="${f1(x)}" cy="${f1(y)}" r="1.2" fill="var(--live)"/><text x="${f1(Math.max(L+8,Math.min(L+pw-8,x+dx)))}" y="${f1(Math.max(T+14,Math.min(T+ph-4,y+dy)))}" text-anchor="middle" style="fill:var(--live);font-size:17px;font-weight:700;paint-order:stroke;stroke:var(--panel);stroke-width:3px">${name}</text>`};
  function live(){
   let s='';const sh=st.show,fz=!!sh;
   if(st.cells.size||sh&&sh.cells){for(const k of st.cells){const[i,j]=k.split(',').map(Number);s+=`<rect x="${f1(L+i*cell+1)}" y="${f1(T+ph-(j+1)*cell+1)}" width="${f1(cell-2)}" height="${f1(cell-2)}" fill="color-mix(in srgb,var(--mine) 26%,transparent)"/>`}
    if(sh&&sh.cells)for(const k of sh.cells){const[i,j]=k.split(',').map(Number);s+=`<rect x="${f1(L+i*cell+2.5)}" y="${f1(T+ph-(j+1)*cell+2.5)}" width="${f1(cell-5)}" height="${f1(cell-5)}" fill="none" stroke="var(--live)" stroke-width="1.6"/>`}}
   if(st.stroke.length>1&&(mode!=='fit'||st.tool==='free'))s+=`<polyline points="${st.stroke.map(q=>f1(X(q[0]))+','+f1(Y(q[1]))).join(' ')}" fill="none" stroke="var(--gpe)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
-  if(st.line&&(mode!=='fit'||st.tool==='line')){s+=seg(st.line.a,st.line.b,'var(--gpe)',2.4);if(!fz)s+=handle(st.line.a,'A',st.h==='a')+handle(st.line.b,'B',st.h==='b')}
-  if(st.ab&&g.line){const y=x=>g.line.m*x+g.line.c,[a,b]=st.ab;s+=seg([a,y(a)],[b,y(a)],'var(--live)',1.6,'4 3')+seg([b,y(a)],[b,y(b)],'var(--live)',1.6,'4 3');if(!fz)s+=handle([a,y(a)],'A',st.cur===0)+handle([b,y(b)],'B',st.cur===1);else s+=cross(a,y(a),'var(--live)')+cross(b,y(b),'var(--live)')}
+  if(st.line&&(mode!=='fit'||st.tool==='line')){s+=seg(st.line.a,st.line.b,'var(--gpe)',2.4);if(!fz)s+=handle(st.line.a,'A',st.h==='a',st.line.b)+handle(st.line.b,'B',st.h==='b',st.line.a)}
+  if(st.ab&&g.line){const y=x=>g.line.m*x+g.line.c,[a,b]=st.ab;s+=seg([a,y(a)],[b,y(a)],'var(--live)',1.6,'4 3')+seg([b,y(a)],[b,y(b)],'var(--live)',1.6,'4 3');if(!fz)s+=handle([a,y(a)],'A',st.cur===0,[b,y(b)])+handle([b,y(b)],'B',st.cur===1,[a,y(a)]);else s+=cross(a,y(a),'var(--live)')+cross(b,y(b),'var(--live)')}
   if(!fz||!sh.pts)st.pts.forEach((p,i)=>{s+=cross(p[0],p[1],'var(--mine)',3.6,1.9);if(i===st.sel&&!fz)s+=`<circle cx="${f1(X(p[0]))}" cy="${f1(Y(p[1]))}" r="9" fill="none" stroke="var(--live)" stroke-width="1.4"/>`});
   if(st.pick!=null&&g.pts){const p=g.pts[st.pick];s+=`<circle cx="${f1(X(p[0]))}" cy="${f1(Y(p[1]))}" r="9" fill="none" stroke="var(--mine)" stroke-width="2"/>`}
   if(sh){let c='';
@@ -765,33 +893,36 @@ function setup(){
  const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-set="${k}:${v}" aria-pressed="${String(cfg[k])===String(v)}">${l}</button>`).join('')}</div>`;
  const chip=s=>{const why=reason(s),on=!why&&cfg.skills[s.id]!==false;return`<button data-skill="${s.id}" aria-pressed="${on}" ${why?'disabled':''}>${s.n}${why?`<small>${why}</small>`:s.H&&cfg.tier!=='H'?'<small>Higher Tier: a challenge</small>':s.beyond?'<small>Beyond GCSE</small>':''}</button>`};
  const n=onList().length;
- app.innerHTML=`<div class="cols"><div class="box">
+ const ft=focus?focusSession(cfg,focus):[];V.focus=ft;
+ app.innerHTML=`${ft.length?`<div class="job"><h2>${ft.length===1?'One graph task':ft.length+' graph tasks'} on ${SPN[focus].name[0].toLowerCase()+SPN[focus].name.slice(1)}</h2><button class="go" id="focus">Start ${ft.length===1?'this one':'these'}</button></div>`:''}<div class="cols"><div class="box">
  <div class="box"><h2>Your course</h2>${seg('course',[['C','Combined Science'],['P','Physics']])}${seg('tier',[['F','Foundation'],['H','Higher']])}</div>
  <div class="box"><h2>Level</h2><div class="pre">${[['Core','Straight lines, whole-number scales'],['Stretch','Curves, anomalies, intercepts, areas'],['Challenge','Traps, swapped axes, awkward scales']].map(([l,d],i)=>`<button data-set="level:${i}" aria-pressed="${cfg.level===i}"><b>${l}</b><small>${d}</small></button>`).join('')}</div></div>
- <div class="box"><h2>Topics</h2><div class="chips">${Object.keys(TOPIC).map(t=>`<button data-topic="${t}" aria-pressed="${cfg.topics.includes(t)}">${t} ${TOPIC[t]}</button>`).join('')}</div>
- <div class="chips"><button data-flip="rpOnly" aria-pressed="${cfg.rpOnly}">Required practicals only</button>${cfg.tier!=='H'?`<button data-flip="above" aria-pressed="${cfg.above}">Add Higher Tier skills as a challenge</button>`:''}<button data-flip="beyond" aria-pressed="${cfg.beyond}">Add beyond-GCSE challenges</button></div></div>
+ <div class="box"><h2>How many</h2>${seg('n',[[5,'5 tasks'],[10,'10 tasks']])}</div>
  </div><div class="box">
+ <details class="more" id="more" ${V.more?'open':''}><summary>Choose skills and topics<span>${n} of ${SK.length} skills, ${cfg.topics.length} of 8 topics</span></summary><div>
+ <div class="box"><h2>Topics</h2><div class="chips">${Object.keys(TOPIC).map(t=>`<button data-topic="${t}" aria-pressed="${cfg.topics.includes(t)}">${TOPIC[t]}</button>`).join('')}</div>
+ <div class="chips"><button data-flip="rpOnly" aria-pressed="${cfg.rpOnly}">Required practicals only</button>${cfg.tier!=='H'?`<button data-flip="above" aria-pressed="${cfg.above}">Add Higher Tier skills as a challenge</button>`:''}<button data-flip="beyond" aria-pressed="${cfg.beyond}">Add beyond-GCSE challenges</button></div></div>
  <div class="box"><h2>Get the basics right</h2><div class="chips">${SK.filter(s=>!s.half).map(chip).join('')}</div></div>
  <div class="box"><h2>Read the physics in it</h2><div class="chips">${SK.filter(s=>s.half).map(chip).join('')}</div></div>
  <div class="chips"><button class="text" data-all="1">All on</button><button class="text" data-all="0">All off</button></div>
- <div class="box"><h2>How many</h2>${seg('n',[[5,'5 tasks'],[10,'10 tasks']])}</div>
+ </div></details>
  <p class="soft">Skips and switched-off skills are counted, so you can see what you have been leaving out. Only you see that. Nothing leaves this device.</p>
  </div></div>
  <div class="bar"><div class="wrap"><p><b>${cfg.n} tasks</b><br><span class="${n?'soft':'note'}">${n?n+' skill'+(n===1?'':'s')+' switched on, about '+Math.round(cfg.n*1.5)+' minutes':'Switch on at least one skill'}</span></p><button class="go" id="start" ${n?'':'disabled'}>Start</button></div></div>`}
 
 /* ---------- a session ---------- */
 const topicSp=t=>[...new Set([...ALL,...REL,...SH,...AR,...WP].filter(d=>d.topic===t).map(d=>d.sp))];
-function start(){
- const tasks=session(cfg);if(!tasks.length)return;
+function start(only){
+ const tasks=only||session(cfg);if(!tasks.length)return;
  const av=available(cfg);
- sendResults([...settingsOff('graph',av.map(s=>({set:s.n,on:cfg.skills[s.id]!==false,sp:[],kind:'g'}))),...settingsOff('graph',Object.keys(TOPIC).filter(t=>topicSp(t).length).map(t=>({set:t+' '+TOPIC[t],on:cfg.topics.includes(t),sp:topicSp(t),kind:'g'})))]);
+ if(!only)sendResults([...settingsOff('graph',av.map(s=>({set:s.n,on:cfg.skills[s.id]!==false,sp:[],kind:'g'}))),...settingsOff('graph',Object.keys(TOPIC).filter(t=>topicSp(t).length).map(t=>({set:t+' '+TOPIC[t],on:cfg.topics.includes(t),sp:topicSp(t),kind:'g'})))]);
  V.run={tasks,i:0,done:[],t0:Date.now()};V.view='play';draw()}
 let G=null,ANS={},cur=null;
-function tagsOf(t){const a=[t.topic+' '+TOPIC[t.topic],LV[t.lvl]];if(t.rp){const n=t.rp[cfg.course==='P'?0:1];if(n)a.push('Required practical '+n)}
+function tagsOf(t){const a=[TOPIC[t.topic],LV[t.lvl]];if(t.rp&&t.rp[cfg.course==='P'?0:1])a.push('Required practical');
  const hot=[];if(t.aboveTier)hot.push('Higher Tier: a challenge for you');else if(t.H)a.push('Higher Tier only');if(t.P)a.push('Physics only');if(t.beyond==='gcse')hot.push('Beyond GCSE');if(t.trapTag||t.beyond==='trap')hot.push('Trap');
  return a.map(x=>`<span>${x}</span>`).join('')+hot.map(x=>`<span class="hot">${x}</span>`).join('')}
 function fieldHTML(f){
- if(f.num)return`<div class="fld"><label for="f-${f.id}">${f.label}</label><div class="num"><input id="f-${f.id}" data-f="${f.id}" inputmode="decimal" autocomplete="off" enterkeyhint="done">${f.neg?`<button type="button" data-neg="${f.id}" aria-label="Make negative">±</button>`:''}</div></div>`;
+ if(f.num)return`<div class="fld"><label for="f-${f.id}">${f.label}</label><div class="num"><input id="f-${f.id}" data-f="${f.id}" inputmode="${PADON()?'none':'decimal'}" autocomplete="off" enterkeyhint="done" data-label="${esc(f.label)}">${f.neg?`<button type="button" data-neg="${f.id}" aria-label="Make negative">±</button>`:''}</div></div>`;
  return`<div class="fld"><span>${f.label}</span><div class="opts${f.sketch?' sk':''}">${f.opts.map((o,i)=>`<button type="button" data-opt="${f.id}:${i}" aria-pressed="false">${f.sketch?sketch(f.sketch[i]):''}<span>${o}</span></button>`).join('')}</div></div>`}
 function toolsHTML(t){
  const arrows=(ud)=>`<button data-nudge="-1,0" aria-label="Left">◀</button>${ud?'<button data-nudge="0,1" aria-label="Up">▲</button><button data-nudge="0,-1" aria-label="Down">▼</button>':''}<button data-nudge="1,0" aria-label="Right">▶</button>`;
@@ -806,7 +937,7 @@ function toolsHTML(t){
  return s}
 function play(){
  const r=V.run,t=r.tasks[r.i];cur=t;ANS={};
- const wide=t.table&&Math.max(...t.table.rows.flat().map(x=>x.length))<=4;
+ const wide=t.table&&Math.max(...t.table.rows.flat().map(x=>x.length))*t.table.rows.length<=24;
  app.innerHTML=`<div class="play"><div class="dots">${r.tasks.map((x,i)=>`<span class="${i<r.done.length?(r.done[i].end!=='done'?'none':r.done[i].got===r.done[i].max?'full':r.done[i].got?'part':'none'):i===r.i?'now':''}"></span>`).join('')}</div>
  <div class="meter"><b>Task ${r.i+1} of ${r.tasks.length}: ${t.name}</b><button class="text" id="quit">Stop</button></div>
  <div class="tags">${tagsOf(t)}</div>
@@ -822,7 +953,19 @@ function play(){
 function liveField(){const t=cur;if(!t||!t.live||!G||G.st.show)return;
  if(t.live==='scale'){t.g.x.major=ANS.sx!=null?t.fields[0].vals[ANS.sx]:0;t.g.y.major=ANS.sy!=null?t.fields[1].vals[ANS.sy]:0;G.redraw()}
  if(t.live==='axes'){const set=(a,v)=>{const s=v==null?'?':t.fields[a==='x'?0:1].opts[v];[t.g[a].name,t.g[a].unit]=s.includes(' in ')?s.split(' in '):[s,'']};set('x',ANS.ax);set('y',ANS.ay);G.redraw()}}
-function check(){
+function missing(t){
+ const a=[],s=G?G.st:null,m=t.mode==='fit'?s.tool:t.mode;
+ if(m==='plot'&&s.pts.length<t.need)a.push(`You have plotted ${s.pts.length} of ${t.need} points.`);
+ if(m==='pick'&&s.pick==null)a.push('You have not tapped a point.');
+ if(m==='line'&&!s.line)a.push('You have not drawn a line.');
+ if(m==='free'&&s.stroke.length<4)a.push('You have not drawn a curve.');
+ if(m==='cells'&&!s.cells.size)a.push('You have not shaded any squares.');
+ const f=t.fields||[],gap=f.filter(x=>x.num?!$('#f-'+x.id).value.trim():ANS[x.id]==null).length;
+ if(gap)a.push(gap===f.length&&f.length>1?'You have not answered the questions under the graph.':gap===1?'One answer is still empty.':gap+' answers are still empty.');
+ return a.join(' ')}
+function check(sure){
+ closePad();const miss=sure?'':missing(cur);
+ if(miss){$('#acts').innerHTML=`<p class="warn" role="status" style="flex-basis:100%">${miss} Check anyway?</p><button class="go" id="sure">Check anyway</button><button id="back">Keep working</button>`;return}
  const r=V.run,t=cur,f={...ANS};document.querySelectorAll('[data-f]').forEach(i=>f[i.dataset.f]=i.value);
  const res=t.check({...(G?G.resp():{}),f}),got=res.marks.reduce((a,m)=>a+m.got,0),max=res.marks.reduce((a,m)=>a+m.max,0);
  finish({end:'done',got,max});
@@ -871,10 +1014,27 @@ function rules(){
  <section><h2>Where each skill sits in the AQA course</h2><div class="tb"><table class="rules"><tr><th>Skill</th><th>Where it comes from</th><th>Who it is for</th></tr>${SK.map(s=>`<tr><td>${s.n}</td><td>${s.spec}</td><td>${s.beyond?'Challenge only':s.H?'Higher Tier':'Everyone'}</td></tr>`).join('')}</table></div>
  <p class="soft" style="margin-top:10px">Higher Tier skills can be added on Foundation as a labelled challenge. Anything beyond GCSE is off until you switch it on, and is always labelled.</p></section></div>`}
 
+document.addEventListener('toggle',e=>{if(e.target.id==='more')V.more=e.target.open},true);
+/* number pad: on a touch screen no keyboard opens, so the graph stays in view while typing */
+const PADON=()=>matchMedia('(pointer:coarse)').matches||innerWidth<700;
+let PADF=null;
+function openPad(i){PADF=i;document.querySelectorAll('.num input').forEach(x=>x.classList.toggle('on',x===i));$('#padl').textContent=i.dataset.label;$('#padv').textContent=i.value;$('#pad').hidden=false;document.body.classList.add('padon');
+ const g=$('#gr');if(g){const r=g.getBoundingClientRect(),room=innerHeight-$('#pad').offsetHeight;if(r.top<0||r.bottom>room)scrollTo(0,scrollY+r.top-Math.max(4,(room-r.height)/2))}}
+function closePad(){if(!PADF)return;PADF.classList.remove('on');PADF=null;$('#pad').hidden=true;document.body.classList.remove('padon')}
+document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('.num input')&&PADON()&&!e.target.disabled)openPad(e.target)});
+document.addEventListener('input',e=>{if(e.target===PADF)$('#padv').textContent=PADF.value});
+$('#pad').addEventListener('pointerdown',e=>e.preventDefault());
+function padKey(k){const i=PADF;if(!i)return;
+ if(k==='done')return closePad();
+ if(k==='next'){const all=[...document.querySelectorAll('.num input')],n=all[all.indexOf(i)+1];if(n){openPad(n);try{n.focus({preventScroll:true})}catch(x){}}else closePad();return}
+ let v=i.value;if(k==='back')v=v.slice(0,-1);else if(k==='neg')v=v.startsWith('-')?v.slice(1):'-'+v;else if(k==='.'){if(!v.includes('.'))v+=v&&v!=='-'?'.':'0.'}else if(v.replace(/\D/g,'').length<9)v+=k;
+ i.value=v;$('#padv').textContent=v}
 const VIEWS={setup,play,results,progress,rules};
-function draw(){document.body.classList.toggle('testing',V.view==='play');VIEWS[V.view]();document.querySelectorAll('nav button').forEach(b=>b.dataset.go===V.view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
+function draw(){closePad();document.body.classList.toggle('testing',V.view==='play');VIEWS[V.view]();document.querySelectorAll('nav button').forEach(b=>b.dataset.go===V.view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
 document.addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ const b=e.target.closest('button');if(!b||b.disabled){if(PADF&&!e.target.closest('.num,#pad'))closePad();return}const d=b.dataset;
+ if(d.key){padKey(d.key);return}
+ if(PADF&&!b.closest('.num'))closePad();
  if(b.id==='bright'){const on=document.documentElement.classList.toggle('bright');b.textContent=on?'Dark room':'Bright room';return}
  if(d.go){if(V.view==='play'&&cur&&V.run.done.length===V.run.i)finish({end:'left'});V.view=d.go;draw();return}
  if(d.set){const[k,v]=d.set.split(':');cfg[k]=k==='level'||k==='n'?Number(v):v;keep();draw();return}
@@ -883,19 +1043,23 @@ document.addEventListener('click',e=>{
  if(d.skill){cfg.skills[d.skill]=cfg.skills[d.skill]===false;keep();draw();return}
  if(d.all){for(const s of SK)cfg.skills[s.id]=d.all==='1';keep();draw();return}
  if(b.id==='start'||b.id==='again'){start();return}
+ if(b.id==='focus'){focus='';try{window.history.replaceState(null,'',location.pathname+location.search)}catch(x){}start(V.focus);return}
  if(b.id==='quit'){if(V.run.done.length===V.run.i)finish({end:'left'});V.view=V.run.done.some(x=>x.end==='done')?'results':'setup';draw();return}
  if(b.id==='skip'){finish({end:'skipped',got:0,max:0});next();return}
  if(b.id==='check'){check();return}
+ if(b.id==='sure'){check(true);return}
+ if(b.id==='back'){$('#acts').innerHTML='<button class="go" id="check">Check</button><button id="skip">Skip</button>';return}
  if(b.id==='next'){next();return}
  if(b.id==='wipe'){try{const a=JSON.parse(localStorage.getItem(PHYSIQ_KEY)||'[]');localStorage.setItem(PHYSIQ_KEY,JSON.stringify(a.filter(e=>e.src!=='graph')))}catch(x){}draw();return}
  if(b.id==='face'){const ids=d.ids.split(',');for(const s of SK)cfg.skills[s.id]=ids.includes(s.id);const need=Math.max(...ids.map(i=>SKI[i].min));if(cfg.level<need)cfg.level=need;if(ids.some(i=>SKI[i].beyond))cfg.beyond=true;if(ids.some(i=>SKI[i].H)&&cfg.tier!=='H')cfg.above=true;keep();V.view='setup';draw();return}
  if(d.opt){const[id,i]=d.opt.split(':');ANS[id]=Number(i);document.querySelectorAll(`[data-opt^="${id}:"]`).forEach(x=>x.setAttribute('aria-pressed',x===b));liveField();return}
- if(d.neg){const i=$('#f-'+d.neg);i.value=i.value.startsWith('-')?i.value.slice(1):'-'+i.value;return}
+ if(d.neg){const i=$('#f-'+d.neg);i.value=i.value.startsWith('-')?i.value.slice(1):'-'+i.value;if(i===PADF)$('#padv').textContent=i.value;return}
  if(d.nudge&&G){const[x,y]=d.nudge.split(',').map(Number);G.nudge(x,y);return}
  if(d.tool&&G){G.st.tool=d.tool;G.redraw();$('#tools').innerHTML=toolsHTML(cur);return}
  if(d.act&&G){G[d.act]();return}
  if(d.ab&&G){G.st.cur=Number(d.ab);G.redraw();$('#tools').innerHTML=toolsHTML(cur);return}
 });
+addEventListener('hashchange',()=>{readHash();if(V.view==='setup')draw()});
 draw();
 </script>
 </body>

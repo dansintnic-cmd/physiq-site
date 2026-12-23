@@ -67,14 +67,11 @@ main{padding-block:18px 28px;display:grid;gap:18px}
 .rp .meta{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:.8125rem;color:var(--soft)}
 .rp .meta .tag{color:var(--care)}
 .rp .state{font-size:.8125rem;font-weight:700;color:var(--live)}
-.rp.soon{border-style:dashed}
-.rp.soon .num,.rp.soon .state{color:var(--gone)}
-.rp.out{opacity:.6}
+.rp.plain{background:none;border-width:0 0 1px;padding:10px 0}.rp.plain .num{color:var(--soft)}.rp.plain .name{font-size:1rem}
 div.rp{cursor:default}
 
 /* Walkthrough */
-.video{aspect-ratio:16/9;border:2px dashed var(--rule);display:grid;place-items:center;text-align:center;padding:16px;color:var(--soft)}
-.video svg{width:54px;display:block;margin:0 auto 8px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:4px}details .group{margin-top:16px}
 .pic svg{display:block;width:100%;height:auto;max-width:30rem;margin-inline:auto}
 svg text{fill:var(--soft);font-family:var(--body);font-size:11px}
 svg text.big{font-size:20px;font-weight:700;fill:var(--ink)}
@@ -832,62 +829,69 @@ const RP = Object.fromEntries(PRACTICALS.map(p => [p.id, p]));
 const skillName = Object.fromEntries(SKILLS);
 const allOn = a => Object.fromEntries(a.map(k => [k, true]));
 
-let S = { view: "home", tab: "walk", course: "P", set: { skills: allOn(SKILLS.map(s => s[0])), levels: allOn(LEVELS), n: 8, clock: false }, sess: null };
-try { const o = JSON.parse(localStorage.getItem(SET_KEY) || "null"); if (o) { S.course = o.course === "C" ? "C" : "P"; Object.assign(S.set.skills, o.skills); Object.assign(S.set.levels, o.levels); S.set.n = o.n || 8; S.set.clock = !!o.clock; } } catch (e) {}
-const keep = () => { try { localStorage.setItem(SET_KEY, JSON.stringify({ course: S.course, ...S.set })); } catch (e) {} };
+let S = { view: "home", tab: "walk", course: "P", tier: "H", set: { skills: allOn(SKILLS.map(s => s[0])), levels: allOn(LEVELS), n: 5, clock: false }, sess: null };
+try { const o = JSON.parse(localStorage.getItem(SET_KEY) || "null"); if (o) { S.course = o.course === "C" ? "C" : "P"; S.tier = o.tier === "F" ? "F" : "H"; Object.assign(S.set.skills, o.skills); Object.assign(S.set.levels, o.levels); S.set.n = o.n || 8; S.set.clock = !!o.clock; }
+  // A first visit starts from the course and tier already given to the tracker or the weak spot check.
+  else for (const k of ["physiq-check-v1", "physiq-mastery-v2"]) { const v = JSON.parse(localStorage.getItem(k) || "null"), t = v && (v.own || v); if (t) { if (t.course === "C" || t.course === "P") S.course = t.course; if (t.tier === "F" || t.tier === "H") S.tier = t.tier; } } } catch (e) {}
+const keep = () => { try { localStorage.setItem(SET_KEY, JSON.stringify({ course: S.course, tier: S.tier, ...S.set })); } catch (e) {} };
+// Foundation tier leaves Challenge out. That is not a setting the student switched off, so it is never recorded as one.
+const levels = () => S.tier === "F" ? LEVELS.slice(0, 2) : LEVELS;
 const readLog = () => { try { const a = JSON.parse(localStorage.getItem(PHYSIQ_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
 
-// The number a student sees for a spec point: Combined Science uses 6 where Physics uses 4.
-const code = sp => S.course === "P" ? sp : sp.replace(/^4\.5\.6/, "4.5.4").replace(/^4\.5\.7/, "4.5.5").replace(/^4/, "6");
 const rpNum = p => S.course === "P" ? p.phys : p.comb;
 const pic = p => p ? `<div class="pic">${DRAW[p[0]](p[1])}</div>` : "";
 
 // ---------- the list ----------
 function home() {
-  const rows = PRACTICALS.map(p => {
-    const out = S.course === "C" && !p.comb, n = rpNum(p) || p.phys;
-    const body = `<span class="num"><small>${out ? "PHYSICS" : "RP"}</small>${n}</span><span class="name">${p.name}</span><span class="meta"><span>${p.topic}</span><span>Paper ${p.paper}</span><span>Spec ${out ? p.sp : code(p.sp)}</span>${p.comb ? "" : `<span class="tag">Physics only</span>`}</span><span class="soft small">${p.line}</span><span class="state">${out ? "Not in Combined Science" : p.ready ? "Walkthrough and practice ready" : "Coming"}</span>`;
-    return p.ready ? `<button class="rp" data-act="open" data-id="${p.id}">${body}</button>` : `<div class="rp soon${out ? " out" : ""}">${body}</div>`;
-  }).join("");
-  const count = S.course === "P" ? "GCSE Physics has 10 required practicals." : "Combined Science: Trilogy has 8 required physics practicals, numbered 14 to 21. The other two are for GCSE Physics only.";
-  return `<section class="card"><p class="warn">These pages explain practicals that you do at school with your teacher. They are not instructions for trying them at home. The heaters, hot metal and power supplies belong in a lab.</p>
-<div class="group"><h3>Your course</h3><div class="seg"><button data-act="course" data-v="P" aria-pressed="${S.course === "P"}">GCSE Physics</button><button data-act="course" data-v="C" aria-pressed="${S.course === "C"}">Combined Science</button></div><p class="soft small">${count}</p></div></section>
-${rows}
-<section class="card"><p>Each practical has a two-minute walkthrough and then practice on the things exam questions ask about: planning a method, variables, reading instruments, handling results, and errors and improvements.</p></section>`;
+  const tag = p => `<span class="meta"><span>${p.topic}</span><span>Paper ${p.paper}</span></span>`;
+  const inCourse = PRACTICALS.filter(p => S.course === "P" || p.comb), out = PRACTICALS.filter(p => !inCourse.includes(p));
+  const num = p => `<span class="num"><small>RP</small>${rpNum(p)}</span>`;
+  const ready = inCourse.filter(p => p.ready).map(p => `<button class="rp" data-act="open" data-id="${p.id}">${num(p)}<span class="name">${p.name}</span>${tag(p)}<span class="soft small">${p.line}</span><span class="state">Open</span></button>`).join("");
+  const rest = inCourse.filter(p => !p.ready).map(p => `<div class="rp plain">${num(p)}<span class="name">${p.name}</span>${tag(p)}<span class="soft small">${p.line}</span></div>`).join("");
+  const seg = (act, now, list) => `<div class="seg">${list.map(([v, t]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${now === v}">${t}</button>`).join("")}</div>`;
+  return `<section class="card"><p>A short walkthrough of each practical, then practice on what exam questions ask: planning, variables, reading instruments, handling results, and errors and improvements.</p>
+${seg("course", S.course, [["C", "Combined Science"], ["P", "GCSE Physics"]])}${seg("tier", S.tier, [["F", "Foundation"], ["H", "Higher"]])}</section>
+<h2>Practise now</h2>${ready}
+<h2>Also in your exams</h2>
+<p class="soft small">${S.course === "P" ? "GCSE Physics has 10 required practicals." : "Combined Science: Trilogy has 8 required physics practicals, numbered 14 to 21."} Use your class notes or booklet for these.${out.length ? ` ${out.map(p => p.name).join(" and ")} ${out.length > 1 ? "are" : "is"} for GCSE Physics only.` : ""}</p>${rest}
+<p class="warn small">These pages explain practicals that you do at school with your teacher. They are not instructions for trying them at home. The heaters, hot metal and power supplies belong in a lab.</p>`;
 }
 
 // ---------- walkthrough ----------
 function walk(p) {
   const w = WALK[p.id];
-  return `<section class="card"><div class="video"><div><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="2" y="2" width="50" height="50" fill="none" stroke="currentColor" stroke-width="2"/><path d="M21 16l18 11-18 11z" fill="currentColor"/></svg><b>Filmed walkthrough: coming</b><p class="small">A real run of this practical, filmed in a school lab, will go here.</p></div></div>
+  return `<section class="card"><button data-act="tab" data-v="practice">Skip to the practice questions</button>
 <p class="warn small">This explains a practical you do at school with your teacher. It is not a guide to doing it at home.</p></section>` +
     w.parts.map((s, i) => `<section class="card"><div class="eyebrow"><span>${i + 1} of ${w.parts.length}</span></div><h2>${s.h}</h2>${s.pic ? pic([s.pic]) : ""}<div class="prose">${s.html}</div></section>`).join("") +
     `<section class="card"><p>Now try the kinds of question that exams ask about this practical.</p><button class="go" data-act="tab" data-v="practice">Practise this practical</button></section>`;
 }
 
 // ---------- settings ----------
-function pool(id) { return QUESTIONS[id].filter(q => S.set.skills[q.sk] && S.set.levels[q.lvl]); }
+function pool(id) { return QUESTIONS[id].filter(q => S.set.skills[q.sk] && S.set.levels[q.lvl] && levels().includes(q.lvl)); }
 function settings(p) {
   const qs = QUESTIONS[p.id], n = pool(p.id).length;
   const tog = (grp, k, label, small) => `<label><input type="checkbox" data-act="set" data-g="${grp}" data-k="${k}" ${S.set[grp][k] ? "checked" : ""}><span>${label}${small ? `<small>${small}</small>` : ""}</span></label>`;
-  return `<section class="card"><h2>Choose what to practise</h2>
-<div class="group"><h3>Skills</h3><div class="toggles">${SKILLS.map(([k, name]) => tog("skills", k, name, `${qs.filter(q => q.sk === k).length} questions`)).join("")}</div></div>
-<div class="group"><h3>Level</h3><div class="toggles row3">${LEVELS.map(l => tog("levels", l, l)).join("")}</div><p class="soft small">Core is about grades 3 to 4, Stretch 5 to 6 and Challenge 7 to 9. Foundation tier is Core and Stretch.</p></div>
-<div class="group"><h3>How many questions</h3><div class="seg" style="grid-template-columns:repeat(3,1fr)">${[[5, "5"], [8, "8"], [99, "All"]].map(([v, t]) => `<button data-act="n" data-v="${v}" aria-pressed="${S.set.n === v}">${t}</button>`).join("")}</div></div>
+  const go = n ? `Start (${Math.min(n, S.set.n)} question${Math.min(n, S.set.n) === 1 ? "" : "s"})` : "Switch on at least one skill and one level";
+  return `<section class="card"><h2>Practise ${p.name.toLowerCase()}</h2>
+<div class="group"><h3>How many questions</h3><div class="seg" style="grid-template-columns:repeat(3,1fr)">${[[5, "5"], [10, "10"], [99, "All"]].map(([v, t]) => `<button data-act="n" data-v="${v}" aria-pressed="${S.set.n === v}">${t}</button>`).join("")}</div></div>
+<button class="go" data-act="start" ${n ? "" : "disabled"}>${go}</button>
+<p class="soft small">Easier questions come first. The numbers change every time. Skipped questions and anything you switch off are noted in this browser, so that a later check-up can bring them back.</p>
+<details id="more" ${S.more ? "open" : ""}><summary>More settings: skills, level, clock</summary>
+<div class="group"><h3>Skills</h3><div class="toggles">${SKILLS.map(([k, name]) => tog("skills", k, name, `${qs.filter(q => q.sk === k && levels().includes(q.lvl)).length} questions`)).join("")}</div></div>
+<div class="group"><h3>Level</h3><div class="toggles row3">${levels().map(l => tog("levels", l, l)).join("")}</div><p class="soft small">Core is about grades 3 to 4, Stretch 5 to 6 and Challenge 7 to 9.${S.tier === "F" ? " Challenge is for Higher tier." : ""}</p></div>
 <div class="group"><h3>Clock</h3><div class="toggles"><label><input type="checkbox" data-act="clock" ${S.set.clock ? "checked" : ""}><span>Exam pace<small>About one minute for each mark</small></span></label></div></div>
-<p class="soft small">The numbers in the questions change every time, so you can come back to the same skill as often as you like.</p>
-<p class="warn small">Being straight with you: if you switch a skill or level off, or skip a question, that is noted in this browser. A later check-up will bring those back, because the things people skip are usually the things they most need.</p>
-<button class="go" data-act="start" ${n ? "" : "disabled"}>${n ? `Start (${Math.min(n, S.set.n)} question${Math.min(n, S.set.n) === 1 ? "" : "s"})` : "Switch on at least one skill and one level"}</button></section>`;
+</details></section>`;
 }
 
 // ---------- a session ----------
 function start(p) {
   // Tell the record which settings were switched off (nothing is recorded when most are off: that is choosing, not avoiding).
   sendResults(settingsOff(SRC, SKILLS.map(([k, name]) => ({ set: name, on: S.set.skills[k], sp: [p.sp], kind: "p" }))));
-  sendResults(settingsOff(SRC, LEVELS.map(l => ({ set: l, on: S.set.levels[l], sp: [p.sp], kind: "p" }))).map(r => ({ ...r, lvl: r.set })));
+  sendResults(settingsOff(SRC, levels().map(l => ({ set: l, on: S.set.levels[l], sp: [p.sp], kind: "p" }))).map(r => ({ ...r, lvl: r.set })));
   // Deal the questions out skill by skill, so a short session still covers every skill that is switched on.
   const by = SKILLS.map(([k]) => R.shuffle(pool(p.id).filter(q => q.sk === k))).filter(a => a.length), picked = [];
   for (let i = 0; picked.length < S.set.n && by.some(a => a.length > i); i++) for (const a of by) if (a[i] && picked.length < S.set.n) picked.push(a[i]);
+  picked.sort((a, b) => LEVELS.indexOf(a.lvl) - LEVELS.indexOf(b.lvl));   // easier ones first
   S.sess = { rp: p.id, i: 0, over: false, qs: picked.map(def => {
     const d = def.make(R), st = { def, d, tries: 0, done: false, got: 0, help: 0, end: "", msg: "", t0: 0 };
     if (def.type === "mc" || def.type === "multi") { d.opts = R.shuffle(d.opts); st.picked = {}; }
@@ -956,7 +960,7 @@ function results(p) {
   const qs = S.sess.qs.filter(q => q.done), ans = qs.filter(q => q.end === "done"), got = ans.reduce((a, q) => a + q.got, 0), max = ans.reduce((a, q) => a + q.def.marks, 0);
   const pct = max ? got / max : 0, sig = !max ? ["flat", "No marks yet", "var(--soft)"] : pct >= 0.75 ? ["sine", "Strong signal", "var(--live)"] : pct >= 0.45 ? ["spiky", "Getting there", "var(--care)"] : ["flat", "Weak signal", "var(--lost)"];
   const rows = SKILLS.map(([k, name]) => { const a = ans.filter(q => q.def.sk === k), sk = qs.filter(q => q.def.sk === k && q.end === "skipped").length; return { k, name, got: a.reduce((x, q) => x + q.got, 0), max: a.reduce((x, q) => x + q.def.marks, 0), sk, off: !S.set.skills[k] }; });
-  const weak = rows.filter(r => r.max && r.got / r.max < 0.6), skipped = rows.filter(r => r.sk), off = rows.filter(r => r.off), offL = LEVELS.filter(l => !S.set.levels[l]);
+  const weak = rows.filter(r => r.max && r.got / r.max < 0.6), skipped = rows.filter(r => r.sk), off = rows.filter(r => r.off), offL = levels().filter(l => !S.set.levels[l]);
   const noted = [skipped.length ? `Skipped: ${skipped.map(r => `${r.name} (${r.sk})`).join(", ")}.` : "", off.length ? `Switched off: ${off.map(r => r.name).join(", ")}.` : "", offL.length ? `Levels switched off: ${offL.join(", ")}.` : ""].filter(Boolean);
   return `<section class="card"><div class="result">${KELVIN[sig[0]]}<div><p class="bigtxt" style="color:${sig[2]}">${sig[1]}</p><p><b>${got} out of ${max}</b> on the questions you answered.</p></div></div></section>
 <section class="card"><h2>By skill</h2><table><tr><th>Skill</th><th class="r">Marks</th></tr>${rows.map(r => `<tr><td>${r.name}</td><td class="r">${r.off ? "switched off" : r.max ? `${r.got} / ${r.max}` : r.sk ? "skipped" : "not asked"}</td></tr>`).join("")}</table>
@@ -979,7 +983,7 @@ ${log.length ? `<h3>Latest</h3><ul class="log">${log.slice(-25).reverse().map(e 
 function draw(top) {
   const p = RP[S.view];
   document.getElementById("title").textContent = p ? p.name : S.view === "record" ? "What is recorded" : "Required practicals";
-  document.getElementById("sub").textContent = p ? `${rpNum(p) ? `Required practical ${rpNum(p)}` : "GCSE Physics only"} · ${S.course === "P" ? "GCSE Physics" : "Combined Science"} · Spec ${code(p.sp)} · Paper ${p.paper}` : S.view === "record" ? "Kept in this browser only" : "AQA GCSE Physics and Combined Science: Trilogy";
+  document.getElementById("sub").textContent = p ? `${rpNum(p) ? `Required practical ${rpNum(p)}` : "GCSE Physics only"} · ${S.course === "P" ? "GCSE Physics" : "Combined Science"} · Paper ${p.paper}` : S.view === "record" ? "Kept in this browser only" : "AQA GCSE Physics and Combined Science: Trilogy";
   const tab = (act, v, label, on) => `<button data-act="${act}" data-v="${v}" ${on ? 'aria-current="page"' : ""}>${label}</button>`;
   document.getElementById("tabs").innerHTML = tab("view", "home", p ? "← All practicals" : "All practicals", S.view === "home") + (p ? tab("tab", "walk", "Walkthrough", S.tab === "walk") + tab("tab", "practice", "Practice", S.tab === "practice") : "") + tab("view", "record", "My record", S.view === "record");
   main.innerHTML = S.view === "home" ? home() : S.view === "record" ? record() : S.tab === "walk" ? walk(p) : !S.sess || S.sess.rp !== p.id ? settings(p) : S.sess.over ? results(p) : question(p);
@@ -1009,6 +1013,7 @@ function act(a, d, checked) {
   if (a === "view") return go(d.v);
   if (a === "tab") return go(S.view, d.v);
   if (a === "course") { S.course = d.v; keep(); return draw(); }
+  if (a === "tier") { S.tier = d.v; keep(); return draw(); }
   if (a === "set") { S.set[d.g][d.k] = checked; keep(); return draw(); }
   if (a === "n") { S.set.n = +d.v; keep(); return draw(); }
   if (a === "clock") { S.set.clock = checked; keep(); return draw(); }
@@ -1041,6 +1046,7 @@ function act(a, d, checked) {
 
 window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (v !== S.view && (v === "home" || v === "record" || (RP[v] && RP[v].ready))) go(v); });
 window.addEventListener("pagehide", leave);
+main.addEventListener("toggle", e => { if (e.target.id === "more") S.more = e.target.open; }, true);
 { const v = location.hash.slice(1); if (v === "record" || (RP[v] && RP[v].ready)) S.view = v; }
 draw();
 
