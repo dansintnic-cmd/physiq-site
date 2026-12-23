@@ -26,6 +26,7 @@ HEAD = """<!DOCTYPE html>
 <a class="logo" href="index.html">{logo}<span class="word">Phys<span>IQ</span></span></a>
 <nav aria-label="Main">
 <a href="booklets.html">Booklets</a>
+<a href="curriculum.html">Curriculum</a>
 <a href="free-lessons.html">Free lessons</a>
 <a href="departments.html">For departments</a>
 <a href="about.html">About</a>
