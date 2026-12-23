@@ -60,9 +60,10 @@ ul.list b{font-weight:600}ul.list li span:last-child{color:var(--soft);white-spa
 .day.rest{border-style:dotted}.day.past{opacity:.45}.day.exam{background:var(--hit);border-color:var(--hit);color:#1a0d00;font-weight:700}
 .day.void{border-color:transparent;background:none;cursor:default}
 .day[aria-pressed=true]{outline:3px solid var(--mine);outline-offset:1px;border-color:var(--rule);background:linear-gradient(to top,var(--c1) var(--a),var(--c2) var(--a) var(--b),var(--pp) var(--b) var(--d),transparent var(--d))}.day.exam[aria-pressed=true]{background:var(--hit)}
+.day.mock{border-color:var(--hit)}.day.mock b{background:var(--bg);padding:0 1px;font-size:.8125rem}
 .day.now{border-color:var(--ink)}
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0;padding:0;font-size:.9375rem}.key li{display:flex;gap:8px;align-items:center}
-.key i{width:22px;height:22px;border:2px solid var(--rule);background:var(--k)}.key .r{border-style:dotted}
+.key i{width:22px;height:22px;border:2px solid var(--rule);background:var(--k)}.key .r{border-style:dotted}.key .m{border-color:var(--hit)}
 .open{background:var(--panel);padding:16px;display:grid;gap:12px;margin-block:4px 8px}.open ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}
 .open li .hd{display:flex;justify-content:space-between;gap:12px}
 /* settings */
@@ -73,6 +74,7 @@ label{font-size:.9375rem}select,input:not([type=checkbox]){font:inherit;font-siz
 .trow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px;align-items:end;padding-block:12px;border-top:1px solid var(--rule)}.trow h3{grid-column:1/-1}.trow label{display:grid;gap:4px}
 .check{display:flex!important;gap:12px;align-items:center;min-height:44px}.check input{width:24px;height:24px;accent-color:var(--live);flex:none;margin:0}
 .offs{display:grid;gap:10px}.offs>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--rule);padding-top:10px;align-items:end}.offs label{display:grid;gap:4px}
+.mocks{display:grid;gap:10px;max-width:44rem}.mocks>div{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;border-top:1px solid var(--rule);padding-top:10px;align-items:end}.mocks h3,.mocks p,.mocks button{grid-column:1/-1}.mocks button{justify-self:start}.mocks label{display:grid;gap:4px}
 .trial{border-top:2px solid var(--rule);padding-block:20px 40px;display:grid;gap:14px}
 #start{max-width:44rem;margin-inline:auto}#start .drow{grid-template-columns:6.4em minmax(0,1fr) minmax(0,1fr)}
 a.go,a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;font-weight:600;text-decoration:none;border:2px solid var(--live)}
@@ -402,12 +404,14 @@ function todayJobs(log,s,now){
 const openOn=(tool,sp)=>tool==='prac'?'#'+RPS[sp][0]:['drill','graph','spot','cards'].includes(tool)?'#sp-'+sp.replace(/\./g,'-'):'';
 
 /* The planner. No page code in here. Days are whole numbers (days since 1970) so clocks changing can't move a session.
-   s: {course,tier,status:{P1:'done'|'now'|'next'},finish:{P6:day}, exams:{1:day,2:day}, mins:[Sun..Sat], off:[[from,to]], start:day}
+   s: {course,tier,status:{P1:'done'|'now'|'next'},finish:{P6:day}, exams:{1:day,2:day}, mocks:{1:[from,to]}, mins:[Sun..Sat], off:[[from,to]], start:day}
    know: {spec id: {m, state, avoid}} and dodged kinds, from the mastery tracker or from the confidence choices.
-   prog: {pt:{id:{s:steps done, l:last day, g:gap multiplier, w:last day waiting}}, paper:{1:mins,2:mins}, lastUnit} */
-const PLAN={lesson:15,longest:60,longestWeekend:90,light:15,back:15,backAfter:10,focus:14,lean:28,window:28,paperShare:.42,ready:35,maxPapers:3,review:15,cards:4};
+   prog: {pt:{id:{s:steps done, l:last day, g:gap multiplier, w:last day waiting}}, paper:{1:mins,2:mins,m1:mins before mock 1,r1:mins going over it}, lastUnit} */
+const PLAN={lesson:15,longest:60,longestWeekend:90,light:15,back:15,backAfter:10,focus:14,lean:28,window:28,paperShare:.42,ready:35,maxPapers:3,review:15,cards:4,mockLight:10,mockReview:30,mockWait:5,mockLate:35};
 const dn=d=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5),wd=n=>(n+4)%7,iso=n=>new Date(n*864e5).toISOString().slice(0,10),fromIso=x=>Math.round(Date.parse(x+'T00:00:00Z')/864e5);
 const EXAMS={1:'2027-05-25',2:'2027-06-18'};
+/* Year 11 sits summer 2027. AQA hasn't given the 2028 dates yet, so Year 10 gets the same weekdays a year later, shown as an estimate. */
+const EXAMS_BY={11:EXAMS,10:{1:'2028-05-23',2:'2028-06-16'}};
 const PAPERLEN={C:75,P:105};
 const DRILLED=new Set(Object.values(EQSP).concat('4.2.4.3'));
 const paperOf=u=>UNITS.find(x=>x[0]===u)[2];
@@ -422,12 +426,28 @@ function finishDates(s){const out={},next=UNITS.filter(u=>(s.status[u[0]]||'next
  return out}
 const offDay=(s,d)=>s.off.some(([a,b])=>d>=a&&d<=b);
 const examOn=(s,d)=>[1,2].find(p=>s.exams[p]===d);
-function minsOn(s,d){if(offDay(s,d)||examOn(s,d))return 0;const w=wd(d),m=Math.min(s.mins[w]||0,w%6?PLAN.longest:PLAN.longestWeekend);
- return examOn(s,d+1)?Math.min(m,PLAN.light):m}
+/* Mock windows, soonest first. One that starts after the real paper is ignored. */
+const mocksOf=s=>[1,2].filter(p=>s.mocks&&s.mocks[p]&&s.mocks[p][1]>=s.mocks[p][0]&&s.mocks[p][0]<s.exams[p]).map(p=>({key:'m'+p,paper:p,from:s.mocks[p][0],to:Math.min(s.mocks[p][1],s.exams[p]-1)})).sort((a,b)=>a.from-b.from||a.paper-b.paper);
+const mocksOn=(s,d)=>mocksOf(s).filter(m=>d>=m.from&&d<=m.to);
+/* A mock on one known day keeps that day clear. */
+const mockDay=(s,d)=>mocksOn(s,d).filter(m=>m.from===m.to);
+/* The day before an exam or mock, and every day of a short mock window, is a light one. */
+function quiet(s,d){const e=[1,2].filter(p=>s.exams[p]===d+1),a=mocksOf(s).filter(m=>m.from===d+1),n=mocksOn(s,d).filter(m=>m.to-m.from<PLAN.mockLight);
+ return e.length?{why:'eve',papers:e}:a.length||n.length?{why:n.length?'mockin':'mockeve',papers:[...new Set([...n,...a].map(m=>m.paper))]}:null}
+/* Days to the next exam or mock for each paper; 0 or less inside a mock window. */
+const toNext=(s,d)=>Object.fromEntries([1,2].map(p=>[p,Math.min(...mocksOf(s).filter(m=>m.paper===p&&m.to>=d).map(m=>Math.max(0,m.from-d)),s.exams[p]>d?s.exams[p]-d:Infinity)]));
+/* Which papers a day's work can come from: the ones with an exam or mock in the next fortnight, or both if there isn't one (or nothing from them has been taught). */
+function papersFor(s,d,pts,fin){const n=toNext(s,d),has=p=>pts.some(x=>paperOf(x.unit)===p&&s.exams[p]>d&&!(fin[x.unit]>=d)),a=[1,2].filter(p=>n[p]<=PLAN.focus&&has(p));return a.length?a:[1,2]}
+function minsOn(s,d){if(offDay(s,d)||examOn(s,d)||mockDay(s,d).length)return 0;const w=wd(d),m=Math.min(s.mins[w]||0,w%6?PLAN.longest:PLAN.longestWeekend);
+ return quiet(s,d)?Math.min(m,PLAN.light):m}
+const workOn=(s,d)=>quiet(s,d)?0:minsOn(s,d);
 /* Practice papers go in the last four weeks before each exam, and never take more than about two fifths of that time. */
-function paperWindow(s,p){const o=s.exams[3-p],from=Math.max(s.start,s.exams[p]-PLAN.window,o<s.exams[p]?o+1:0),to=s.exams[p]-2;let cap=0;for(let d=from;d<=to;d++)cap+=minsOn(s,d);
+function paperWindow(s,p){const o=s.exams[3-p],from=Math.max(s.start,s.exams[p]-PLAN.window,o<s.exams[p]?o+1:0),to=s.exams[p]-2;let cap=0;for(let d=from;d<=to;d++)cap+=workOn(s,d);
  const one=PAPERLEN[s.course]+PLAN.review,n=Math.min(PLAN.maxPapers,Math.floor(cap*PLAN.paperShare/one)),part=n?0:cap*PLAN.paperShare>=one/2?Math.ceil(one/2/5)*5:0;
- return{from,to,cap,one,n,total:n?n*one:part}}
+ return{key:p,paper:p,from,to,cap,one,n,total:n?n*one:part}}
+/* One at most before a mock. If both mocks are close together they share the time. */
+function mockWindow(s,m){const from=Math.max(s.start,m.from-PLAN.window),to=m.from-2,near=mocksOf(s).filter(o=>Math.abs(o.from-m.from)<PLAN.window).length;let cap=0;for(let d=from;d<=to;d++)cap+=workOn(s,d);
+ const one=PAPERLEN[s.course]+PLAN.review,room=cap*PLAN.paperShare/near,n=room>=one?1:0;return{key:m.key,paper:m.paper,mock:1,from,to,cap,one,n,total:n?one:room>=one/2?Math.ceil(one/2/5)*5:0}}
 
 /* All the jobs if there's time, otherwise the main one first. Kept in the tracker's order. */
 function fitJobs(jobs,mins){let left=mins;const yes=new Set();for(const j of [...jobs].sort((a,b)=>(b.job==='main')-(a.job==='main')))if(j.mins<=left){yes.add(j);left-=j.mins}
@@ -435,8 +455,10 @@ function fitJobs(jobs,mins){let left=mins;const yes=new Set();for(const j of [..
 function build(s,know,prog,from,opt={}){
  const pts=route(s),ends=[s.exams[1],s.exams[2]],last=Math.max(...ends),fin=finishDates(s),st={},paper={...prog.paper};let lastUnit=prog.lastUnit||'';
  for(const p of pts)st[p.id]={...(prog.pt[p.id]||{s:0,l:0,g:1})};
- const win={1:paperWindow(s,1),2:paperWindow(s,2)};
- const horizon=Math.min(...ends.filter(e=>e>s.start).concat(last))-s.start,scale=Math.max(.35,Math.min(1.7,horizon/75));
+ const mocks=mocksOf(s),win={1:paperWindow(s,1),2:paperWindow(s,2)};for(const m of mocks)win[m.key]=mockWindow(s,m);
+ /* gaps between visits stretch or shrink to suit the time from the last mock (or the start) to the next one (or the exam) */
+ const first=Math.min(...ends.filter(e=>e>s.start).concat(last));let scale=1;
+ const scaleAt=d=>{const a=Math.max(s.start,...mocks.filter(m=>m.to<d).map(m=>m.to)),b=Math.min(first,...mocks.filter(m=>m.to>=d&&m.from>a).map(m=>m.from)),k=a>=first?first-s.start:b-a;return Math.max(.35,Math.min(1.7,k/75))},mockSeen={};
  const avail=p=>fin[p.unit]!=null?fin[p.unit]+1:s.start,ex=p=>s.exams[paperOf(p.unit)];
  const step=p=>{const q=seqOf(know.pt[p.id]),n=st[p.id].s;return n<q.length?q[n]:(n-q.length)%2?'X':'F'};
  const due=p=>{const x=st[p.id],q=seqOf(know.pt[p.id]);if(!x.s)return Math.max(avail(p),x.l?x.l+2:0,know.pt[p.id].state==='secure'?s.start+Math.round(12*scale):0);
@@ -444,20 +466,23 @@ function build(s,know,prog,from,opt={}){
  /* prefer kinds of question that a built tool can open */
  const kindFor=(p,n)=>{let ks=[...p.kinds].filter(k=>k!=='f');if(!ks.length)return'f';const open=know.can?ks.filter(k=>know.can(p,k)):[];if(open.length)ks=open;const put=ks.filter(k=>know.kinds.includes(k));return put.length&&n%2===0?put[(n>>1)%put.length]:ks[n%ks.length]};
  const days=[];
- for(let d=from;d<last;d++){
+ for(let d=from;d<last;d++){scale=scaleAt(d);for(const m of mocks)if(m.from===d||(d===from&&m.from<d&&m.to>=d)){const a=pts.filter(p=>paperOf(p.unit)===m.paper&&avail(p)<=d);mockSeen[m.key]={all:a.length,seen:a.filter(p=>st[p.id].s).length}}
   const day={d,mins:minsOn(s,d),items:[]};days.push(day);day.exam=examOn(s,d)||0;day.off=offDay(s,d);if(!day.mins)continue;
   if(d===from&&opt.back)day.mins=Math.min(day.mins,PLAN.back);
-  let left=day.mins;const eve=examOn(s,d+1),live=pts.filter(p=>ex(p)>d&&avail(p)<=d),near=Math.min(...ends.filter(e=>e>d)),toNear=near-d,nearPaper=s.exams[1]===near?1:2,both=s.exams[1]===s.exams[2];
-  const inPlay=p=>both||paperOf(p.unit)===nearPaper||toNear>PLAN.focus;
+  let left=day.mins;const calm=quiet(s,d),live=pts.filter(p=>ex(p)>d&&avail(p)<=d),next=toNext(s,d),near=Math.min(next[1],next[2]),use=papersFor(s,d,pts,fin);
+  const inPlay=p=>use.includes(paperOf(p.unit)),lean=p=>near<=PLAN.lean&&next[paperOf(p.unit)]===near;
   const no=d===from&&opt.no?opt.no:new Set();
   const put=(type,ps,mins,why,extra={})=>{day.items.push({type,pts:ps.map(p=>p.id),mins,why,...extra});left-=mins;for(const p of ps){const x=st[p.id];x.s++;x.l=d;x.g=1}};
   const pull=p=>{const k=know.pt[p.id];return(1.05-k.m)*({work:1.3,early:1.1,new:1,on:1,fading:.8,secure:.35}[k.state])*(k.avoid?1.6:1)*(s.status[p.unit]==='now'?1.2:1)};
-  if(eve){const c=live.filter(p=>paperOf(p.unit)===eve).sort((a,b)=>pull(b)-pull(a)||st[a.id].l-st[b.id].l).filter(p=>st[p.id].s||know.pt[p.id].m>.3).slice(0,PLAN.cards+2);if(c.length)put('F',c,Math.min(left,PLAN.light),'eve');continue}
+  if(calm){const c=live.filter(p=>calm.papers.includes(paperOf(p.unit))).sort((a,b)=>(calm.why==='mockin'?st[a.id].l-st[b.id].l:0)||pull(b)-pull(a)||st[a.id].l-st[b.id].l).filter(p=>st[p.id].s||know.pt[p.id].m>.3).slice(0,PLAN.cards+2);if(c.length)put('F',c,Math.min(left,PLAN.light),calm.why);continue}
+  /* go over a mock once there has been time to get it back */
+  const over=mocks.find(m=>d>=m.to+PLAN.mockWait&&d<=m.to+PLAN.mockLate&&(paper['r'+m.paper]||0)<PLAN.mockReview);
+  if(over&&day.mins>=10){const key='r'+over.paper,mins=Math.min(left,PLAN.mockReview-(paper[key]||0));day.items.push({type:'T',key,pts:[],mins,why:'mock',paper:over.paper,part:'mock'});paper[key]=(paper[key]||0)+mins;left-=mins}
   /* a practice paper, when the time left for them says one is needed now */
-  const pp=nearPaper,W=win[pp];
-  if(d>=W.from&&d<=W.to&&W.total>(paper[pp]||0)&&day.mins>=15&&!no.has('paper')){let C=0;for(let e=d;e<=W.to;e++)C+=minsOn(s,e);const rem=Math.min(W.total-(paper[pp]||0),C*.6),big=day.mins>=Math.max(...s.mins)*.99;
+  const papers=Object.values(win).filter(w=>d>=w.from&&d<=w.to&&w.total>(paper[w.key]||0)&&(!w.mock||live.some(p=>paperOf(p.unit)===w.paper))).sort((a,b)=>a.to-b.to),W=papers[0];
+  if(W&&!(over&&day.mins>=10)&&day.mins>=15&&!no.has('paper')){const pp=W.key;let C=0;for(let e=d;e<=W.to;e++)C+=workOn(s,e);const rem=Math.min(papers.reduce((a,w)=>a+w.total-(paper[w.key]||0),0),C*.6),big=day.mins>=Math.max(...s.mins)*.99;
    if(rem>=10&&rem/C>=(big?.3:.42)){const at=(paper[pp]||0)%W.one,len=PAPERLEN[s.course],inPaper=at<len,span=(inPaper?len-at:W.one-at),mins=Math.min(left,span,W.total-(paper[pp]||0));
-    day.items.push({type:'T',pts:[],mins,why:'paper',paper:pp,no:Math.floor((paper[pp]||0)/W.one)+1,at,len,part:inPaper?(mins>=len?'whole':at?'more':'start'):'review',half:!W.n});paper[pp]=(paper[pp]||0)+mins;left-=mins}}
+    day.items.push({type:'T',key:pp,mock:W.mock||0,pts:[],mins,why:'paper',paper:W.paper,no:Math.floor((paper[pp]||0)/W.one)+1,at,len,part:inPaper?(mins>=len?'whole':at?'more':'start'):'review',half:!W.n});paper[pp]=(paper[pp]||0)+mins;left-=mins}}
   /* today only: the jobs the mastery tracker chose, as many as fit */
   if(d===from&&opt.jobs){const js=fitJobs(opt.jobs.filter(j=>!j.id||(pts.some(p=>p.id===j.id)&&ex(PT[j.id])>d&&inPlay(PT[j.id]))),left);for(const j of js){day.items.push({type:'J',pts:j.id?[j.id]:[],mins:j.mins,why:j.why});left-=j.mins;if(j.id){const x=st[j.id];x.s++;x.l=d;x.g=1}}
    if(js.some(j=>!j.id))left=0}
@@ -470,7 +495,7 @@ function build(s,know,prog,from,opt={}){
    const used=new Set(day.items.filter(i=>i.type!=='F').flatMap(i=>i.pts.map(q=>PT[q].unit)));let best=null,bs=0;
    for(const p of live){if(!inPlay(p)||no.has(p.id)||day.items.some(i=>i.pts.includes(p.id)))continue;const t=step(p),u=due(p);if(t==='F'||u>d)continue;if(t==='L'&&(lessons>1||left<Math.min(PLAN.lesson,day.mins,10)))continue;
     const k=know.pt[p.id],seq=seqOf(k),extra=st[p.id].s>=seq.length,mins=t==='L'?Math.min(PLAN.lesson,left):t==='S'||left<10||k.state==='fading'||extra?5:10;
-    const v=pull(p)*(t==='L'||t==='S'||!st[p.id].s?1:(st[p.id].s<3?.6:.45)*(1+Math.min(.5,(d-u)/20)))*(extra?.25:1)*(1.3-cov[paperOf(p.unit)])*(toNear<=PLAN.lean&&paperOf(p.unit)===nearPaper?1.8:1)*(used.has(p.unit)?.45:1)*(p.unit===lastUnit&&!used.size?.8:1)/Math.sqrt(mins);
+    const v=pull(p)*(t==='L'||t==='S'||!st[p.id].s?1:(st[p.id].s<3?.6:.45)*(1+Math.min(.5,(d-u)/20)))*(extra?.25:1)*(1.3-cov[paperOf(p.unit)])*(lean(p)?1.8:1)*(used.has(p.unit)?.45:1)*(p.unit===lastUnit&&!used.size?.8:1)/Math.sqrt(mins);
     if(v>bs+1e-9){bs=v;best={p,t,mins,extra}}}
    if(!best)break;const{p,t,mins,extra}=best,k=know.pt[p.id],n=st[p.id].s,kind=t==='L'?null:kindFor(p,n);if(t==='L')lessons++;
    const why=t==='S'?'avoid':extra?'extra':n===0||(n===1&&k.avoid)?(fin[p.unit]!=null?'justTaught':k.state):'back';
@@ -480,7 +505,7 @@ function build(s,know,prog,from,opt={}){
  /* What fits, and what doesn't. */
  const res={full:[],some:[],none:[],late:[]};for(const p of pts){if(ex(p)<=from)continue;const n=st[p.id].s;(avail(p)>=ex(p)-1?res.late:n>=Math.min(3,seqOf(know.pt[p.id]).length)?res.full:n?res.some:res.none).push(p.id)}
  res.none.sort((a,b)=>know.pt[a].m-know.pt[b].m);
- return{days,res,win,fin,paper,total:days.reduce((a,d)=>a+d.items.reduce((x,i)=>x+i.mins,0),0),pts:pts.length}}
+ return{days,res,win,mockSeen,fin,paper,total:days.reduce((a,d)=>a+d.items.reduce((x,i)=>x+i.mins,0),0),pts:pts.length}}
 
 /* What is known about each spec point: the student's record if they've answered anything on it, or else how they said the topic feels. */
 const FEEL={low:[.2,'work'],mid:[.5,'on'],high:[.78,'secure']};
@@ -490,7 +515,7 @@ function knowledge(log,s,t){const r=report(log,s,t),pt={};
  return{pt,kinds:r.kinds.filter(k=>k.avoid).map(k=>k.k)}}
 /* Record how a session went. */
 function did(prog,item,how,d){const g={well:1.15,mixed:.7,hard:.4}[how]||1;
- if(item.type==='T')prog.paper[item.paper]=(prog.paper[item.paper]||0)+item.mins;
+ if(item.type==='T'){const k=item.key||item.paper;prog.paper[k]=(prog.paper[k]||0)+item.mins}
  else for(const id of item.pts){const x=prog.pt[id]||{s:0,l:0,g:1};prog.pt[id]={s:how==='hard'&&item.type!=='F'?Math.max(x.s,item.type==='S'?1:0):x.s+1,l:d,g};if(!prog.pt[id].s)prog.pt[id].s=0}
  if(item.type!=='F'&&item.pts[0])prog.lastUnit=PT[item.pts[0]].unit;return prog}
 const copy=x=>JSON.parse(JSON.stringify(x));
@@ -511,16 +536,16 @@ const dt=(n,long)=>{const d=new Date(n*864e5);return`${long?DN[wd(n)]+' ':''}${d
 const press=b=>`aria-pressed="${!!b}"`,pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`,low=s=>/^(Newton|National|Fleming)/.test(s)?s:s[0].toLowerCase()+s.slice(1),cap=s=>s[0].toUpperCase()+s.slice(1);
 const and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 const real=dn(new Date()),SAMPLE_START=real;
-const REST_EG=()=>({...REST0(),week:[false,false,false,true,false,false,true],why:['','','','Football','','',''],dates:[{from:'2026-12-24',to:'2027-01-01',why:'Christmas'}]});
+const REST_EG=()=>({...REST0(),week:[false,false,false,true,false,false,true],why:['','','','Club','','',''],dates:[{from:'2026-12-24',to:'2027-01-01',why:'Christmas'}]});
 /* Two plans: the student's own, and a made-up example that never touches it. Course, tier and topics are shared with the mastery tracker. */
-const base=()=>({finish:{},exams:{...EXAMS},mins:[20,20,20,20,20,20,20],feel:{},dodge:{},start:real,skip:0,marks:[],td:null,last:null,back:0,msg:''});
+const base=()=>({finish:{},year:11,mocks:{},exams:{...EXAMS},mins:[20,20,20,20,20,20,20],feel:{},dodge:{},start:real,skip:0,marks:[],td:null,last:null,back:0,msg:''});
 const mine=()=>({...base(),ready:false});
-const comet=()=>({...base(),ex:true,course:'C',tier:'H',status:{...SAMPLE_STATUS},mins:[40,20,20,20,20,20,20],add:[],rest:REST_EG()});
+const comet=()=>({...base(),ex:true,course:'C',tier:'H',status:{...SAMPLE_STATUS},mins:[40,20,20,20,20,20,20],add:[],rest:REST_EG(),mocks:{1:{from:'2027-03-01',to:'2027-03-05'},2:{from:'2027-03-08',to:'2027-03-12'}}});
 const restOf=x=>x&&Array.isArray(x.week)&&x.week.length===7&&Array.isArray(x.dates)?{...REST0(),...x,why:Array.isArray(x.why)?x.why:Array(7).fill('')}:null;
 let ALL={mode:'own',own:mine(),eg:comet()},V={view:'today',day:null,open:null,step:0};
 {const s=getKey(KEY);if(s&&s.own&&s.eg&&Array.isArray(s.own.marks)&&Array.isArray(s.eg.add)){ALL.own={...ALL.own,...s.own};ALL.eg={...ALL.eg,...s.eg};if(s.mode==='eg')ALL.mode='eg'}
  /* the first trial saved the made-up student's rest days as if they were real */
- try{if(localStorage.getItem('physiq-countdown-trial-v1')){localStorage.removeItem('physiq-countdown-trial-v1');if(localStorage.getItem(RKEY)===JSON.stringify(REST_EG()))localStorage.removeItem(RKEY)}}catch(e){}}
+ try{if(localStorage.getItem('physiq-countdown-trial-v1')){localStorage.removeItem('physiq-countdown-trial-v1');if(JSON.stringify((getKey(RKEY)||{}).dates)===JSON.stringify(REST_EG().dates))localStorage.removeItem(RKEY)}}catch(e){}}
 let D=ALL[ALL.mode],OWNREST=restOf(getKey(RKEY))||{...REST0(),week:[false,false,false,true,false,true,true]},RS;
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(ALL));if(!D.ex&&(D.ready||V.touched))localStorage.setItem(RKEY,JSON.stringify(OWNREST))}catch(e){}};
 /* The tracker and the planner must agree on the course and what has been taught, so there is one copy, in the tracker's settings. */
@@ -540,9 +565,9 @@ function visits(){const by={};for(const e of LOG)if(e.sp&&e.end==='done'&&e.src!
  for(const m of D.marks){const pts=m.pts.filter(p=>!by[m.d+' '+p]);if(pts.length||m.type==='T')out.push({...m,pts})}
  return out.sort((a,b)=>a.d-b.d)}
 const progress=(vs,upTo=1e9)=>{const g={pt:{},paper:{}};for(const v of vs)if(v.d<upTo)did(g,v,v.how||'ok',v.d);return g};
-const isDone=(i,vs)=>i.type==='T'?vs.some(v=>v.d===T&&v.type==='T'):i.pts.length>0&&i.pts.every(p=>vs.some(v=>v.d===T&&v.pts.includes(p)));
+const isDone=(i,vs)=>i.type==='T'?vs.some(v=>v.d===T&&v.type==='T'&&(v.key||v.paper)===(i.key||i.paper)):i.pts.length>0&&i.pts.every(p=>vs.some(v=>v.d===T&&v.pts.includes(p)));
 function calc(){T=today();LOG=record();const set=D.ex?D:{...studentSettings(LOG),...LOCAL};RS=D.ex?D.rest:OWNREST;
- s={...D,course:set.course,tier:set.tier,status:set.status,exams:{1:fromIso(D.exams[1]),2:fromIso(D.exams[2])},...withRest(D.mins,RS)};
+ s={...D,course:set.course,tier:set.tier,status:set.status,exams:{1:fromIso(D.exams[1]),2:fromIso(D.exams[2])},mocks:Object.fromEntries(Object.entries(D.mocks).filter(([,m])=>m&&m.from&&m.to).map(([p,m])=>[p,[fromIso(m.from),fromIso(m.to)]])),...withRest(D.mins,RS)};
  const dawn=at(T,0);let before=LOG.filter(e=>e.t<dawn);if(!before.some(e=>worth(e)>0))before=LOG.filter(e=>e.src==='check');
  K=knowledge(before,s,nowMs());K.can=(p,k)=>!!openFor(p,k);
  if(!D.ex&&!D.ready)return;
@@ -552,14 +577,13 @@ function calc(){T=today();LOG=record();const set=D.ex?D:{...studentSettings(LOG)
  const jobs=TJ.first?[{id:'',mins:10,why:'check',job:'main'}]:TJ.jobs.map(j=>({...j,id:j.p.id}));
  /* the planner's own part of today is worked out once and then stays put */
  if(!D.td||D.td.d!==T){const day=build(s,K,progress(vs,T),T,{back:D.back===T,jobs}).days[0]||{items:[]};D.td={d:T,jobMins:itemMins(day.items.filter(i=>i.type==='J')),list:day.items.filter(i=>i.type!=='J'),first:TJ.first}}
- const okay=j=>!j.id||(route(s).some(p=>p.id===j.id)&&s.exams[paperOf(PT[j.id].unit)]>T&&(s.exams[1]===s.exams[2]||paperOf(PT[j.id].unit)===nearest()||s.exams[nearest()]-T>PLAN.focus));
+ const rt=route(s),use=papersFor(s,T,rt,finishDates(s)),okay=j=>!j.id||(rt.some(p=>p.id===j.id)&&s.exams[paperOf(PT[j.id].unit)]>T&&use.includes(paperOf(PT[j.id].unit)));
  const J=fitJobs(jobs.filter(okay),D.td.first&&!TJ.first?Math.max(0,minsOn(s,T)-(checked?10:0)-itemMins(D.td.list)):D.td.jobMins).map(j=>({type:'J',pts:j.id?[j.id]:[],mins:j.mins,why:j.why,kind:j.kind,tool:j.tool,done:j.done}));
  const list=[...D.td.list.filter(i=>i.type==='T'),...J,...D.td.list.filter(i=>i.type!=='T'&&!J.some(j=>j.pts.some(p=>i.pts.includes(p))))].map(i=>({...i,done:i.done||isDone(i,vs)}));
  const v=progress(vs);for(const i of list)if(!i.done&&!i.no2)did(v,i,'ok',T);
  PROG=v;F=build(s,K,v,T+1);B=[{d:T,items:list,mins:minsOn(s,T),exam:examOn(s,T)||0,off:offDay(s,T)},...F.days];
  HIST={};for(const x of vs)HIST[x.d]=(HIST[x.d]||0)+Math.round(x.mins);keep()}
 let HIST={},PROG;
-const nearest=()=>{const p=[1,2].filter(p=>s.exams[p]>T).sort((a,b)=>s.exams[a]-s.exams[b]);return p[0]||2};
 /* What happened while they were gone. Nothing is added to any day: the missed work just goes back in the queue.
    A day with any practice on record, in any tool, doesn't count as missed. */
 function away(vs){const active=new Set([...LOG.map(dayN),...D.marks.map(m=>m.d),...(D.td?.list||[]).some(i=>i.no2)?[D.td.d]:[]]),from=D.last,v=progress(vs);let n=0,days=0;D.back=0;D.msg='';
@@ -578,7 +602,7 @@ const openFor=(p,k)=>{const t=toolFor(p,k,s);return t==='here'?'':t};
 const firstKind=p=>[...p.kinds].sort((a,b)=>(a==='f')-(b==='f')).find(k=>openFor(p,k))||'';
 const toolOf=i=>i.type==='T'?'paper':!i.pts.length?'check':i.type==='F'?(i.pts.every(p=>WHERE[s.course+s.tier].cards[p])?'cards':'notes'):i.type==='J'?i.tool:i.type==='L'?(i.pts[0]===HL?'lesson':openFor(PT[i.pts[0]],firstKind(PT[i.pts[0]])||'s')||'notes'):openFor(PT[i.pts[0]],i.kind)||'notes';
 const kindName=k=>k==='s'?'6-mark plan':KINDS[k];
-const title=i=>i.type==='T'?`Past Paper ${i.paper} from your teacher`+(i.part==='review'?': go over it':''):!i.pts.length?'Quick weak spot check':i.type==='F'?(i.why==='eve'?'A last look at your notes':toolOf(i)==='cards'?'Flashcards':'Quick recall'):PT[i.pts[0]].name;
+const title=i=>i.part==='mock'?`Go over your Paper ${i.paper} mock`:i.type==='T'?`Past Paper ${i.paper} from your teacher`+(i.part==='review'?': go over it':''):!i.pts.length?'Quick weak spot check':i.type==='F'?(/^(mock)?eve$/.test(i.why)?'A last look at your notes':toolOf(i)==='cards'?'Flashcards':'Quick recall'):PT[i.pts[0]].name;
 const sub=i=>{const t=toolOf(i),p=i.pts[0]&&PT[i.pts[0]];if(t==='paper'||t==='check'||i.type==='F')return'';if(t==='notes')return i.type==='L'?TOOL.notes:`${kindName(i.kind)}. ${TOOL.notes}`;if(t==='lesson')return'Lesson';
  return`${i.type==='L'?'Class notes first, then a few questions':kindName(i.kind)}. ${TOOL[t]}${i.pts.length===1&&t!=='prac'?', opened on this topic':{drill:`: switch on the equations for ${low(p.name)}`,graph:`: choose ${low(unitName(p))}`,spot:`: choose ${low(unitName(p))}`,prac:`: open ${low((RPS[p.id]||['',p.name])[1])}`}[t]||''}`};
 const NOTES='Nothing is built for this yet, so use your class notes or booklet for this one.';
@@ -589,8 +613,11 @@ const JOBW={fading:"This used to be secure, and you haven't practised it for a w
  putoffpoint:'This keeps getting put off. Two questions is enough for today.',check:"Ten questions on what you've been taught. After that, your daily jobs are picked from your answers."};
 function why(i){const p=i.pts[0]&&PT[i.pts[0]],k=p&&K.pt[p.id],names=i.pts.map(x=>low(PT[x].name)),u=p&&low(unitName(p));
  if(i.type==='J'){const w=JOBW[i.why];return typeof w==='function'?w(p,i.kind):w}
- if(i.type==='T'){const len=PAPERLEN[s.course];return i.part==='review'?'Mark it, then pick the two questions that cost you the most and redo them. This is where most of the improvement comes from.':i.part==='whole'?`All ${len} minutes in one go, timed, like the real thing. Ask your teacher for a paper you haven't seen.`:`${i.half?`There is only room for part of a paper, so do as many questions as you can. `:''}Minutes ${i.at} to ${i.at+i.mins} of a ${len}-minute paper. ${i.part==='start'?"Ask your teacher for one you haven't seen. Stop when the time is up and carry on next time.":'Carry on from where you stopped.'}`}
+ if(i.part==='mock')return"Find the two or three questions that cost you the most, read your notes on them, then redo them. If you haven't got your mock back yet, choose Not today.";
+ if(i.type==='T'){const len=PAPERLEN[s.course],mk=i.mock&&i.part!=='review'?` This one is practice for your mock, so ask for questions on what you've been taught. It's fine if you don't finish it.`:'';return i.part==='review'?'Mark it, then pick the two questions that cost you the most and redo them. This is where most of the improvement comes from.':i.part==='whole'?`All ${len} minutes in one go, timed, like the real thing. Ask your teacher for a paper you haven't seen.${mk}`:`${i.half?`There is only room for part of a paper, so do as many questions as you can. `:''}Minutes ${i.at} to ${i.at+i.mins} of a ${len}-minute paper. ${i.part==='start'?"Ask your teacher for one you haven't seen. Stop when the time is up and carry on next time.":'Carry on from where you stopped.'}${mk}`}
  if(i.why==='eve')return`${cap(and(names))}. Your exam is tomorrow. Stop after this and get some sleep.`;
+ if(i.why==='mockeve')return`${cap(and(names))}. Your mock is about to start, so keep this short and get some sleep.`;
+ if(i.why==='mockin')return`${cap(and(names))}. Short sessions only while your mocks are on. Leave this out if you have another exam to get ready for.`;
  if(i.type==='F')return`${cap(and(names))}. ${toolOf(i)==='cards'?'':'Say or write what you remember, then check it against your notes. '}${i.pts.length>1?'You last did these about':'You last did this'} ${pl(Math.max(1,i.gap),'day')} ago, so ${i.pts.length>1?'they are':'it is'} due to come back before you forget.`;
  const put=i.put?` ${KINDS[i.kind]} keep${i.kind==='r'?'s':''} getting put off, so this is a short go on something you've already met.`:'',after=i.type==='L'?(toolOf(i)==='lesson'?'':toolOf(i)==='notes'?' Read it through, then try a question or two.':' Read your notes on it for a few minutes, then open the questions.'):'';
  const w=({avoid:"This keeps getting put off. It's only two short questions to get it started, and a longer session comes later.",
@@ -604,14 +631,22 @@ function why(i){const p=i.pts[0]&&PT[i.pts[0]],k=p&&K.pt[p.id],names=i.pts.map(x
  return w+after+(i.why==='back'||i.why==='on'||i.why==='extra'?put:'')+(toolOf(i)==='notes'?' '+NOTES:'')}
 const itemMins=l=>l.reduce((a,i)=>a+i.mins,0);
 const papersLeft=()=>[1,2].filter(p=>s.exams[p]>=T).sort((a,b)=>s.exams[a]-s.exams[b]);
+/* A date a long way off gets its year too. */
+const far=n=>dt(n,1)+(n-T>300?' '+new Date(n*864e5).getUTCFullYear():'');
+/* What's coming, soonest first: mocks not over yet, then the real papers. Two mocks that start together count as one. */
+function coming(){const out=[];for(const m of mocksOf(s).filter(m=>m.to>=T)){const x=out.find(o=>o.from===m.from&&o.to===m.to);if(x)x.papers.push(m.paper);else out.push({mock:1,papers:[m.paper],from:m.from,to:m.to})}
+ return out.concat(papersLeft().map(p=>({papers:[p],from:s.exams[p],to:s.exams[p]}))).sort((a,b)=>a.from-b.from)}
+const span=o=>o.from===o.to?far(o.from):`${dt(o.from)} to ${far(o.to)}`;
+const mockName=a=>`Paper ${a.join(' and Paper ')} mock${a.length>1?'s':''}`;
 const weekMins=()=>s.mins.reduce((a,b)=>a+b,0);
 
 function fitLine(){const r=F.res,n=F.res.none.length,all=r.full.length+r.some.length+r.none.length+r.late.length;if(!all)return'';
  if(!weekMins())return`<div><h2>No study days yet</h2><p>Choose at least one day in Settings and the plan will appear.</p></div>`;
  const more=n?moreTime(s,K,PROG,T+1):0,spare=F.days.slice(0,84).reduce((a,d)=>a+(d.free||0),0);
+ const ms=coming().filter(o=>o.mock).flatMap(o=>o.papers).map(p=>[p,F.mockSeen['m'+p]]).filter(([,x])=>x&&x.all&&s.mocks&&mocksOf(s).some(m=>m.from>T)).map(([p,x])=>`<p>${x.seen===x.all?`You'll have been over everything taught by then for your Paper ${p} mock.`:`You'll have been over ${x.seen} of the ${x.all} spec points taught by your Paper ${p} mock, with the weakest first.`}</p>`).join('');
  const late=r.late.length?`<p>${pl(r.late.length,'spec point')} ${r.late.length===1?'is':'are'} not in the plan because your class finishes ${r.late.length===1?'it':'them'} after the exam or right before it. Ask your teacher when it will be covered.</p>`:'';
  return`<div class="box"><h2>${n?`Not everything fits, so the most useful things come first`:r.late.length?'Everything your class will have taught fits':'Everything fits'}</h2><p>${n?`${r.full.length+r.some.length} of ${all} spec points are in the plan, and ${r.full.length} of them come back at least once more.`:`${r.some.length?`All ${all-r.late.length} spec points left are in the plan, and ${r.full.length} of them get at least two proper visits.`:`All ${all-r.late.length} spec points left are in the plan, each more than once.`}`}</p>
-${n?`<details><summary>${pl(n,'spec point')} left out</summary><p>${r.none.map(p=>PT[p].name).join('<br>')}</p></details><p>${more>0?`Ten more minutes on each study day would fit in ${more} more, but only if that suits you. `:''}If you have a good day, ask your teacher which of these to pick up.</p>`:spare>60&&!r.some.length?`<p>You have more time than the plan needs, so some days are short. Use the rest for another subject, or take it off.</p>`:''}${late}</div>`}
+${n?`<details><summary>${pl(n,'spec point')} left out</summary><p>${r.none.map(p=>PT[p].name).join('<br>')}</p></details><p>${more>0?`Ten more minutes on each study day would fit in ${more} more, but only if that suits you. `:''}If you have a good day, ask your teacher which of these to pick up.</p>`:spare>60&&!r.some.length?`<p>You have more time than the plan needs, so some days are short. Use the rest for another subject, or take it off.</p>`:''}${ms}${late}</div>`}
 
 const sess=i=>`<li><div class="hd"><h3>${title(i)}</h3><span class="soft">${i.mins} min</span></div>${sub(i)?`<p class="soft">${sub(i)}</p>`:''}<p>${why(i)}</p></li>`;
 const restWhy=d=>{const x=RS.dates.find(o=>o.from&&o.to&&d>=Math.min(fromIso(o.from),fromIso(o.to))&&d<=Math.max(fromIso(o.from),fromIso(o.to)));return x?x.why:RS.week[wd(d)]?RS.why[wd(d)]:''};
@@ -621,48 +656,55 @@ function startBtn(i,j){const t=toolOf(i),u=LINKS[t];if(D.ex)return`<button class
  return u?`<a class="go" href="${u}${i.pts.length===1||t==='prac'?openOn(t,i.pts[0]):''}">${t==='check'?'Start the check':`Open ${t==='spot'?TOOL[t]:'the '+low(TOOL[t])}`}</a>`:`<span class="soft">Opens ${t==='spot'?TOOL[t]:'the '+low(TOOL[t])} on the full site</span>${t==='check'?'':`<button data-mark="${j}">I've done this</button>`}`}
 const card=(i,j)=>i.no2?'':i.done?`<div class="job dn"><div class="hd"><h3>${title(i)}</h3><span>Done</span></div></div>`:`<div class="job"><div class="hd"><h3>${title(i)}</h3><span>${i.mins} min</span></div>${sub(i)?`<p class="soft">${sub(i)}</p>`:''}<p>${why(i)}</p>${V.open===j?`<div class="try"><p>Curious Comet isn't real, so choose how it went.</p><div class="acts"><button data-did=".95">Went well</button><button data-did=".6">Mixed</button><button data-did=".25">Struggled</button></div></div>`:`<div class="acts">${startBtn(i,j)}<button class="text" data-no="${j}">Not today</button>${i.why==='justTaught'?`<button class="text" data-untaught="${j}">Not taught yet</button>`:''}</div>`}</div>`;
 
-function todayView(){const L=B[0].items,left=L.filter(i=>!i.done&&!i.no2),ps=papersLeft(),n=ps[0],ex=examOn(s,T),done=L.filter(i=>i.done);
+function todayView(){const L=B[0].items,left=L.filter(i=>!i.done&&!i.no2),ps=papersLeft(),n=ps[0],ev=coming(),e=ev[0],md=mockDay(s,T).map(m=>m.paper),ex=examOn(s,T)||(md.length?1:0),done=L.filter(i=>i.done);
  if(!n){app.innerHTML=`<section><div class="top">${KEL.sine}<div><h2>Both papers are done</h2><p>That's physics finished. Well done for getting through it.</p></div></div></section>`;return}
- const days=s.exams[n]-T,next=B.slice(1).filter(x=>x.items.length||x.exam).slice(0,4),nx=next[0],check=L.some(i=>i.type==='J'&&!i.pts.length);
- app.innerHTML=`<div class="home"><div class="box"><div class="top">${KEL[F.res.none.length?'spiky':'sine']}<div>${ex?`<h2>Paper ${ex} is today</h2><p>Nothing to revise. You've done the work.</p>`:`<b class="big">${days}</b><p>${days===1?'day':'days'} to Paper ${n}, ${dt(s.exams[n],1)}</p>`}${ps[1]?`<p class="soft">${ex?`${s.exams[ps[1]]-T} days to Paper ${ps[1]}`:`Paper ${ps[1]} is ${s.exams[ps[1]]===s.exams[n]?'the same day':`${s.exams[ps[1]]-s.exams[n]} days after that, ${dt(s.exams[ps[1]],1)}`}`}</p>`:''}</div></div>
+ const days=e?e.from-T:0,rest=ev.filter(o=>o!==e&&o.from>T),next=B.slice(1).filter(x=>x.items.length||x.exam||mockDay(s,x.d).length).slice(0,4),nx=next[0],check=L.some(i=>i.type==='J'&&!i.pts.length);
+ app.innerHTML=`<div class="home"><div class="box"><div class="top">${KEL[F.res.none.length?'spiky':'sine']}<div>${ex?`<h2>${md.length?`Your ${mockName(md)} ${md.length>1?'are':'is'} today`:`Paper ${ex} is today`}</h2><p>Nothing to revise. You've done the work.</p>`:days<=0?`<h2>Your ${mockName(e.papers)} ${e.papers.length>1?'are':'is'} on</h2><p>Until ${dt(e.to,1)}. Good luck.</p>`:`<b class="big">${days}</b><p>${days===1?'day':'days'} to ${e.mock?'your '+mockName(e.papers):'Paper '+e.papers[0]}, ${e.mock&&e.to>e.from?span(e):far(e.from)}</p>`}${rest.map(o=>`<p class="soft">${o.mock?`${mockName(o.papers)}: ${span(o)}`:`Paper ${o.papers[0]}${ev.some(x=>x.mock)?' (the real one)':''}: ${ex?`${o.from-T} days, `:''}${far(o.from)}`}</p>`).join('')}${D.year==10&&rest.concat(e).some(o=>!o.mock)&&D.exams[1]===EXAMS_BY[10][1]&&D.exams[2]===EXAMS_BY[10][2]?'<p class="soft">Summer 2028 dates are an estimate.</p>':''}</div></div>
 ${D.msg?`<div class="note" role="status">${D.msg}</div>`:''}
 <h2>${ex?'Later this week':left.length?`Today: ${itemMins(left)} minutes`:done.length?'Done for today':isRest(T)?`Rest day${restWhy(T)?': '+esc(restWhy(T)):''}`:'Nothing for today'}</h2>
-${ex?'':L.length?`<div class="jobs">${L.map(card).join('')}</div>${left.length?'':`<p>That's enough physics for today.${nx?` Next up: ${nx.exam?'Paper '+nx.exam:dt(nx.d,1)}.`:''}</p>`}`:`<p>${isRest(T)?'Rest days are part of the plan. ':"You're up to date. "}${nx&&!nx.exam?`Next session: ${dt(nx.d,1)}, ${itemMins(nx.items)} minutes.`:''}</p>`}
+${ex?'':L.length?`<div class="jobs">${L.map(card).join('')}</div>${left.length?'':`<p>That's enough physics for today.${nx?` Next up: ${nx.exam?'Paper '+nx.exam:mockDay(s,nx.d).length?mockName(mockDay(s,nx.d).map(m=>m.paper)):dt(nx.d,1)}.`:''}</p>`}`:`<p>${isRest(T)?'Rest days are part of the plan. ':"You're up to date. "}${nx&&nx.items.length?`Next session: ${dt(nx.d,1)}, ${itemMins(nx.items)} minutes.`:''}</p>`}
 </div><section>${fitLine()}
-${next.length?`<h2>Coming up</h2><p class="soft">${check?"A first guess from how you said each topic feels. It gets better once you've done the check.":"A forecast. Each day's jobs are picked that morning, from how you've been doing."}</p><ul class="list">${next.map(x=>`<li><b>${dt(x.d,1).replace(/^(\w{3})\w*/,'$1')}</b><span>${x.exam?`Paper ${x.exam}, morning`:x.items.map(title).join('<br>')}</span><span>${x.exam?'':itemMins(x.items)+' min'}</span></li>`).join('')}</ul><div><button data-go="plan">See the whole plan</button></div>`:''}</section></div>`}
+${next.length?`<h2>Coming up</h2><p class="soft">${check?"A first guess from how you said each topic feels. It gets better once you've done the check.":"A forecast. Each day's jobs are picked that morning, from how you've been doing."}</p><ul class="list">${next.map(x=>`<li><b>${dt(x.d,1).replace(/^(\w{3})\w*/,'$1')}</b><span>${x.exam?`Paper ${x.exam}, morning`:mocksOf(s).filter(m=>m.from===x.d).map(m=>`<b>Paper ${m.paper} mock${m.to>m.from?' starts':''}</b>`).concat(x.items.map(title)).join('<br>')}</span><span>${x.items.length?itemMins(x.items)+' min':''}</span></li>`).join('')}</ul><div><button data-go="plan">See the whole plan</button></div>`:''}</section></div>`}
 
 const split=l=>{let a=0,b=0,c=0;for(const i of l){if(i.type==='T')c+=i.mins;else if(!i.pts.length)a+=i.mins;else for(const p of i.pts)paperOf(PT[p].unit)===1?a+=i.mins/i.pts.length:b+=i.mins/i.pts.length}return[a,b,c]};
-function weeks(){const end=Math.max(s.exams[1],s.exams[2]),mon=n=>n-(wd(n)+6)%7,by={};for(const x of B)by[x.d]=x;const out=[];for(let m=mon(Math.min(T,D.start));m<=end;m+=7)out.push({m,days:[...Array(7)].map((_,i)=>{const d=m+i;return by[d]||(examOn(s,d)?{d,items:[],exam:examOn(s,d)}:d<T&&d>=D.start?{d,past:1,items:[],hist:HIST[d]||0}:{d,items:[],void:1})})});return out}
-function planView(){const W=weeks(),top=Math.max(...B.map(x=>itemMins(x.items)),30);
+/* A plan of more than about seven months is shown up to the next mock, or six months ahead. */
+const LONG=210,PAGE=182;
+function shownTo(all){const end=Math.max(s.exams[1],s.exams[2]);if(all||end-T<=LONG)return end;const m=mocksOf(s).filter(m=>m.to-T>=56&&m.to-T<=LONG).pop();return m?m.to:T+PAGE}
+function weeks(all){const end=shownTo(all),mon=n=>n-(wd(n)+6)%7,by={};for(const x of B)by[x.d]=x;const out=[];for(let m=mon(Math.min(T,D.start));m<=end;m+=7)out.push({m,days:[...Array(7)].map((_,i)=>{const d=m+i;return by[d]||(examOn(s,d)?{d,items:[],exam:examOn(s,d)}:d<T&&d>=D.start?{d,past:1,items:[],hist:HIST[d]||0}:{d,items:[],void:1})})});return out}
+function planView(){const W=weeks(V.all),cut=shownTo()<Math.max(s.exams[1],s.exams[2]),top=Math.max(...B.map(x=>itemMins(x.items)),30);
  if(!papersLeft().length){todayView();return}
  app.innerHTML=`<div class="home"><section><h2>Your plan, week by week</h2><p class="soft">Each square is a day. The fuller it is, the longer the session. Tap one to see what is in it and why. Later days are a forecast: each morning, that day's jobs are picked from how you've been doing.</p>
-<ul class="key">${[['var(--p1)','Paper 1 topics'],['var(--p2)','Paper 2 topics'],['var(--pp)','Past paper'],['var(--hit)','Exam'],['transparent','Rest day','r']].map(([c,t,r])=>`<li><i class="${r||''}" style="--k:${c}"></i>${t}</li>`).join('')}</ul>
-<div class="cal"><div class="wk head"><span>Week of</span>${['M','T','W','T','F','S','S'].map(x=>`<span>${x}</span>`).join('')}</div>${W.map(w=>`<div class="wk"><span>${dt(w.m)}</span>${w.days.map(x=>{if(x.void)return'<span></span>';const[a,b,c]=split(x.items),h=v=>Math.round(100*v/top)+'%',m=itemMins(x.items),rest=!x.exam&&!x.past&&!m;
-  return`<button class="day ${x.exam?'exam':''} ${x.d===T?'now':''} ${rest&&isRest(x.d)?'rest':''} ${x.past?'past':''}" data-day="${x.d}" ${press(V.day===x.d)} style="--a:${h(x.past?x.hist:a)};--b:${h(x.past?x.hist:a+b)};--d:${h(x.past?x.hist:a+b+c)}" aria-label="${dt(x.d,1)}: ${x.exam?'Paper '+x.exam:x.past?x.hist+' minutes done':m?m+' minutes':isRest(x.d)?'rest day':'nothing planned'}">${x.exam?'P'+x.exam:''}</button>`}).join('')}</div>${w.days.some(x=>x.d===V.day&&!x.void)?dayBox(w.days.find(x=>x.d===V.day)):''}`).join('')}</div></section><section style="align-content:start">${fitLine()}</section></div>`}
-function dayBox(x){const m=itemMins(x.items);return`<div class="open" id="open"><h2>${dt(x.d,1)}${m?`: ${m} minutes`:''}</h2>${x.exam?`<p>Paper ${x.exam}, in the morning. Nothing else that day.</p>`:x.past?`<p>${x.hist?`${x.hist} minutes done.`:'Nothing recorded.'}</p>`:x.items.length?`<ul>${x.items.map(i=>sess(i)).join('')}</ul>`:`<p>${isRest(x.d)?`Rest day${restWhy(x.d)?': '+esc(restWhy(x.d)):''}.`:'Nothing is due, so this day is free.'}</p>`}</div>`}
+<ul class="key">${[['var(--p1)','Paper 1 topics'],['var(--p2)','Paper 2 topics'],['var(--pp)','Past paper'],['var(--hit)','Exam'],...(mocksOf(s).length?[['transparent','Mock','m']]:[]),['transparent','Rest day','r']].map(([c,t,r])=>`<li><i class="${r||''}" style="--k:${c}"></i>${t}</li>`).join('')}</ul>
+<div class="cal"><div class="wk head"><span>Week of</span>${['M','T','W','T','F','S','S'].map(x=>`<span>${x}</span>`).join('')}</div>${W.map(w=>`<div class="wk"><span>${dt(w.m)}</span>${w.days.map(x=>{if(x.void)return'<span></span>';const[a,b,c]=split(x.items),h=v=>Math.round(100*v/top)+'%',m=itemMins(x.items),mk=x.exam?[]:mocksOn(s,x.d).map(o=>o.paper),rest=!x.exam&&!x.past&&!m&&!mk.length;
+  return`<button class="day ${x.exam?'exam':''} ${mk.length?'mock':''} ${x.d===T?'now':''} ${rest&&isRest(x.d)?'rest':''} ${x.past?'past':''}" data-day="${x.d}" ${press(V.day===x.d)} style="--a:${h(x.past?x.hist:a)};--b:${h(x.past?x.hist:a+b)};--d:${h(x.past?x.hist:a+b+c)}" aria-label="${dt(x.d,1)}: ${mk.length?mockName(mk)+', ':''}${x.exam?'Paper '+x.exam:x.past?x.hist+' minutes done':m?m+' minutes':isRest(x.d)?'rest day':'nothing planned'}">${x.exam?'P'+x.exam:mk.length?`<b>M${mk.length>1?'':mk}</b>`:''}</button>`}).join('')}</div>${w.days.some(x=>x.d===V.day&&!x.void)?dayBox(w.days.find(x=>x.d===V.day)):''}`).join('')}</div>${cut?`<div><button id="all" ${press(V.all)}>${V.all?'Show the next part only':'Show the whole plan'}</button></div>`:''}</section><section style="align-content:start">${fitLine()}</section></div>`}
+function dayBox(x){const m=itemMins(x.items);return`<div class="open" id="open"><h2>${dt(x.d,1)}${m?`: ${m} minutes`:''}</h2>${x.exam?'':mocksOn(s,x.d).map(o=>`<p><b>Paper ${o.paper} mock${o.to>o.from?`, ${span(o)}`:''}.</b></p>`).join('')}${x.exam?`<p>Paper ${x.exam}, in the morning. Nothing else that day.</p>`:x.past?`<p>${x.hist?`${x.hist} minutes done.`:'Nothing recorded.'}</p>`:x.items.length?`<ul>${x.items.map(i=>sess(i)).join('')}</ul>`:`<p>${isRest(x.d)?`Rest day${restWhy(x.d)?': '+esc(restWhy(x.d)):''}.`:mockDay(s,x.d).length?'Nothing else that day.':'Nothing is due, so this day is free.'}</p>`}</div>`}
 
 const opt=(l,v)=>l.map(([k,t])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${t}</option>`).join('');
 const seg=(label,key,l,v)=>`<div><span>${label}</span><div class="seg" role="group" aria-label="${label}">${l.map(([k,t])=>`<button data-set="${key}:${k}" ${press(v===k)}>${t}</button>`).join('')}</div></div>`;
+const yearBox=()=>seg('Year','year',[['10','Year 10'],['11','Year 11']],String(D.year));
 const courseBox=()=>seg('Course','course',[['C','Combined'],['P','Physics']],s.course)+seg('Tier','tier',[['F','Foundation'],['H','Higher']],s.tier);
 const examBox=()=>[1,2].map(p=>`<label for="ex${p}">Paper ${p}<input type="date" id="ex${p}" data-ex="${p}" value="${D.exams[p]}"></label>`).join('');
-const examNote=()=>`<p class="soft">${D.exams[1]===EXAMS[1]&&D.exams[2]===EXAMS[2]?'These are the AQA dates for summer 2027. Both papers are in the morning. Check them against your own exam timetable.':'You have changed the dates. AQA has Paper 1 on Tuesday 25 May 2027 and Paper 2 on Friday 18 June 2027.'}</p>`;
-const daysBox=()=>`<div>${[1,2,3,4,5,6,0].map(i=>`<div class="drow"><label for="m${i}">${DN[i]}</label><select id="m${i}" data-min="${i}">${opt([['r','Rest'],[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min'],[40,'40 min'],[60,'1 hour'],...(i%6?[]:[[90,'1½ hours']])],RS.week[i]?'r':D.mins[i])}</select>${RS.week[i]?`<input id="y${i}" data-why="${i}" maxlength="24" placeholder="Football?" aria-label="Reason for resting on ${DN[i]}" value="${esc(RS.why[i])}">`:'<span></span>'}</div>`).join('')}</div>
+const examNote=()=>{const y=EXAMS_BY[D.year],same=D.exams[1]===y[1]&&D.exams[2]===y[2];return`<p class="soft">${D.year==10?`${same?'These dates are an estimate':'You have changed the dates'}. AQA hasn't confirmed summer 2028 yet, so change them when your school gives you the real ones.`:same?'These are the AQA dates for summer 2027. Both papers are in the morning. Check them against your own exam timetable.':'You have changed the dates. AQA has Paper 1 on Tuesday 25 May 2027 and Paper 2 on Friday 18 June 2027.'}</p>`};
+const mockBox=()=>`<h3>Mock exams <span class="soft">optional</span></h3><p class="soft">${D.year==10?'Put end-of-year exams here too. ':''}If you only know the week, put in the whole week. If you know the day, use the same date twice.</p>
+<div class="mocks">${[1,2].map(p=>{const m=D.mocks[p]||{from:'',to:''},late=m.from&&m.from>=D.exams[p];return`<div role="group" aria-label="Paper ${p} mock"><h3>Paper ${p} mock</h3><label for="mf${p}">From<input type="date" id="mf${p}" data-mock="${p}:from" value="${esc(m.from)}"></label><label for="mt${p}">To<input type="date" id="mt${p}" data-mock="${p}:to" value="${esc(m.to)}"></label>${late?`<p role="status">This is on or after your real Paper ${p}, so the plan ignores it.</p>`:''}${m.from?`<button data-delmock="${p}">Clear Paper ${p} mock</button>`:''}</div>`}).join('')}</div>`;
+const daysBox=()=>`<div>${[1,2,3,4,5,6,0].map(i=>`<div class="drow"><label for="m${i}">${DN[i]}</label><select id="m${i}" data-min="${i}">${opt([['r','Rest'],[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min'],[40,'40 min'],[60,'1 hour'],...(i%6?[]:[[90,'1½ hours']])],RS.week[i]?'r':D.mins[i])}</select>${RS.week[i]?`<input id="y${i}" data-why="${i}" maxlength="24" placeholder="Optional" aria-label="Reason for resting on ${DN[i]}" value="${esc(RS.why[i])}">`:'<span></span>'}</div>`).join('')}</div>
 <div class="acts"><button data-quick="weekend">Rest at weekends</button><button data-quick="none">Clear rest days</button></div>`;
 const unitsIn=()=>UNITS.filter(u=>route(s).some(p=>p.unit===u[0]));
 const taughtSel=u=>`<label for="s${u}">In class<select id="s${u}" data-st="${u}">${opt([['done','Finished'],['now','Doing it now'],['next','Not taught yet']],s.status[u]||'next')}</select></label>`;
 const feelSel=u=>`<label for="c${u}">It feels<select id="c${u}" data-feel="${u}">${opt([['','Not sure'],['low','Shaky'],['mid','Okay'],['high','Confident']],D.feel[u]||'')}</select></label><label class="check" for="d${u}"><input type="checkbox" id="d${u}" data-dodge="${u}" ${D.dodge[u]?'checked':''}>I keep putting this off</label>`;
 const total=()=>{const nd=s.mins.filter(Boolean).length,W=weekMins();return nd?`<p><b>${pl(nd,'day')} a week, ${W} minutes in total.</b>${F&&V.view==='settings'?` ${F.res.none.length?`${F.res.full.length+F.res.some.length} of ${F.res.full.length+F.res.some.length+F.res.none.length} spec points fit.`:'Everything fits.'}`:''}${nd===7?' Try to keep at least one day free. Rest helps you remember.':''}${W>300?' That is a lot for one subject, and you have others to revise too.':''}</p>`:'<p><b>No study days yet.</b> Choose at least one below.</p>'};
 
-const STEPQ=[['Which course are you doing?',()=>`<div class="sets">${courseBox()}${examBox()}</div>${examNote()}`],
- ['Which days can you do, and for how long?',()=>`<p class="soft">Twenty minutes is plenty. Rest days stay clear, and a reason is optional.</p><div class="note" role="status">${total()}</div>${daysBox()}`],
+const STEPQ=[['Which course are you doing?',()=>`<div class="sets">${yearBox()}${courseBox()}</div>`],
+ ['When are your exams?',()=>`<div class="sets">${examBox()}</div>${examNote()}${mockBox()}`],
+ ['Which days can you do, and for how long?',()=>`<p class="soft">${D.year==10?'Ten or fifteen minutes is plenty this far ahead.':'Twenty minutes is plenty.'} Rest days stay clear, and a reason is optional.</p><div class="note" role="status">${total()}</div>${daysBox()}`],
  ['What have you been taught so far?',()=>`<p class="soft">Nothing from a topic is planned until your class has done it.</p>${unitsIn().map(([u,name])=>`<div class="trow"><h3>${name}</h3>${taughtSel(u)}</div>`).join('')}`],
  ['How does each topic feel?',()=>{const l=unitsIn().filter(u=>(s.status[u[0]]||'next')!=='next');return`<p class="soft">An honest guess is good enough. Your answers take over as you practise.</p>${l.map(([u,name])=>`<div class="trow"><h3>${name}</h3>${feelSel(u)}</div>`).join('')||'<p>Nothing has been taught yet, so there is nothing to rate. The plan starts with the dates your class should finish each topic.</p>'}`}]];
-function start(){const[q,body]=STEPQ[V.step],stuck=V.step===1&&!weekMins();
- app.innerHTML=`<section id="start"><p class="soft">Four quick questions, then your plan. ${V.step+1} of 4.</p><h2 tabindex="-1" id="q">${q}</h2>${body()}<div class="acts">${V.step?'<button data-step="-1">Back</button>':''}<button class="go" data-step="1" ${stuck?'disabled':''}>${V.step===3?'Show my plan':'Next'}</button>${V.step?'':'<button class="text" data-mode="eg">See an example</button>'}</div><p class="soft">Your answers stay in this browser.</p></section>`}
+function start(){const[q,body]=STEPQ[V.step],stuck=V.step===2&&!weekMins();
+ app.innerHTML=`<section id="start"><p class="soft">Five quick questions, then your plan. ${V.step+1} of 5.</p><h2 tabindex="-1" id="q">${q}</h2>${body()}<div class="acts">${V.step?'<button data-step="-1">Back</button>':''}<button class="go" data-step="1" ${stuck?'disabled':''}>${V.step===4?'Show my plan':'Next'}</button>${V.step?'':'<button class="text" data-mode="eg">See an example</button>'}</div><p class="soft">Your answers stay in this browser.</p></section>`}
 
 function settings(){const units=unitsIn(),fin=finishDates(s);
  app.innerHTML=`<section><h2>Settings</h2><p>Change anything and the plan is worked out again straight away.</p><div class="note" role="status">${total()}</div>
-<div class="sets">${courseBox()}${examBox()}</div>${examNote()}</section>
+<div class="sets">${yearBox()}${courseBox()}${examBox()}</div>${examNote()}${mockBox()}</section>
 <div class="two" style="margin-top:44px"><section style="margin:0;align-content:start"><h2>Study days and rest days</h2><p class="soft">Rest days stay clear, whatever happens to the rest of the plan. A reason is optional.</p>
 ${daysBox()}</section>
 <section style="margin:0;align-content:start"><h2>One-off days off</h2><p class="soft">Holidays, birthdays, a school trip, or a day when another exam matters more.</p><div class="offs">${RS.dates.map((o,i)=>`<div><label for="f${i}">From<input type="date" id="f${i}" data-off="${i}:from" value="${esc(o.from)}"></label><label for="t${i}">To<input type="date" id="t${i}" data-off="${i}:to" value="${esc(o.to)}"></label><label for="w${i}">What for?<input id="w${i}" data-off="${i}:why" maxlength="24" value="${esc(o.why)}"></label><button data-deloff="${i}">Remove</button></div>`).join('')}</div><div><button data-addoff="1">Add days off</button></div></section></div>
@@ -670,18 +712,18 @@ ${daysBox()}</section>
 <div class="two" style="gap:0 40px">${units.map(([u,name,p])=>{const st=s.status[u]||'next';return`<div class="trow"><h3>${name} <span class="soft">Paper ${p}</span></h3>${taughtSel(u)}${st==='next'?`<label for="g${u}">Class finishes it<input type="date" id="g${u}" data-fin="${u}" value="${iso(fin[u])}"></label>`:feelSel(u)}</div>`}).join('')}</div>
 ${units.some(u=>(s.status[u[0]]||'next')==='next')?`<p class="soft">Finish dates are a guess until you change them. Nothing from a topic is planned before its date.</p>`:''}</section>`}
 
-function sheet(){const W=weeks().filter(w=>w.days.some(x=>!x.void&&(x.d>=T)));const nm=i=>PT[i.pts[0]].name;
- return`<div id="sheet"><div class="hd"><div><h2>Physics countdown</h2>${D.course==='P'?'GCSE Physics':'Combined Science physics'}, ${D.tier==='H'?'Higher':'Foundation'}. Plan made ${dt(T,1)}.</div><div>${papersLeft().map(p=>`<b>Paper ${p}:</b> ${dt(s.exams[p],1)}, morning`).join('<br>')}</div></div>
-<table><thead><tr><th>Week</th><th>Time</th><th>What to do</th><th>Tick each day</th></tr></thead><tbody>${W.map(w=>{const it=w.days.flatMap(x=>x.items.filter(i=>!i.done&&!i.no2)),m=itemMins(it),g={},first=it.some(i=>i.type==='J'&&!i.pts.length);for(const i of it)if(i.type!=='F'&&i.type!=='T'&&i.pts.length)(g[i.type==='L'?'L':'X']=g[i.type==='L'?'L':'X']||[]).push(nm(i));const c=it.filter(i=>i.type==='F').length,t=it.filter(i=>i.type==='T'),ex=w.days.filter(x=>x.exam);
-  const parts=[t.length?`<b>Past Paper ${[...new Set(t.map(i=>i.paper))].join(' and ')}</b>, ${itemMins(t)} min`:'',first?'<b>Weak spot check</b>':'',...['L','X'].filter(k=>g[k]).map(k=>`<b>${{L:'Notes, then a few questions',X:'Practise'}[k]}:</b> ${[...new Set(g[k])].join('; ')}`),c?`<b>Quick recall</b> × ${c}`:''].filter(Boolean).map(x=>x.replace(/\.$/,''));
+function sheet(){const lim=shownTo(),W=weeks().filter(w=>w.days.some(x=>!x.void&&(x.d>=T)));const nm=i=>PT[i.pts[0]].name;
+ return`<div id="sheet"><div class="hd"><div><h2>Physics countdown</h2>${s.course==='P'?'GCSE Physics':'Combined Science physics'}, ${s.tier==='H'?'Higher':'Foundation'}. Plan made ${dt(T,1)}.</div><div>${coming().map(o=>o.mock?`<b>${mockName(o.papers)}:</b> ${span(o)}`:`<b>Paper ${o.papers[0]}:</b> ${far(o.from)}${D.year==10&&D.exams[o.papers[0]]===EXAMS_BY[10][o.papers[0]]?' (estimate)':', morning'}`).join('<br>')}</div></div>
+<table><thead><tr><th>Week</th><th>Time</th><th>What to do</th><th>Tick each day</th></tr></thead><tbody>${W.map(w=>{const it=w.days.flatMap(x=>x.items.filter(i=>!i.done&&!i.no2)),m=itemMins(it),g={},first=it.some(i=>i.type==='J'&&!i.pts.length);for(const i of it)if(i.type!=='F'&&i.type!=='T'&&i.pts.length)(g[i.type==='L'?'L':'X']=g[i.type==='L'?'L':'X']||[]).push(nm(i));const c=it.filter(i=>i.type==='F').length,t=it.filter(i=>i.type==='T'&&i.part!=='mock'),gm=it.filter(i=>i.part==='mock'),mk=mocksOf(s).filter(m=>m.from<=w.m+6&&m.to>=w.m),ex=w.days.filter(x=>x.exam);
+  const parts=[...mk.map(m=>`<b>Paper ${m.paper} mock</b> ${m.from===m.to?'on':'from'} ${dt(m.from,1)}${m.to>m.from?` to ${dt(m.to,1)}`:''}`),gm.length?`<b>Go over your ${mockName([...new Set(gm.map(i=>i.paper))])}</b>, ${itemMins(gm)} min`:'',t.length?`<b>Past Paper ${[...new Set(t.map(i=>i.paper))].join(' and ')}</b>, ${itemMins(t)} min`:'',first?'<b>Weak spot check</b>':'',...['L','X'].filter(k=>g[k]).map(k=>`<b>${{L:'Notes, then a few questions',X:'Practise'}[k]}:</b> ${[...new Set(g[k])].join('; ')}`),c?`<b>Quick recall</b> × ${c}`:''].filter(Boolean).map(x=>x.replace(/\.$/,''));
   return`<tr><td>${dt(w.m)}</td><td>${m?m+' min':''}</td><td>${parts.join('. ')||(ex.length?'':'Rest week')}${ex.map(x=>`${parts.length?'. ':''}<b>PAPER ${x.exam} on ${dt(x.d,1)}.</b>`).join('')}</td><td class="bx">${w.days.map(x=>itemMins(x.items)?`<i>${DN[wd(x.d)][0]}</i>`:'').join('')}</td></tr>`}).join('')}</tbody></table>
-<p>${F.res.none.length?`Left out for lack of time: ${F.res.none.slice(0,12).map(p=>low(PT[p].name)).join('; ')}${F.res.none.length>12?`; and ${F.res.none.length-12} more`:''}. `:''}Missed a day? Leave it and carry on with the next one. If you miss a week, print a new plan.</p><p>PhysIQ</p></div>`}
+<p>${lim<Math.max(s.exams[1],s.exams[2])?`This page goes up to ${far(lim)}. Print a new one then. `:''}${F.res.none.length?`Left out for lack of time: ${F.res.none.slice(0,12).map(p=>low(PT[p].name)).join('; ')}${F.res.none.length>12?`; and ${F.res.none.length-12} more`:''}. `:''}Missed a day? Leave it and carry on with the next one. If you miss a week, print a new plan.</p><p>PhysIQ</p></div>`}
 function printView(){const framed=self!==top;app.innerHTML=`<section style="margin-bottom:20px"><h2>Your plan on one page</h2><p>One A4 sheet for the wall, with a box to tick for each study day.</p>${framed?'<p class="soft">Printing is blocked inside this preview. It works when the page is opened on its own.</p>':'<div><button class="go" id="print">Print it</button></div>'}</section>${papersLeft().length?sheet():''}`;fit()}
 /* Find the biggest print size that still fits one A4 page (190 x 277 mm inside the margins). */
 function fit(){const e=$('#sheet');if(!e)return;const c=e.cloneNode(true),f=document.createElement('iframe');f.style.cssText='position:absolute;left:-9999px;top:0;width:718px;height:1040px;border:0;visibility:hidden';f.setAttribute('aria-hidden','true');f.tabIndex=-1;document.body.append(f);const d=f.contentDocument;d.open();d.write('<!DOCTYPE html><title>.</title>');d.close();d.head.append(document.querySelector('style').cloneNode(true));c.style.cssText='padding:0;border:0';d.body.append(c);
  const go=()=>{let z=13;for(;z>6;z-=.25){c.style.fontSize=z+'px';if(c.getBoundingClientRect().height<=945)break}e.style.setProperty('--fs',z+'px');e.dataset.fs=z;f.remove()};(d.fonts&&d.fonts.load?d.fonts.load('600 12px "Space Grotesk"').catch(()=>0):Promise.resolve()).then(go)}
 
-const CASES={sample:['Start the example again',{}],two:['Two weeks left',{at:14}],one:['One day a week',{mins:[30,20,20,20,20,20,20],week:[0,1,1,1,1,1,1]}],none:['No Paper 2 topics taught',{status:{P5:'next',P6:'next',P7:'next',P8:'next'}}],both:['Four weeks left, no Paper 2 taught',{at:28,status:{P5:'next',P6:'next',P7:'next',P8:'next'}}]};
+const CASES={sample:['Start the example again',{}],two:['Two weeks left',{at:14}],one:['One day a week',{mins:[30,20,20,20,20,20,20],week:[0,1,1,1,1,1,1]}],none:['No Paper 2 topics taught',{status:{P5:'next',P6:'next',P7:'next',P8:'next'}}],both:['Four weeks left, no Paper 2 taught',{at:28,status:{P5:'next',P6:'next',P7:'next',P8:'next'}}],y10:['Year 10 with a summer mock',{year:10,mocks:{1:{from:'2027-06-14',to:'2027-06-18'}},mins:[20,15,15,15,15,15,15],status:{P1:'done',P2:'now',P3:'next',P4:'next',P5:'next',P6:'next',P7:'next',P8:'next'}}]};
 function about(){app.innerHTML=`<section><h2>About this demo</h2><div class="three"><div class="box"><h3>Your plan</h3><p>Everything stays in this browser. There's no account, and nothing is sent anywhere. Today's jobs are the same ones the mastery tracker shows, cut to fit your day.</p>${!D.ex&&D.ready?`<div class="acts">${V.wipe?'<button data-wipe="yes">Yes, clear my plan</button><button data-wipe="no">Keep it</button>':'<button data-wipe="ask">Start my plan again</button>'}</div>${V.wipe?'<p class="soft">This clears your days, dates and ticks. Your practice results stay.</p>':''}`:''}</div>
 <div class="box"><h3>The example student</h3><p>Curious Comet is made up, with 14 weeks of made-up results. Nothing you do there touches your own plan.</p><div class="acts">${D.ex?'<button data-mode="own">Back to my plan</button>':'<button data-mode="eg">See an example</button>'}</div></div>
 <div class="box"><h3>What isn't built yet</h3><p>There is one lesson so far, on half-life. Flashcards cover atomic structure only. Past papers have to come from your teacher. For anything else without a tool, the plan sends you to your class notes or booklet.</p></div></div></section>
@@ -691,20 +733,21 @@ ${D.ex?`<section><h2>Try the example</h2><div class="sets"><div><span>Time: ${dt
 <div class="box"><h3>Weak things get more time</h3><p>Anything that is catching you out gets a longer session and then four returns. Something you know well gets a quick check or two.</p></div>
 <div class="box"><h3>Put-off things start small</h3><p>If something keeps getting put off, it comes up earlier and begins with two short questions.</p></div>
 <div class="box"><h3>Everything comes back</h3><p>Each time you return to a topic, the gap before the next visit gets longer. The gaps shrink when the exam is close.</p></div>
-<div class="box"><h3>Topics are mixed</h3><p>Most days cover more than one topic. In the last ${PLAN.focus} days before a paper, only that paper's topics come up.</p></div>
+<div class="box"><h3>Topics are mixed</h3><p>Most days cover more than one topic. In the last ${PLAN.focus} days before a paper, only that paper's topics come up. The same goes for mocks.</p></div>
+<div class="box"><h3>Mocks come first, then the real thing</h3><p>There is up to one past paper before each mock, and light days while a short mock window is on. About a week later, there is time to go over it.</p></div>
 <div class="box"><h3>Past papers go near the end</h3><p>They sit in the last four weeks before each exam and take about two fifths of that time, including time to go over mistakes. Long papers are split across days.</p></div>
 <div class="box"><h3>A missed day stays missed</h3><p>Sessions go back in the queue and the most useful ones come first. No day ever gets longer than you chose. After ${PLAN.backAfter} days away, the first day back is ${PLAN.back} minutes at most.</p></div></div>
-<p>One hour on a school day and an hour and a half at the weekend is the most you can choose. The day before an exam is ${PLAN.light} minutes of notes. Exam days and rest days are always empty.</p>
+<p>One hour on a school day and an hour and a half at the weekend is the most you can choose. The day before an exam or mock is ${PLAN.light} minutes of notes. Exam days and rest days are always empty.</p>
 <p class="soft">The gaps, session lengths and time limits are starting guesses based on spaced practice. They still need trying with real students. The plan can't see your other subjects, so you choose how much time physics gets.</p></section>`}
 const exBar=()=>{$('#ex').innerHTML=D.ex?`<div class="ex"><span><b>Example.</b> This is Curious Comet, a made-up student.</span><button data-mode="own">Back to my plan</button></div>`:''};
 const VIEWS={today:todayView,plan:planView,settings,print:printView,about};
 function draw(){calc();const setup=!D.ex&&!D.ready;exBar();$('nav').hidden=setup;if(setup){start();return}VIEWS[V.view]();document.querySelectorAll('nav button').forEach(b=>b.dataset.go===V.view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
 /* after a settings change, the planner's part of today is worked out again unless some of it has been done */
 const replan=()=>{if(!D.marks.some(m=>m.d===T))D.td=null;D.msg='';V.open=null;V.touched=1};
-const mark=(i,how)=>D.marks.push({d:T,type:i.type==='T'?'T':i.type==='F'?'F':'X',pts:i.pts,mins:i.mins,paper:i.paper,how});
+const mark=(i,how)=>D.marks.push({d:T,type:i.type==='T'?'T':i.type==='F'?'F':'X',pts:i.pts,mins:i.mins,paper:i.paper,key:i.key,how});
 /* the example keeps made-up results so that the next day's jobs change */
 const pretend=(i,x)=>{const how=x>=.75?'well':x>=.5?'mixed':'hard';if(i.type==='T'||i.type==='F'||!i.pts.length)return mark(i,how);const m=i.mins>=10?12:6;save([{t:nowMs(),src:'lesson',sp:i.pts[0],kind:i.kind||'f',lvl:'Stretch',end:'done',got:Math.round(m*x),max:m,help:0,soft:false,mins:i.mins}])};
-const later=i=>{if(i.type==='J'&&i.pts.length)save([{t:nowMs(),src:'lesson',sp:i.pts[0],kind:i.kind,lvl:'Core',end:'later',got:0,max:0,help:0,soft:false,mins:0}]);else if(i.type==='J'){D.nocheck=T;D.td=null}else{const x=D.td.list.find(y=>y.type===i.type&&y.pts.join()===i.pts.join());if(x)x.no2=1}};
+const later=i=>{if(i.type==='J'&&i.pts.length)save([{t:nowMs(),src:'lesson',sp:i.pts[0],kind:i.kind,lvl:'Core',end:'later',got:0,max:0,help:0,soft:false,mins:0}]);else if(i.type==='J'){D.nocheck=T;D.td=null}else{const x=D.td.list.find(y=>y.type===i.type&&y.key===i.key&&y.pts.join()===i.pts.join());if(x)x.no2=1}};
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;let up=false,f=b.id?'#'+b.id:null;
  if(b.id==='bright'){const on=document.documentElement.classList.toggle('bright');b.textContent=on?'Dark room':'Bright room';return}
@@ -713,23 +756,28 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.go){V.view=d.go;V.day=null;V.open=null;up=true;f=`nav [data-go="${d.go}"]`}
  else if(d.mode){ALL.mode=d.mode;D=ALL[d.mode];V={view:'today',day:null,open:null,step:0};up=true}
  else if(d.wipe){if(d.wipe==='yes'){ALL.own=D=mine();LOCAL={};V={view:'today',day:null,open:null,step:0};up=true}}
- else if(d.step){V.touched=1;V.step+=+d.step;if(V.step>3){V.step=0;D.ready=true;D.start=D.last=T;D.td=null;V.view='today'}up=true;f='#q';if(V.step===1&&d.step==='1')share({course:s.course,tier:s.tier});if(V.step===3)share({status:{...s.status}})}
+ else if(d.step){V.touched=1;V.step+=+d.step;if(V.step>4){V.step=0;D.ready=true;D.start=D.last=T;D.td=null;V.view='today'}up=true;f='#q';if(V.step===1&&d.step==='1')share({course:s.course,tier:s.tier});if(V.step===4)share({status:{...s.status}})}
  else if(d.day){V.day=V.day===+d.day?null:+d.day;f=`[data-day="${d.day}"]`}
  else if(d.start){V.open=+d.start;f='[data-did]'}
  else if(d.did){pretend(B[0].items[V.open],+d.did);V.open=null;D.msg='';f='.go'}
  else if(d.mark){mark(B[0].items[+d.mark],'ok');D.msg='';f='.go'}
  else if(d.no){const i=B[0].items[+d.no];later(i);V.open=null;D.msg=i.pts.length||i.type==='T'?"<p>That's fine. It will come back on another day, and tomorrow won't be any longer.</p>":"<p>That's fine. The check will be here tomorrow. Until then, the plan goes by how you said each topic feels.</p>";f='.go'}
  else if(d.untaught){const u=PT[B[0].items[+d.untaught].pts[0]].unit;D.finish[u]=T+14;replan();D.msg=`<p>${UNITS.find(x=>x[0]===u)[1]} has been moved back two weeks. You can set the date in Settings.</p>`}
- else if(d.set){const[k,v]=d.set.split(':');share({[k]:v});D.finish={};replan();f=`[data-set="${d.set}"]`}
+ else if(d.set){const[k,v]=d.set.split(':');if(k==='year'){if(D.year!=v){D.year=+v;D.exams={...EXAMS_BY[v]};if(D.mins.every(m=>m===(D.year===10?20:15)))D.mins=D.mins.map(()=>D.year===10?15:20)}}else share({[k]:v});D.finish={};replan();f=`[data-set="${d.set}"]`}
  else if(d.quick){RS.week=RS.week.map((x,i)=>d.quick==='weekend'?(i%6?x:true):false);if(d.quick==='none')RS.why=RS.why.map(()=>'');replan();f=`[data-quick="${d.quick}"]`}
  else if(d.addoff){RS.dates.push({from:iso(T+7),to:iso(T+7),why:''});replan();f='#f'+(RS.dates.length-1)}
  else if(d.deloff){RS.dates.splice(+d.deloff,1);replan();f='[data-addoff]'}
+ else if(b.id==='all'){V.all=!V.all;V.day=null}
+ else if(d.delmock){delete D.mocks[d.delmock];replan();f='#mf'+d.delmock}
  else if(d.jump){D.msg='';if(d.jump==='done'){for(const i of B[0].items)if(!i.done&&!i.no2)pretend(i,.8);D.skip++}else D.skip+=+d.jump;V.open=null;V.day=null;V.view='today';up=true}
- else if(d.case){const c=CASES[d.case][1];ALL.eg=D=comet();if(c.at){D.pretend=fromIso(EXAMS[1])-c.at;D.start=D.pretend}if(c.mins)D.mins=c.mins;if(c.week)D.rest={...D.rest,week:c.week.map(Boolean),why:Array(7).fill('')};if(c.status)D.status={...D.status,...c.status};V={view:'today',day:null,open:null,step:0};up=true}
+ else if(d.case){const c=CASES[d.case][1];ALL.eg=D=comet();if(c.at){D.pretend=fromIso(EXAMS[1])-c.at;D.start=D.pretend}if(c.mins)D.mins=c.mins;if(c.year){D.year=c.year;D.exams={...EXAMS_BY[c.year]};D.mocks=c.mocks}if(c.week)D.rest={...D.rest,week:c.week.map(Boolean),why:Array(7).fill('')};if(c.status)D.status={...D.status,...c.status};V={view:'today',day:null,open:null,step:0};up=true}
  else return;
  if(V.touched)keep();draw();if(f&&$(f))$(f).focus({preventScroll:true});if(up)scrollTo(0,0);if(d.day&&V.day!=null&&$('#open'))$('#open').scrollIntoView({block:'nearest'})});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset,v=t.type==='checkbox'?t.checked:t.value;
- if(d.ex){if(!v||fromIso(v)-real>800||fromIso(v)<real-400){draw();return}D.exams[d.ex]=v;D.finish={}}
+ /* a year typed one digit at a time isn't a date yet */
+ if(t.type==='date'&&v&&v<'2020')return;
+ if(d.mock){const[p,k]=d.mock.split(':'),m={from:'',to:'',...D.mocks[p]};if(v&&(fromIso(v)-real>800||fromIso(v)<real-400)){draw();return}if(!v)delete D.mocks[p];else{m[k]=v;if(!m.to||(k==='from'&&m.to<v))m.to=v;if(!m.from||(k==='to'&&m.from>v))m.from=v;D.mocks[p]=m}}
+ else if(d.ex){if(!v||fromIso(v)-real>800||fromIso(v)<real-400){draw();return}D.exams[d.ex]=v;D.finish={}}
  else if(d.min){const i=+d.min;RS.week[i]=v==='r';if(v!=='r')D.mins[i]=+v}
  else if(d.why)RS.why[+d.why]=v;
  else if(d.off){const[i,k]=d.off.split(':');const o=RS.dates[+i];if(k!=='why'&&!v){draw();return}o[k]=v;if(k==='from'&&o.to<v)o.to=v;if(k==='to'&&o.from>v)o.from=v}
