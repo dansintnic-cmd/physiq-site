@@ -15,9 +15,8 @@ const TOOLS=[
  ['spot-the-mistake','Spot the mistake','Find the slip in somebody else\u2019s answer.',0],
  ['practicals-hub','Practicals','The required practicals, step by step.',0],
  ['paper-1-diagnostic','Paper 1 check','30 questions on common mix-ups.',0],
- ['paper-2-diagnostic','Paper 2 check','30 questions on common mix-ups.',0],
- ['flashcards','Quick cards','Cards for one topic at a time.',0,'',0,1]].map(([f,name,text,free,tag,score,hide])=>({f,name,text,free,tag,score,hide}));
-const JOB={drill:'equation-drill',graph:'graph-gym',spot:'spot-the-mistake',cards:'flashcards',prac:'practicals-hub',here:'mastery-tracker'};
+ ['paper-2-diagnostic','Paper 2 check','30 questions on common mix-ups.',0]].map(([f,name,text,free,tag,score,hide])=>({f,name,text,free,tag,score,hide}));
+const JOB={drill:'equation-drill',graph:'graph-gym',spot:'spot-the-mistake',cards:'flashcard-sets',prac:'practicals-hub',here:'mastery-tracker'};
 const PLANS={month:['£7.99','a month','Renews every month until you cancel.',31],year:['£49.99','a year','Renews once a year. We write to you first.',365]};
 let FAMS=[],F=null,ST=null,role='',view='',tmp={},timer=0,busy=null,V={},H={},sent=new Set(),state='';
 
@@ -91,38 +90,46 @@ const unstash=()=>{const o=get(LOCAL+ST.id);if(o)for(const k in o)localStorage.s
 /* The real sign-in decides who somebody is. A student's login only ever opens their own page. */
 async function resume(){const me=STORE.me();if(!me)return go('door');FAMS=await STORE.families();const f=FAMS[0];if(!f){await STORE.signOut();go('door');return note('That login has no family account.')}await enter(f,me.student?f.students[0]:null)}
 async function enter(fam,student){
- F=fam;ST=student;role=student?'student':'parent';tmp={};
+ F=fam;ST=student;role=student?'student':'parent';tmp={};forget();const bank=loadBank();
  if(student){const s=get(SES);
   if(!s||s.id!==student.id){clearLocal();for(const k of['pp-base','pp-gone'])localStorage.removeItem(k);unstash()}
   put(SES,{fam:fam.id,id:student.id});sent=new Set();V={};H={};
   if(full()){await pull();await push();localStorage.removeItem(LOCAL+student.id)}settings()}
  else{localStorage.removeItem(SES)}
+ await bank;
  go(student?(student.met?'home':'meet'):live(fam)?'report':'family')}
 /* The tools ask for course and tier themselves. The portal already knows, so it fills them in. */
 function settings(){
  const t=get('physiq-mastery-v2')||{};if(!t.own||!t.own.course){put('physiq-mastery-v2',{mode:'own',...t,own:{status:{},past:[],...(t.own||{}),course:ST.course,tier:ST.tier},eg:t.eg||{ex:true,course:'C',tier:'H',status:{},t0:Date.now(),skip:0,add:[],mail:{student:true,parent:true,teacher:false},put:false,past:[]}})}
- const c=get(CARDS),want=full()?GONE.length?'free':'all':'free';
+ const c=get(CARDS),want=full()?'all':'free';
  if(!c)put(CARDS,{v:1,deck:1,set:{course:ST.course,tier:ST.tier,version:want,premium:full()}});
  else if(c.set&&c.set.version!==want){if(c.set.version==='all')c.set.listAll=c.set.list;c.set.version=want;c.set.premium=full();c.set.whole=false;c.set.list=want==='all'?c.set.listAll||null:null;put(CARDS,c)}}
 async function leave(){
  if(ST&&role==='student'){if(full()){if(!await push())return note('Your last answers aren\u2019t saved yet. Check the connection and try again.')}else stash();clearLocal();for(const k of['pp-base','pp-gone'])localStorage.removeItem(k)}
- localStorage.removeItem(SES);F=ST=null;role='';if(STORE.signOut)await STORE.signOut();go('door')}
+ forget();localStorage.removeItem(SES);F=ST=null;role='';if(STORE.signOut)await STORE.signOut();go('door')}
 
 /* ---------- opening a tool ---------- */
-/* Tools left out of a copy of the portal (build.py fills this in for the preview). Tonight's jobs are then chosen from what is here, and card jobs use the free Atomic Structure sets. */
-const GONE=["mastery-tracker", "countdown-planner", "graph-gym", "spot-the-mistake", "practicals-hub", "paper-1-diagnostic", "paper-2-diagnostic", "flashcards"];
-if(GONE.length){for(const k in ORDER)ORDER[k]=ORDER[k].filter(t=>t==='cards'||!GONE.includes(JOB[t]));if(GONE.includes(JOB.cards)){JOB.cards='flashcard-sets';for(const w of Object.values(WHERE))w.cards=Object.fromEntries(Object.entries(w.cards).filter(([sp])=>sp.startsWith('4.4.')))}
- const pick=tonight;tonight=(r,s,no,can)=>pick({...r,pts:r.pts.filter(p=>[...p.kinds].some(k=>can(p,k)))},s,no,can)}
+/* Paid tools that aren't in the public files (build.py fills this in for the real login). They come from the account, which only sends them while a plan is live. They are kept in memory, never on the device. */
+const LOCKED=["mastery-tracker", "countdown-planner", "graph-gym", "spot-the-mistake", "practicals-hub", "paper-1-diagnostic", "paper-2-diagnostic", "flashcard-sets"];
+const got=new Map(),FREEBANK={...BANK};let url='',cur='';
+async function fetchLocked(id){if(!got.has(id)){const b=await STORE.content(id);if(b)got.set(id,b);else return null}return got.get(id)}
+async function loadBank(){Object.assign(BANK,FREEBANK);if(LOCKED.length&&full())try{Object.assign(BANK,await fetchLocked('bank')||{})}catch(e){}}
+const forget=()=>{got.clear();Object.assign(BANK,FREEBANK)};
 /* The tools ask these before they offer a link: can this student open it, and are there jobs waiting on the home page? */
 window.physiqOpen=f=>allowed(f)==='yes';window.physiqJobs=()=>!full()?'plan':ST.mastery?'yes':'off';
-const allowed=f=>{const t=TOOLS.find(x=>x.f===f);return!t?'':GONE.includes(f)?'pay':t.free||full()?(t.score&&!ST.mastery?'score':'yes'):'pay'};
-function openTool(f,hashTo=''){const a=allowed(f);if(a==='pay')return go('locked',{t:f});if(a==='score')return go('data',{ask:1});
+const allowed=f=>{const t=TOOLS.find(x=>x.f===f);return!t?'':t.free||full()?(t.score&&!ST.mastery?'score':'yes'):'pay'};
+async function openTool(f,hashTo=''){const a=allowed(f);if(a==='pay')return go('locked',{t:f});if(a==='score')return go('data',{ask:1});
  say(full()?state||'Everything here saves to your account':'Free version: saved on this device only');
- $('#tool').hidden=false;document.body.style.overflow='hidden';frame.src=f+'.html'+hashTo;clearInterval(timer);timer=setInterval(push,2500);$('#back').focus()}
-frame.addEventListener('load',()=>{let p='';try{p=frame.contentWindow.location.pathname}catch(e){}const m=p.match(/([a-z0-9-]+)(?:\.html)?$/);
- if(m)frame.contentDocument.addEventListener('click',async e=>{const l=e.target.closest('a[href]'),u=l&&new URL(l.href);if(!u||u.origin!==location.origin)return;const f=(u.pathname.match(/([a-z0-9-]+)(?:\.html)?$/)||[])[1];if(f==='index'){e.preventDefault();$('#back').click()}else if(f&&f!==m[1]&&allowed(f)!=='yes'&&TOOLS.some(t=>t.f===f)){e.preventDefault();await push();shut();openTool(f)}},true);
- if(m&&!$('#tool').hidden){const a=allowed(m[1]);if(a==='pay'||a==='score'){shut();a==='pay'?go('locked',{t:m[1]}):go('data',{ask:1})}}});
-function shut(){clearInterval(timer);$('#tool').hidden=true;document.body.style.overflow='';frame.src='about:blank'}
+ $('#tool').hidden=false;document.body.style.overflow='hidden';clearInterval(timer);$('#back').focus();cur=f;if(url)URL.revokeObjectURL(url);url='';
+ if(LOCKED.includes(f)&&full()){const was=$('#state').textContent;frame.src='about:blank';say('Opening\u2026');let b=null,bad=false;try{b=await fetchLocked(f)}catch(e){bad=true}
+  if(cur!==f)return;if(!b){shut();if(bad)return note('That didn\u2019t open. Check the connection and try again.');FAMS=await STORE.families().catch(()=>FAMS);F=FAMS.find(x=>x.id===F.id)||F;return go('locked',{t:f})}
+  say(was);url=URL.createObjectURL(new Blob([b],{type:'text/html'}));frame.src=url+hashTo}
+ else frame.src=f+'.html'+hashTo;
+ timer=setInterval(push,2500)}
+/* A link from one tool to another goes through here, so it opens the right copy, or says what the full plan is. */
+frame.addEventListener('load',()=>{const d=frame.contentDocument;if(!cur||!d)return;d.addEventListener('click',async e=>{const l=e.target.closest('a[href]'),m=l&&l.getAttribute('href').match(/^([a-z0-9-]+)\.html(#.*)?$/);if(!m)return;const f=m[1]==='flashcards'?'flashcard-sets':m[1];
+ if(f==='index'){e.preventDefault();$('#back').click()}else if(TOOLS.some(t=>t.f===f)){e.preventDefault();await push();if(allowed(f)!=='yes')shut();openTool(f,m[2]||'')}},true)});
+function shut(){clearInterval(timer);cur='';$('#tool').hidden=true;document.body.style.overflow='';frame.src='about:blank';if(url){URL.revokeObjectURL(url);url=''}}
 $('#back').onclick=async()=>{const ok=await push();shut();go('home');if(!ok)note('Your last answers aren\u2019t saved yet. The portal will keep trying while it\u2019s open.')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});setInterval(()=>{if($('#tool').hidden)push()},8000);
 
@@ -164,7 +171,7 @@ home(){const log=readRecord(),s=set1(),r=report(log,s,Date.now()),t=todayJobs(lo
  ${fullOn?`<section><h2>Your grades</h2>${ST.target||ST.aim?ladderView()+`<div class="row">${btn('grades','Change my grades')}</div>`:`<p>Add your target grade and the grade you’d love to get, and see which questions to practise for each.</p><div class="row">${btn('grades','Add my grades')}</div>`}</section>`:''}
  ${fullOn&&ST.mastery&&tried?`<section><h2>Your topics</h2><div class="bars">${r.units.map(u=>`<div class="bar"><span>${u.name}</span><i><u style="width:${pc(u.m)}"></u></i><b>${pc(u.m)}</b></div>`).join('')}</div><p class="soft small">A topic you haven’t tried yet counts as nought. Scores fade slowly if you don’t come back to something.</p></section>`:''}
  <div class="see"><span>Your parent can see a weekly report.</span>${btn('report','See exactly what they see')}</div>`},
-locked(){const t=TOOLS.find(x=>x.f===tmp.t);return`<section><h1>${t.name} isn’t in this preview</h1><p>${t.text} It’s part of the full plan, so it has been left out of this test version.</p><div class="row">${btn('home','Back to my tools','go')}</div></section>`},
+locked(){const t=TOOLS.find(x=>x.f===tmp.t);return`<section><h1>${t.name} is part of the full plan</h1><p>${t.text} A parent or carer can start the plan from their side of the account. You can’t be charged from here.</p><div class="row">${btn('home','Back to my tools','go')}</div></section>`},
 report(){const list=role==='student'?[ST]:F.students;return(role==='student'?`<div class="see"><span>This is exactly what your parent sees, word for word.</span>${btn('data','Change what’s shared')}</div>${full()?'':'<p>On the free version nothing is sent to your parent. This is what the report would say.</p>'}`:'')+(role==='parent'&&!live(F)?`<section><h1>The weekly report comes with the full plan</h1><p>On the free version, work stays on the student’s own device.</p><div class="row">${btn('buy','See the full plan','go')}</div></section>`:list.map(reportView).join(''))+(role==='parent'&&live(F)?`<p class="soft small">${F.students.map(s=>esc(s.nick)).join(' and ')} can see this same report. Answers, marks and anything skipped stay private to them.</p>`:'')},
 grades(){return`<section><h1>Your grades</h1><p>Both are up to you, and you can change them whenever you like. Leave either one blank if you don’t know it.</p><form id="gf"><label>Target grade<select id="tg">${opts(ST.target)}</select><span class="soft small">The one your school gave you, or one you think is realistic.</span></label><label>Aspirational grade<select id="ag">${opts(ST.aim)}</select><span class="soft small">The one you’d love to get.</span></label>${ST.course==='C'?'<p class="soft small">Combined Science counts as two GCSEs, so its grades come in pairs.</p>':''}<div class="row"><button class="go">Save my grades</button>${btn('home','Back')}</div></form></section>${ST.target||ST.aim?`<section><h2>What to practise for them</h2>${[ST.target,ST.aim].some(g=>needsHigher(g,ST.tier))?'<div class="card"><p>Foundation papers stop at grade 5. To get higher than that you’d sit the Higher papers, so it’s worth talking to your teacher about which is right for you.</p></div>':''}${ladderView()}</section>`:''}<section>${shareG()}</section>`},
 data(){return`<section><h1>Your data</h1>${tmp.ask?'<p><b>The mastery tracker needs your mastery score turned on.</b></p>':''}${switches()}${shareG()}</section><section><h2>What your parent sees</h2><p>One weekly report. Your answers, your marks and anything you skip are never on it.</p><div class="row">${btn('report','See the whole report')}</div></section><section><h2>Take it or wipe it</h2><p>${localLog().length} answers are on record${full()?' in your account':' on this device'}.</p><div class="row">${btn('copy','Copy everything we hold')}${btn('wipe',tmp.sure?'Yes, delete every answer':'Delete my record')}</div>${tmp.sure?'<p>This deletes your answers, your grades and your place in every tool, on every device. It can’t be undone.</p>':''}</section>`},
@@ -200,7 +207,7 @@ const DO={
  wipe:async()=>{if(!tmp.sure){tmp.sure=1;return draw()}if(busy)await busy;await STORE.wipe(ST.id);ST.target=ST.aim='';ST.shareGrades=false;await saveF();clearLocal();for(const k of['pp-base','pp-gone',LOCAL+ST.id])localStorage.removeItem(k);sent=new Set();V={};H={};settings();go('data');note('Deleted.')},
  del:async()=>{if(!tmp.sure){tmp.sure=1;return draw()}await STORE.removeFamily(F);for(const s of F.students)localStorage.removeItem(LOCAL+s.id);FAMS=FAMS.filter(x=>x!==F);F=ST=null;role='';if(STORE.signOut)await STORE.signOut();go('door');note('The account and everything in it is deleted.')},
  p:(b,k)=>{tmp.p=k;draw();$(`[data-a="p:${k}"]`).focus()},pay:async()=>{if(STORE.signIn)return note('Payments aren\u2019t connected in this test.');const p=tmp.p||'year';if(!F.offer)F.offer=p==='month'?'early':tmp.ok?'school':'';await setPlan(p,Date.now()+PLANS[p][3]*DAY);go('family');note('The plan is on. Sign in as the student to see everything open.')},
- try:async()=>{if(STORE.startTrial){F.until=await STORE.startTrial();F.plan='trial';F.trialUsed=true}else{F.trialUsed=true;await setPlan('trial',Date.now()+7*DAY)}go('family');note('Everything is open for seven days.')},
+ try:async()=>{if(STORE.startTrial){F.until=await STORE.startTrial();F.plan='trial';F.trialUsed=true}else{F.trialUsed=true;await setPlan('trial',Date.now()+7*DAY)}await loadBank();go('family');note('Everything is open for seven days.')},
  cancel:async()=>{F.cancelled=true;await saveF();draw()},keep:async()=>{F.cancelled=false;await saveF();draw()},
  end:async()=>{if(ST&&role==='student')await push();if(F.plan==='free')return note('This family is already on the free version.');F.until=Date.now()-1000;await saveF();if(ST&&role==='student')settings();go(role==='student'?'home':'family');note('The plan has ended.')},
  start:async()=>{await setPlan('year',Date.now()+365*DAY);go(role==='student'?'home':'family');note('Full plan for a year.')},

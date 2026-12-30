@@ -27,4 +27,6 @@ const STORE=(()=>{
   saveProgress:async(sid,key,body,base)=>{const r=must(await sb.rpc('save_progress',{p_tool:key,p_body:body,p_base:base}));return{saved:r.saved,version:r.version,body:r.saved?undefined:r.body}},
   saveTopics:async t=>{must(await sb.rpc('save_topics',{p_scores:t}))},
   summary:async(sid,back)=>must(await sb.rpc('parent_summary',{p_student:sid,p_days:7,p_back:back})),
+  /* A paid tool or question bank. The database answers with nothing at all unless this login has a live plan. */
+  content:async id=>{const r=must(await sb.from('content').select('body').eq('id',id).maybeSingle());return r&&r.body},
   wipe:async()=>{must(await sb.rpc('wipe_my_record'))},removeFamily:async()=>{must(await sb.rpc('delete_family'))}}})();
