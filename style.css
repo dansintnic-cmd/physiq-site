@@ -499,3 +499,7 @@ main{position:relative}.bgs{opacity:.7}@media(max-width:1199px){.bgs{display:non
 @media(prefers-reduced-motion:reduce){.tk img{transition:none}}
 .tk{align-self:start;width:100%}#rules .head::before,#topic .head::before,#hour .head::before,#rules h2::before,#topic h2::before,#hour h2::before{display:none}#time .stat b{word-spacing:-.38em}
 @media(max-width:760px){.kitb.n4{grid-template-columns:1fr 1fr}}
+/* who made it */
+.who2{display:grid;grid-template-columns:230px 1fr;gap:48px;align-items:center}.who2 .photo{display:block;width:100%;height:auto;border:0;box-shadow:10px 10px 0 var(--neon)}.who2 h2{font-size:clamp(30px,3.8vw,50px)}.who2 p{color:#cfcfcf;font-size:19px;max-width:760px;margin:20px 0 0}
+.ab .wrap{align-items:center}.ab picture{flex:0 1 380px}.ab .photo{display:block;width:100%;height:auto;box-shadow:16px 16px 0 var(--neon)}.ab .sub+.sub{margin-top:-6px}#why .rule h3{font-size:24px}#why .head h2{max-width:900px}
+@media(max-width:760px){.who2{grid-template-columns:1fr;gap:30px}.who2 picture{max-width:190px}.ab picture{flex-basis:260px}}
