@@ -390,7 +390,6 @@ nav a[aria-current=page]{color:var(--ink)}nav a[aria-current=page]::after{transf
 .h2 h1{font-size:clamp(46px,6.2vw,92px)}
 .h2 .cta-row{margin:0 0 18px}.h2 .small{font-size:15px;color:var(--soft);max-width:520px;margin:0}
 .ghost{display:inline-block;color:var(--ink);border:1px solid var(--line2);padding:13px 20px;text-decoration:none;font-weight:700;background:rgba(0,0,0,.6)}.ghost:hover{border-color:var(--neon);color:#fff}
-.bgs{opacity:.5}
 .fan{flex:1 1 420px;position:relative;height:600px;max-width:600px}
 .fan>img{position:absolute;width:44%;height:auto;border:1px solid var(--line2);transition:transform .6s var(--ease);box-shadow:0 24px 60px rgba(0,0,0,.7)}
 .fan>img:nth-of-type(1){left:4%;top:20px;transform:rotate(-11deg)}
@@ -463,7 +462,7 @@ nav a[aria-current=page]{color:var(--ink)}nav a[aria-current=page]::after{transf
 .sell .head .lead{max-width:520px;border:0;padding:0}
 .shelf .last a{display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:480/679;padding:20px;border:1px solid var(--line2);background:var(--neon);color:#000;text-decoration:none}.shelf .last b{font-size:clamp(20px,2.2vw,30px);line-height:1.05;letter-spacing:-.03em}.shelf .last span{font:700 15px var(--mono)}.shelf .last span::after{content:" \2192"}
 .proofb .facts b{font-size:29px;white-space:nowrap}
-main{position:relative}.bgs{opacity:.7}@media(max-width:1199px){.bgs{display:none}}
+main{position:relative}
 @media(max-width:760px){.kitb{display:grid;grid-template-columns:repeat(3,1fr)}.kitb button{padding:12px 4px;font-size:14px;border-bottom:1px solid var(--line2)}.proofb .facts{grid-template-columns:1fr}.shelf .last a{padding:14px}}
 
 .when{border-left:3px solid #44D62C;padding:2px 0 2px 16px;margin:0 0 28px;max-width:560px;color:#C9C9C9;font-size:16px;line-height:1.6}.when b{color:#fff}
