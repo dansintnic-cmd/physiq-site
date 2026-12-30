@@ -55,7 +55,7 @@ FOOT = """</main>
 """
 
 # SELL: pages using the wide selling layout
-SELL = {'index', 'departments', 'students'}
+SELL = {'index', 'departments', 'students', 'curriculum', 'free-lessons'}
 for f in sorted(src.glob("*.body.html")):
     lines = re.sub(r"<!--.*?-->\n?", "", f.read_text(encoding="utf-8"), flags=re.S).split("\n", 2)
     title, desc, body = lines[0].strip(), lines[1].strip(), lines[2]
