@@ -380,3 +380,8 @@ nav a[aria-current=page]{color:var(--ink)}nav a[aria-current=page]::after{transf
 .fc-ev h3{margin:16px 0 8px}.fc-ev p{margin:0;color:var(--soft);font-size:15px}
 #why .note{margin-top:24px;color:var(--dim);font-size:14px;max-width:820px}
 @media(prefers-reduced-motion:reduce){.fc-step .phone,.fc-sheet,.fc-ev{transition:none}}
+.slips{margin:8px 0 0;padding:0;list-style:none}
+.slips li{padding:7px 0 7px 22px;border-top:1px solid var(--line);position:relative;font-size:15px;color:var(--soft)}
+.slips li:before{content:"✕";position:absolute;left:0;color:var(--neon);font-weight:700}
+#marks .note{margin-top:24px;color:var(--dim);font-size:14px}
+#examiners>.wrap>.honest{margin-top:24px;padding:10px 14px;border-left:3px solid var(--line2);font-size:14px;color:var(--dim);max-width:860px}
