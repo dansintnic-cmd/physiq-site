@@ -44,11 +44,23 @@ async function pull(){
  put(RES,[...have.values()].sort((a,b)=>a.t-b.t).slice(-5000));
  const base=get('pp-base')||{};V={};H={};
  for(const p of ps){const here=localStorage.getItem(p.key),b=base[p.key]||{};V[p.key]=p.version;
-  if(here===null||b.v!==p.version||hash(here)===b.h){localStorage.setItem(p.key,p.body);H[p.key]=hash(p.body)}else H[p.key]=b.h}
+  if(p.key===CARDS&&here!==null&&b.v&&b.v!==p.version&&hash(here)!==b.h){localStorage.setItem(p.key,mergeCards(p.body,here));H[p.key]=hash(p.body)}
+  else if(here===null||b.v!==p.version||hash(here)===b.h){localStorage.setItem(p.key,p.body);H[p.key]=hash(p.body)}else H[p.key]=b.h}
  put('pp-base',Object.fromEntries(Object.keys(V).map(k=>[k,{v:V[k],h:H[k]}])))}
+
+/* Flashcards changed on two devices at once: start from the account's copy and add what only this one has, so a card somebody wrote is never lost. */
+function mergeCards(theirs,mine){try{const a=JSON.parse(theirs),b=JSON.parse(mine);if(!a||!b||a.v!==1||b.v!==1||!b.ready)return theirs;if(!a.ready)return mine;
+ const moved={};for(const set in b.extra||{})for(const x of b.extra[set]){const l=(a.extra=a.extra||{})[set]=a.extra[set]||[],at=l.find(y=>y.n===x.n);if(!at)l.push(x);else if(at.q!==x.q||at.a!==x.a){const n=[1,2,3].find(n=>!l.some(y=>y.n===n));moved[set+'-Y'+x.n]=1;if(n&&!l.some(y=>y.q===x.q&&y.a===x.a))l.push({...x,n})}l.sort((x,y)=>x.n-y.n)}
+ a.own=a.own||{};for(const id in b.own||{})if(!a.own[id]||b.own[id].day>a.own[id].day)a.own[id]=b.own[id];
+ a.cards=a.cards||{};a.pack=a.pack||{};a.sets=a.sets||{};
+ for(const id in b.cards||{}){const x=a.cards[id],y=b.cards[id];if(!moved[id]&&(!x||y.n>x.n||(y.n===x.n&&y.last>x.last))){a.cards[id]=y;if((b.pack||{})[id])a.pack[id]=b.pack[id];else delete a.pack[id]}}
+ for(const id in b.sets||{}){const x=a.sets[id];if(!x||b.sets[id].looks>x.looks)a.sets[id]=b.sets[id]}
+ for(const d in b.days||{}){a.days=a.days||{};if(!a.days[d]||b.days[d].cards>a.days[d].cards)a.days[d]=b.days[d]}
+ return JSON.stringify(a)}catch(e){return theirs}}
 
 async function push(){
  if(!ST||!full()||role!=='student')return true;if(busy)return busy.then(push);
+ let again=false;
  busy=(async()=>{await null;try{
   let log=localLog();if(!ST.avoid&&log.some(skips)){log=log.filter(e=>!skips(e));put(RES,log)}
   const ids=withIds(log),now=new Set(ids.map(x=>x[0])),fresh=ids.filter(([k])=>!sent.has(k)).map(x=>x[1]);
@@ -65,11 +77,11 @@ async function push(){
   if(STORE.saveTopics&&ST.mastery&&(fresh.length||dropped.length))await STORE.saveTopics(Object.fromEntries(report(cleanRecord(log).filter(e=>e.end==='done'),{course:ST.course,tier:ST.tier,status:{}},Date.now()).units.map(u=>[u.u,+u.m.toFixed(4)])));
   for(const[k]of ids)sent.add(k);
   for(const k of changed){const body=localStorage.getItem(k);if(body===null)continue;const r=await STORE.saveProgress(ST.id,k,body,V[k]||0);
-   V[k]=r.version;if(!r.saved){if(r.body!==null&&r.body!==body){localStorage.setItem(k,r.body);tmp.newer=true}H[k]=hash(r.body||'')}else H[k]=hash(body)}
+   V[k]=r.version;if(!r.saved){if(r.body!==null&&r.body!==body){const m=k===CARDS?mergeCards(r.body,body):r.body;localStorage.setItem(k,m);tmp.newer=k===CARDS?'so the two were put together':'so that copy was kept';if(m!==r.body)again=true}H[k]=hash(r.body||'')}else H[k]=hash(body)}
   put('pp-base',Object.fromEntries(Object.keys(V).map(k=>[k,{v:V[k],h:H[k]}])));
   say('Saved to your account, '+clock());
-  if(tmp.newer){tmp.newer=false;note('Another device had newer work in this tool, so that copy was kept. Your answers from both are saved.');if(!$('#tool').hidden)frame.contentWindow.location.reload()}
-  return true}catch(e){say('Not saved yet. Trying again.');return false}finally{busy=null}})();
+  if(tmp.newer){note('Another device had newer work in this tool, '+tmp.newer+'. Your answers from both are saved.');tmp.newer='';if(!$('#tool').hidden)frame.contentWindow.location.reload()}
+  return true}catch(e){say('Not saved yet. Trying again.');return false}finally{busy=null;if(again)setTimeout(push,0)}})();
  return busy}
 
 /* Free: the work stays on this device, set aside while somebody else uses it, and comes along if a plan starts. */
@@ -89,9 +101,9 @@ async function enter(fam,student){
 /* The tools ask for course and tier themselves. The portal already knows, so it fills them in. */
 function settings(){
  const t=get('physiq-mastery-v2')||{};if(!t.own||!t.own.course){put('physiq-mastery-v2',{mode:'own',...t,own:{status:{},past:[],...(t.own||{}),course:ST.course,tier:ST.tier},eg:t.eg||{ex:true,course:'C',tier:'H',status:{},t0:Date.now(),skip:0,add:[],mail:{student:true,parent:true,teacher:false},put:false,past:[]}})}
- const c=get(CARDS),want=full()?'all':'free';
- if(!c)put(CARDS,{v:1,deck:1,set:{course:ST.course,tier:ST.tier,version:want,premium:want==='all'}});
- else if(c.set&&c.set.version!==want){if(c.set.version==='all')c.set.listAll=c.set.list;c.set.version=want;c.set.premium=want==='all';c.set.whole=false;c.set.list=want==='all'?c.set.listAll||null:null;put(CARDS,c)}}
+ const c=get(CARDS),want=full()?GONE.length?'free':'all':'free';
+ if(!c)put(CARDS,{v:1,deck:1,set:{course:ST.course,tier:ST.tier,version:want,premium:full()}});
+ else if(c.set&&c.set.version!==want){if(c.set.version==='all')c.set.listAll=c.set.list;c.set.version=want;c.set.premium=full();c.set.whole=false;c.set.list=want==='all'?c.set.listAll||null:null;put(CARDS,c)}}
 async function leave(){
  if(ST&&role==='student'){if(full()){if(!await push())return note('Your last answers aren\u2019t saved yet. Check the connection and try again.')}else stash();clearLocal();for(const k of['pp-base','pp-gone'])localStorage.removeItem(k)}
  localStorage.removeItem(SES);F=ST=null;role='';if(STORE.signOut)await STORE.signOut();go('door')}
