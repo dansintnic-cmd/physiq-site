@@ -523,3 +523,10 @@ main{position:relative}
 .mine{display:grid;grid-template-columns:1fr 1fr auto;gap:0;margin-top:28px;border:1px solid var(--neon);background:#040804}.slot{padding:24px 26px;border-right:1px solid var(--line2)}.slot span{display:block;font:500 14px var(--mono);color:var(--soft);margin-bottom:8px}.slot b{font-size:22px;letter-spacing:-.01em;color:var(--soft)}.slot.on b{color:var(--neon)}
 .mine .go{padding:22px 26px;max-width:330px}.mine .go p{margin:12px 0 0;font-size:15px;color:var(--soft)}
 @media(max-width:900px){.grps,.lesn,.mine{grid-template-columns:minmax(0,1fr)}.slot{border-right:0;border-bottom:1px solid var(--line2)}.mine .go{max-width:none}.grp button{padding:14px}.grp button b{font-size:17px}.grp button span{font-size:13px}}
+.links{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.links a.way{display:block;text-decoration:none;color:inherit;padding:26px}.links .way h3{font-size:22px}
+.mid{font-size:28px;margin:56px 0 24px;letter-spacing:-.02em}
+.beats.two{grid-template-columns:1fr 1fr}.beats.two li:nth-child(2){border-right:0}.beats.two li:nth-child(-n+2){border-bottom:1px solid var(--line2)}
+.cardsg{align-items:center}.cardsg .feat-phones{grid-template-columns:1fr 1fr;position:static;max-width:460px;margin:0 auto}
+@media(max-width:480px){.beats.two{grid-template-columns:1fr}}
+.steps.three li{padding:24px}.feat-phones .phone img{border:0;border-radius:0}
+@media(max-width:900px){.feat-grid{grid-template-columns:1fr}}
