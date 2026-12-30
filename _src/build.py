@@ -24,14 +24,15 @@ HEAD = """<!DOCTYPE html>
 <body>
 <header class="top"><div class="wrap">
 <a class="logo" href="index.html">{logo}<span class="word">Phys<span>IQ</span></span></a>
-<nav aria-label="Main">
+<button class="menu" type="button" aria-expanded="false" aria-controls="nav" onclick="var o=this.parentNode.classList.toggle('open');this.setAttribute('aria-expanded',o)">Menu</button>
+<nav aria-label="Main" id="nav">
 <a href="booklets.html">Booklets</a>
 <a href="curriculum.html">Curriculum</a>
 <a href="free-lessons.html">Free lessons</a>
-<a href="departments.html">For departments</a>
+<a href="departments.html">Prices</a>
 <a href="about.html">About</a>
 <a href="students.html">Students</a>
-<a class="btn" href="index.html#signup">Get 2 free lessons</a>
+<a class="btn" href="departments.html">Founding offer</a>
 </nav>
 </div></header>
 <main>
@@ -53,10 +54,13 @@ FOOT = """</main>
 </html>
 """
 
+# SELL: pages using the wide selling layout
+SELL = {'index', 'departments', 'students'}
 for f in sorted(src.glob("*.body.html")):
     lines = re.sub(r"<!--.*?-->\n?", "", f.read_text(encoding="utf-8"), flags=re.S).split("\n", 2)
     title, desc, body = lines[0].strip(), lines[1].strip(), lines[2]
     page = HEAD.format(title=title, desc=desc, logo=LOGO) + body + FOOT
+    if f.name.split('.')[0] in SELL: page = page.replace('<main>', '<main class="sell">', 1)
     _out = f.name.replace(".body.html", ".html")
     page = page.replace(f'<a href="{_out}">', f'<a href="{_out}" aria-current="page">', 1)
     (out / f.name.replace(".body", "")).write_text(page, encoding="utf-8")
