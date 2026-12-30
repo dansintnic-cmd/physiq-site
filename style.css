@@ -465,3 +465,6 @@ nav a[aria-current=page]{color:var(--ink)}nav a[aria-current=page]::after{transf
 .proofb .facts b{font-size:29px;white-space:nowrap}
 main{position:relative}.bgs{opacity:.7}@media(max-width:1199px){.bgs{display:none}}
 @media(max-width:760px){.kitb{display:grid;grid-template-columns:repeat(3,1fr)}.kitb button{padding:12px 4px;font-size:14px;border-bottom:1px solid var(--line2)}.proofb .facts{grid-template-columns:1fr}.shelf .last a{padding:14px}}
+
+.when{border-left:3px solid #44D62C;padding:2px 0 2px 16px;margin:0 0 28px;max-width:560px;color:#C9C9C9;font-size:16px;line-height:1.6}.when b{color:#fff}
+@media(min-width:900px){.sell #signup .fan{margin-top:-20px}.sell #signup{padding-top:52px}.sell #signup .who-switch{margin-bottom:22px}.sell #signup .sub{margin-bottom:20px}.sell #signup .when{margin-bottom:22px}}
