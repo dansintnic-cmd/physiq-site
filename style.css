@@ -561,6 +561,7 @@ main{position:relative}
 .klist dl{display:flex;gap:28px;margin:auto 0 0;padding-top:14px;border-top:1px solid var(--line2)}.klist dt{font-size:14px;color:var(--soft)}.klist dd{margin:2px 0 0;font:700 18px var(--mono)}.ktot{margin:0;font-size:18px;color:var(--soft)}.ktot b{color:var(--ink)}
 @media(max-width:1000px){.klist{grid-template-columns:1fr 1fr}}@media(max-width:620px){.klist{grid-template-columns:1fr}.kitlist{overflow-x:auto}.kitlist img{width:900px;max-width:none;box-shadow:none}.kitlist figcaption{margin-top:12px}}
 /* prices */
+.rel{margin:26px 0 0;max-width:900px;font-size:17px;color:var(--soft)}.rel b{color:var(--ink)}
 #pricing .prices{gap:18px;align-items:stretch}#pricing .price{padding:30px}#pricing .price h3{font-size:30px}#pricing .price .amt{font-size:clamp(60px,6.4vw,92px);color:var(--ink)}#pricing .price.main .amt{color:var(--neon)}#pricing .price .amt small{font-size:16px}#pricing .price .tag{font-size:14px;color:var(--soft)}#pricing .price.main .tag{color:#000;background:var(--neon);align-self:flex-start;padding:4px 9px}
 #pricing .price .founding,#pricing .price .band-note{font-size:15px;flex:0 0 auto}#pricing .price p.amt{flex:0 0 auto}#pricing .price .band-note{color:var(--soft)}#pricing .price a:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #pricing .price a::after{content:" \2192"}#pricing .mid{margin:72px 0 22px;font-size:clamp(26px,3vw,38px);letter-spacing:-.02em}
