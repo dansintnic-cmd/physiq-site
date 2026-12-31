@@ -9,5 +9,5 @@ q('figure>div',p).forEach(function(x){x.onclick=function(){go(1)}});
 b.onclick=function(){pick[g]=pick[g]===p?null:p;draw()}});
 function draw(){pans.forEach(function(p){var g=p.getAttribute('data-g'),on=pick[g]===p,b=p.querySelector('.pick');b.setAttribute('aria-pressed',on);b.textContent=on?'Picked':'Pick this '+(g==='e'?'equation':'theory')+' lesson';document.getElementById('t-'+p.id).classList.toggle('got',on)});
 q('.slot').forEach(function(s){var p=pick[s.getAttribute('data-g')];s.classList.toggle('on',!!p);s.querySelector('b').textContent=p?p.getAttribute('data-n'):'Not picked yet'});
-document.getElementById('regt').textContent=pick.e&&pick.t?'Opens an email with both filled in. Add your school and send it.':pick.e?'Now pick a theory lesson.':pick.t?'Now pick an equation lesson.':'Pick one of each, then register.'}
+document.getElementById('regt').textContent=pick.e&&pick.t?'Register, then tell us these two when we email you.':pick.e?'Now pick a theory lesson.':pick.t?'Now pick an equation lesson.':'Pick one of each, then register.'}
 function at(){var h=location.hash.slice(1);tabs.forEach(function(t,i){if(h&&t.getAttribute('aria-controls')===h){show(i);document.getElementById(h).scrollIntoView()}})}at();onhashchange=at})();
