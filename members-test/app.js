@@ -8,7 +8,7 @@ const sb = supabase.createClient(C.url, C.key, {auth: {storageKey: "physiq-staff
 
 const TOPICS = [["P1","Energy"],["P2","Electricity"],["P3","Particle Model of Matter"],["P4","Atomic Structure and Radiation"],["P5.1","Forces"],["P5.2","Forces: Motion"],["P6","Waves"],["P7","Magnetism and Electromagnetism"],["P8","Space Physics (Triple)"]];
 const LESSONS = {P4: ["Atomic Basics","Isotopes","Nature of Decay","Half-Life Theory","Half-Life Modelling Practical","Half-Life Graphs","Half-Life Calculations","Structure of Radiation","Properties of Radiation","Development of the Model of the Atom","Rutherford Scattering","Nuclear Equations","Hazards, Contamination and Safety","Uses of Radiation","Nuclear Fission","Nuclear Fusion"]};
-const MADEUP = [["s.okafor@oakfield.example","Head of department, paid up"],["p.nair@oakfield.example","Teacher, paid up"],["j.hart@elm.example","Head, in the 30 days after the year ends"],["l.marsh@birchwood.example","Head, stopped subscribing"],["a.ruiz@cedar.example","Head, bought Booklets only"]];
+const MADEUP = [["s.okafor@oakfield.example","Head of department, paid up"],["p.nair@oakfield.example","Teacher, paid up"],["c.bell@oakfield.example","Technician, paid up"],["m.rowe@oakfield.example","Teacher and Radiation Protection Supervisor"],["j.hart@elm.example","Head, in the 30 days after the year ends"],["l.marsh@birchwood.example","Head, stopped subscribing"],["a.ruiz@cedar.example","Head, bought Booklets only"]];
 const S = {me: null, step: "email", email: "", code: "", staff: null, err: ""};
 const st = (f, css) => `<img class="st" src="img/${f}.svg" alt="" style="${css}">`;
 
@@ -25,8 +25,8 @@ const row = i => `<li><div><b>${esc(i.title)}</b><small>${esc(i.note)}</small></
 const list = a => `<ul class="list">${a.map(row).join("")}</ul>`;
 const top = (h, sub, img = "", crumbs = "") => `<section class="head">${img}<div class="wrap">${crumbs}<h1 style="max-width:800px">${h}</h1><p class="sub">${sub}</p></div></section>`;
 const bodySection = (h, inner) => `<section><div class="wrap"><h2 style="margin-bottom:20px">${h}</h2>${inner}</div></section>`;
-const ROLE = {head: "Head of department", lead: "Head of physics", teacher: "Teacher"};
-const dash = Dash({esc, day, st, top, S, TOPICS});
+const ROLE = {head: "Head of department", lead: "Head of physics", teacher: "Teacher", tech: "Technician"};
+const prac = Prac({esc, st, top, S, ask, say, reload: () => show(true)}), dash = Dash({esc, day, st, top, S, TOPICS, prac});
 const heads = () => S.me.heads.map(esc).join(" and ");
 
 const views = {
@@ -75,7 +75,7 @@ department: () => { const m = S.me, d = S.staff;
 if (m.role !== "head") return top("Staff and subscription", `Only the head of department can add staff or see invoices. For ${esc(m.school)} that's ${heads()}.`);
 return top("Staff and subscription", "Add colleagues and remove leavers. A leaver's login stops the moment you remove it.") + `<section><div class="wrap two"><div><h2 style="margin-bottom:20px">Staff with access</h2><ul class="list">${d.staff.map(p => `<li><div><b>${esc(p.name)}${p.you ? " (you)" : ""}</b><small>${esc(p.email)}<br>${ROLE[p.role]}${p.joined ? "" : ", hasn't signed in yet"}</small></div>${p.you ? "" : `<div class="files" style="flex:none"><select data-setrole="${p.id}" aria-label="Role for ${esc(p.name)}">${Object.entries(ROLE).map(([k, t]) => `<option value="${k}" ${k === p.role ? "selected" : ""}>${t}</option>`).join("")}</select><button class="get" type="button" data-remove="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></div>`}</li>`).join("")}</ul>
 <form class="add" id="f-add"><label for="newname">Name<input id="newname" required maxlength="60" autocomplete="off"></label><label for="newmail">School email<input id="newmail" type="email" maxlength="120" required autocomplete="off" placeholder="name@${esc(d.domains[0])}"></label><button class="btn">Add colleague</button></form><p class="err" id="adderr" role="alert" style="margin-top:10px"></p>
-<p class="small" style="margin-top:8px">Only addresses ending in ${d.domains.map(x => "@" + esc(x)).join(" or ")}. There's no charge for extra staff. Tell your colleague to go to the sign-in page and type their school email: we don't send an invitation.</p><p class="small" style="margin-top:8px">A head of physics sees the overview and sets the plan, but not staff or invoices. You don't need one.</p></div>
+<p class="small" style="margin-top:8px">Only addresses ending in ${d.domains.map(x => "@" + esc(x)).join(" or ")}. There's no charge for extra staff. Tell your colleague to go to the sign-in page and type their school email: we don't send an invitation.</p><p class="small" style="margin-top:8px">A head of physics sees the overview and sets the plan, but not staff or invoices. You don't need one. A technician sees practicals, kit and which lesson each class is on, but no answers, files, staff list or invoices. Add them as a colleague, then change their role.</p></div>
 <div><h2 style="margin-bottom:20px">What your school has</h2><dl class="facts">${d.years.map(y => `<div><dt>${y.plan === "partner" ? "Partner School" : "Department"}</dt><dd>${day(y.starts)} to ${day(y.ends)}</dd></div>${y.po ? `<div><dt>Your purchase order</dt><dd>${esc(y.po)}</dd></div>` : ""}${y.invoice ? `<div><dt>Our invoice</dt><dd>${esc(y.invoice)}</dd></div>` : ""}`).join("")}${m.pack ? "<div><dt>Booklets</dt><dd>First editions, yours to keep</dd></div>" : ""}</dl>
 ${d.years.length ? `<p class="soft" style="margin-top:18px">A subscription doesn't renew on its own. We email an invoice 30 days before the year ends, and everything stays open for 30 days after it.</p>` : ""}</div></div></section>`; }
 };
@@ -85,8 +85,10 @@ let turn = 0;
 function paint(name, html) {
   const out = name === "signin";
   main.innerHTML = html; $("#top").hidden = $("#foot").hidden = out;
-  document.querySelectorAll(".top nav a").forEach(a => { a.hidden = !S.me || a.dataset.for && !(S.me.live && a.dataset.for.includes(S.me.role)); a.getAttribute("href") === location.hash ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
+  document.querySelectorAll(".top nav a").forEach(a => { a.hidden = !S.me || "any" in a.dataset && S.me.role === "tech" || a.dataset.for && !(S.me.live && a.dataset.for.split(" ").includes(S.me.role)); a.getAttribute("href") === location.hash ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
 }
+const held = d => (d.closest("article[id],.prac[id],li[id]") || {}).id + d.querySelector("summary").textContent.replace(/\W*\d.*/, "").replace("Add a comment", "Comments").trim().slice(0, 8);
+function swap(name, html, keep) { const y = scrollY, f = document.activeElement?.id, was = keep ? [...main.querySelectorAll("details[open]")].map(held) : []; paint(name, html); if (!keep) return; main.querySelectorAll("details").forEach(d => { if (was.includes(held(d))) d.open = true; }); if (f) document.getElementById(f)?.focus({preventScroll: true}); scrollTo(0, y); }
 async function show(keep) {
   const n = ++turn, [name, a, b] = location.hash.slice(1).split("/");
   try {
@@ -98,7 +100,9 @@ async function show(keep) {
     S.me = me;
     if (!me) paint("nobody", views.nobody());
     else if (name === "department") { if (me.role === "head") S.staff = await ask("members_staff"); if (n !== turn) return; paint(name, views.department()); }
-    else if (name === "classes" || name === "overview" && me.role !== "teacher") { if (!me.live) return paint(name, views.kept()); S.dash = await ask("members_" + name); if (n !== turn) return; const was = keep ? [...document.querySelectorAll("details[open]")].map(d => d.closest("article")?.id).filter(Boolean) : []; paint(name, dash[name]()); was.forEach(i => { const d = document.getElementById(i)?.querySelector("details:last-of-type"); if (d) d.open = true; }); }
+    else if (me.role === "tech" ? me.live && (!name || name === "home" || prac.has(name, "tech")) : prac.has(name, me.role)) { if (!me.live) return paint(name, views.kept()); prac.load(await ask("members_practicals")); if (n !== turn) return; const v = prac.has(name, me.role) ? name : "practicals"; if (v !== name) history.replaceState(null, "", "#practicals"); swap(v, prac.view(v), keep); }
+    else if (me.role === "tech") paint("home", me.live ? views.missing() : views.kept());
+    else if (name === "classes" || name === "overview" && me.role !== "teacher") { if (!me.live) return paint(name, views.kept()); const [a1, b1] = await Promise.all([ask("members_" + name), name === "classes" ? ask("members_practicals") : null]); if (n !== turn) return; S.dash = a1; if (b1) prac.load(b1); swap(name, dash[name](), keep); }
     else if (name === "read") await read(a, n);
     else if (name === "topic") paint(name, me.live ? views.topic(a) : views.kept());
     else if (name === "lesson") paint(name, me.live ? views.lesson(a, b) : views.kept());
@@ -152,14 +156,17 @@ document.addEventListener("submit", async e => {
   try {
     if (f.id === "f-email") await sendCode($("#email").value);
     else if (f.id === "f-code") await enter($("#code").value);
+    else if (await prac.submit(f)) ;
     else if (f.id === "f-break") { try { await ask("members_break", {p_starts: $("#b1").value, p_ends: $("#b2").value, p_keep: true}); await show(true); say("Added. The plan skips those days."); } catch (x) { say(why(x)); } }
     else if (f.dataset.class !== undefined) { const v = n => f.elements[n]; try { await ask("members_save_class", {p_class: f.dataset.class || null, p_label: v("label").value, p_course: v("course").value, p_unit: v("unit").value, p_starts: v("starts").value, p_per: +v("per").value, ...(v("teacher") ? {p_teacher: v("teacher").value} : {})}); await show(true); say(f.dataset.class ? "Saved." : "Class added."); } catch (x) { say(why(x)); } }
     else if (f.id === "f-add") { const n = $("#newname").value; try { await ask("members_add_staff", {p_name: n, p_email: $("#newmail").value}); await show(true); say(`${n} can now sign in.`); } catch (x) { $("#adderr").textContent = why(x); } }
   } catch { say("We can't reach PhysIQ just now. Check your connection and try again."); }
   f.classList.remove("busy");
 });
-document.addEventListener("change", async e => { const t = e.target, id = t.dataset.setrole; if (!id) return; t.disabled = true; try { await ask("members_set_role", {p_staff: id, p_role: t.value}); say("Role changed."); } catch (x) { say(why(x)); } await show(true); });
+document.addEventListener("change", async e => { const t = e.target, id = t.dataset.setrole; if (!id) { try { await prac.change(t); } catch { say("We can't reach PhysIQ just now. Check your connection and try again."); } return; } t.disabled = true; try { await ask("members_set_role", {p_staff: id, p_role: t.value}); say("Role changed."); } catch (x) { say(why(x)); } await show(true); });
+const sure = t => { if (t.dataset.sure) return true; t.dataset.sure = 1; const was = t.textContent; t.textContent = "Sure? Press again"; setTimeout(() => { if (t.isConnected) { delete t.dataset.sure; t.textContent = was; } }, 4000); return false; };
 document.addEventListener("click", async e => {
+  const pt = e.target.closest(prac.SEL); if (pt) { if (pt.classList.contains("busy")) return; if (pt.dataset.goneown || pt.dataset.dropstock) { if (!sure(pt)) return; } pt.classList.add("busy"); try { await prac.click(pt); } catch { say("We can't reach PhysIQ just now. Check your connection and try again."); } pt.classList.remove("busy"); return; }
   const t = e.target.closest("[data-file],[data-be],[data-remove],[data-step],[data-unshare],[data-drop],[data-see],[data-copy],[data-unbreak],[data-again],[data-retry],#back"); if (!t || t.classList.contains("busy")) return; const d = t.dataset;
   if (t.id === "back") { S.step = "email"; S.err = S.code = ""; show(); }
   else if ("retry" in d) show();
@@ -170,7 +177,7 @@ document.addEventListener("click", async e => {
   else if (d.step || d.unshare || d.unbreak) { t.classList.add("busy"); try { d.step ? await ask("members_step", {p_class: d.id, p_step: d.step, p_done: !!d.on}) : d.unshare ? await ask("members_unshare", {p_class: d.id, p_test: d.unshare}) : await ask("members_break", {p_starts: d.unbreak, p_ends: d.unbreak, p_keep: false}); await show(true); say(d.step ? d.on ? "Done. The next lesson is ready." : "Undone." : d.unshare ? "Not shared any more." : "Removed."); } catch (x) { say(why(x)); t.classList.remove("busy"); } }
   else if (d.be) { t.classList.add("busy"); await sendCode(d.be).catch(() => say("We can't reach PhysIQ just now.")); t.classList.remove("busy"); }
   else {
-    if (!t.dataset.sure) { t.dataset.sure = 1; const was = t.textContent; t.textContent = "Sure? Press again"; setTimeout(() => { if (t.isConnected) { delete t.dataset.sure; t.textContent = was; } }, 4000); return; }
+    if (!sure(t)) return;
     t.classList.add("busy");
     try { d.remove ? await ask("members_remove_staff", {p_staff: d.remove}) : await ask("members_drop_class", {p_class: d.drop}); await show(true); say(d.remove ? "Removed. Their login has stopped." : "Class deleted."); } catch (x) { say(why(x)); t.classList.remove("busy"); }
   }
