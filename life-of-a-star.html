@@ -186,7 +186,7 @@ function graph(){
 }
 function show(){
  const q=V.ask?V.ask(s):null;
- $('msg').innerHTML=(q?q.q:V.say(s)).replace(/(\d) (?=(A|V|C|Ω|N|kg|nm|km|cm|m|m\/s|m\/s²)(?![a-z]))/g,'$1\u00a0');
+ $('msg').innerHTML=(q?q.q:V.say(s)).replace(/(\d) (?=(A|V|C|Ω|N|kg|nm|km|cm|m|m\/s|m\/s²)(?![a-z]))/g,'$1\u00a0').replace(/(\d)[ \u2009\u202f](?=\d{3}(?!\d))/g,'$1\u00a0');
  $('k-sine').style.display=q?'none':'';$('k-spiky').style.display=q?'':'none';
  $('ask').hidden=!q;
  $('ask').replaceChildren(...(q?q.a:[]).map(([t,w])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{q.then(w===q.right,w);show();if(document.activeElement===document.body) $('main').focus({preventScroll:true})};return b}));
@@ -223,7 +223,7 @@ const STARS={1:{name:'the Sun',size:'1.4 million km',life:'10 billion years',r:.
 const LOW=['nebula','protostar','main','giant','white','black'], HIGH=['nebula','protostar','main','super','nova'];
 const road=m=>m<8?LOW:[...HIGH,m<20?'neutron':'hole'];
 const LABEL={nebula:'Nebula',protostar:'Protostar',main:'Main sequence',giant:'Red giant',white:'White dwarf',black:'Black dwarf',super:'Red super giant',nova:'Supernova',neutron:'Neutron star',hole:'Black hole'};
-const FUSE={nebula:'No',protostar:'Not yet',main:'Yes',giant:'Yes',white:'No',black:'No',super:'Yes',nova:'Star explodes',neutron:'No',hole:'No'};
+const FUSE={nebula:'No',protostar:'No',main:'Yes',giant:'Yes',white:'No',black:'No',super:'Yes',nova:'Star explodes',neutron:'No',hole:'No'};
 const wide=(k,m)=>({nebula:'Light-years',protostar:'Still shrinking',main:STARS[m].size,giant:'Over 140 million km',white:'About 13 000 km',black:'About 13 000 km',super:'About 1 billion km',nova:'Growing fast',neutron:'About 20 km',hole:'About 30 km'}[k]);
 const called=m=>m===1?'a star like the Sun':`a star with <b>${m} times the Sun's mass</b>`;
 
@@ -347,7 +347,7 @@ const tug={
   sky();const x=W/2,y=H/2,f=size(),u=Math.min(H,W*.7),R=u*.17*s.r,p=this.push(s),b=s.k==='low'&&s.r>1.1;
   ball(x,y,R,b?'#ff9a5a':'#ffe39a',b?'#b83a14':'#f0a030',1.35);const c=R/s.r*.42*s.core;g.fillStyle=b?'#ffe9c0':'#fff6d8';g.beginPath();g.arc(x,y,c,0,7);g.fill();g.strokeStyle='#b06a10';g.lineWidth=2;g.stroke();text('Core',x,y+f*.35,f*.9,'#fff');
   const L=u*.11;for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/8,C1=Math.cos(a),S1=Math.sin(a);arrow(x+C1*(R+6+L),y+S1*(R+6+L),x+C1*(R+4),y+S1*(R+4),'#7fb4ff',4);const q=a+Math.PI/8,l=L*p;arrow(x+Math.cos(q)*(R-2),y+Math.sin(q)*(R-2),x+Math.cos(q)*(R-2+l),y+Math.sin(q)*(R-2+l),'#ffb020',4)}
-  const d=Math.abs(p-1)<.03;text(d?'Balanced: resultant force is zero':p>1?'Resultant force outwards':'Resultant force inwards',f*.6,f*1.4,f,'#fff','left')}
+  const d=Math.abs(p-1)<.03;text(this.ask(s)?'Resultant force: ?':d?'Balanced: resultant force is zero':p>1?'Resultant force outwards':'Resultant force inwards',f*.6,f*1.4,f,'#fff','left')}
 };
 
 // ---- where the elements are made ----

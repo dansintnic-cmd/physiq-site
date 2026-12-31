@@ -290,7 +290,9 @@ const KID=25, MAT=.6, SPR=3675, kid=(h,t)=>{
  t=t%(2*half);if(t>half) t=2*half-t;
  const fly=t<=a,q=t-a,x=fly?0:x0*(1-Math.cos(w*q))+v/w*Math.sin(w*q),u=fly?G*t:x0*w*Math.sin(w*q)+v*Math.cos(w*q),y=fly?MAT+h-G*t*t/2:MAT-x;
  return {y,x,k:KID*u*u/2,p:KID*G*y,e:SPR*x*x/2,half,touch:a,total:KID*G*(MAT+h)}};
+// on the first way down the elastic potential store is hidden, until the student has said where the energy went
 const bounce={
+ hid:s=>s.got.size===1&&(s.stop&&s.run||!!s.low),
  fresh:()=>({h:.8,t:0,run:false,done:false,said:null,got:new Set()}),
  any:s=>s.got.size>0,
  end:s=>s.got.size===1&&s.stop?kid(s.h,0).half:2*kid(s.h,0).half,
@@ -302,7 +304,7 @@ const bounce={
  say(s){
   const h=hit(s.said),q=kid(s.h,0);
   if(s.run) return h+(s.said===null?'Her gravitational potential store goes down and her kinetic store fills.':s.got.size>1?'She pushed down hard with her legs, which did work on the trampoline.':'The stretched springs hold the energy. As they pull the mat back up, it is transferred to her kinetic store again.');
-  if(!s.got.size) return 'A child of mass <b>25 kg</b> is at the top of a bounce, with her feet 0.8 m above the mat. Watch <b>three</b> energy stores as she comes down.';
+  if(!s.got.size) return 'A child of mass <b>25 kg</b> is at the top of a bounce, with her feet 0.8 m above the mat. Watch her energy stores as she comes down. One of them is <b>hidden</b> for now.';
   if(!s.done) return `Her feet are ${one(s.h)} m above the mat at the top of the bounce. Watch one full bounce.`;
   if(s.said!==null&&s.got.size===1) return 'She is back where she started. Energy went from gravitational potential to kinetic to elastic potential, and back again. The <b>total was 343 J the whole time</b>.';
   if(s.said!==null&&s.h===1.2) return h+'The trampoline can only give back the energy it was given. To go 0.4 m higher she needs 25 × 9.8 × 0.4 = <b>98 J</b> more, transferred from the chemical store in her muscles when she pushes with her legs.';
@@ -315,11 +317,11 @@ const bounce={
   return ['Next: the cricket ball',()=>go('bat')]},
  controls(s){return s.got.has(1.2)?{sliders:[{label:'Height above the mat',min:.4,max:1.2,step:.2,value:s.h,text:one(s.h)+' m',off:s.run,set:v=>{s.h=Math.round(v*10)/10;reset(s);show()}}]}:{}},
  step(s,dt){if(!s.run) return false;if(s.stop){const q=kid(s.h,0).half;s.t=still.matches?q:Math.min(q,s.t+dt/4);if(s.t>=q){s.run=false;s.low=true;show()}return true}return clocked(s,dt,2*kid(s.h,0).half,4)},
- meter:s=>[whole(kid(s.h,s.t).e)+' J','in the elastic potential store','A child bouncing on a trampoline, with a bar for each energy store.'],
+ meter:s=>[(bounce.hid(s)?'?':whole(kid(s.h,s.t).e))+' J','in the elastic potential store','A child bouncing on a trampoline, with a bar for each energy store.'],
  keys:()=>[['gpe','Gravitational potential store',1],['ke','Kinetic store',1],['epe','Elastic potential store',1],['','Slowed down four times']],
- table(s){const q=kid(s.h,0),seen=s.done||s.got.size>1&&!s.run?9:s.t,row=(n,t)=>{const k=kid(s.h,t);const P=Math.round(k.p),E=Math.round(k.e),A=Math.round(k.total);return {c:[n,P,A-P-E,E,A],on:Math.abs(s.t-t)<1e-6}};
+ table(s){const q=kid(s.h,0),seen=s.done||s.got.size>1&&!s.run?9:s.t,row=(n,t)=>{const k=kid(s.h,t);const P=Math.round(k.p),E=Math.round(k.e),A=Math.round(k.total);return {c:[n,P,A-P-E,bounce.hid(s)&&t===q.half?'?':E,A],on:Math.abs(s.t-t)<1e-6}};
   return [`Feet ${one(s.h)} m above the mat at the top`,['Moment','Gravitational potential (J)','Kinetic (J)','Elastic potential (J)','Total (J)'],s.got.size?[['Top of the bounce',0],['Feet touch the mat',q.touch],['Lowest point',q.half]].filter(r=>r[1]<=seen+1e-9).map(r=>row(...r)):[]]},
- graph(s){const f=k=>trace(t=>kid(s.h,t)[k],s.t,1,120),on=s.t>0,E=kid(s.h,0).total;return {X:[0,1.4,.2],Y:[0,500,100],dx:1,xt:'Time (s)',yt:'Energy (J)',curves:on?[{p:[[0,E],[s.t,E]],c:'ink',w:2,dash:true},{p:f('p'),c:'gpe',w:3},{p:f('k'),c:'ke',w:3},{p:f('e'),c:'epe',w:3}]:[],tags:on?[[0,E,'Total','ink','start',6,-6]]:[],alt:'The gravitational potential store goes down as the kinetic store fills. The elastic potential store peaks at the lowest point. The total is flat.'}},
+ graph(s){const f=k=>trace(t=>kid(s.h,t)[k],s.t,1,120),on=s.t>0,E=kid(s.h,0).total;return {X:[0,1.4,.2],Y:[0,500,100],dx:1,xt:'Time (s)',yt:'Energy (J)',curves:on?[{p:[[0,E],[s.t,E]],c:'ink',w:2,dash:true},{p:f('p'),c:'gpe',w:3},{p:f('k'),c:'ke',w:3},...(bounce.hid(s)?[]:[{p:f('e'),c:'epe',w:3}])]:[],tags:on?[[0,E,'Total','ink','start',6,-6]]:[],alt:'The gravitational potential store goes down as the kinetic store fills. The elastic potential store peaks at the lowest point. The total is flat.'}},
  draw(s){
   const f=size(),sw=W*.5,gd=H-f*1.2,q=kid(s.h,s.t),k=(gd-f*1.2)/2.95,y=m=>gd-m*k,cx=sw*.46,my=y(MAT),a=sw*.1,b=sw*.82;
   g.fillStyle=C.sky;g.fillRect(0,0,sw,H);g.fillStyle=C.leaf;g.fillRect(0,gd,sw,H-gd);
@@ -327,7 +329,7 @@ const bounce={
   const m=y(MAT-q.x),d=k*.2;for(const [x,z,u] of [[a,cx-d*1.7,1],[b,cx+d*1.7,-1]]){const P=[[x,my]];for(let i=1;i<8;i++) P.push([x+(z-x)*i/8,my+(m-my)*i/8+(i%2?1:-1)*k*.035]);P.push([z,m]);path(P,C.epe,2.5)}
   path([[cx-d*1.7,m],[cx+d*1.7,m]],C.ink,4);
   child(cx,y(q.y),k*1.2);path([[sw*.93,y(MAT)],[sw*.93,y(MAT+s.h)]],C.soft,1.5);for(const v of [MAT,MAT+s.h]) path([[sw*.91,y(v)],[sw*.95,y(v)]],C.soft,1.5);text(one(s.h)+' m',sw*.9,y(MAT+s.h/2)+f*.35,f,C.soft,'right');
-  bars(W*.54,W*.44,[['gpe',q.p],['ke',q.k],['epe',q.e]],q.total,whole,' J',460)}
+  bars(W*.54,W*.44,[['gpe',q.p],['ke',q.k],['epe',bounce.hid(s)?null:q.e]],q.total,whole,' J',460)}
 };
 function child(x,y,z){
  // x is the middle and y is where the feet are; z is her height

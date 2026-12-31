@@ -188,7 +188,7 @@ function graph(){
 }
 function show(){
  const q=V.ask?V.ask(s):null;
- $('msg').innerHTML=(q?q.q:V.say(s)).replace(/(\d) (?=(A|V|C|Ω|N|kg|nm|km|cm|m|m\/s|m\/s²)(?![a-z]))/g,'$1\u00a0');
+ $('msg').innerHTML=(q?q.q:V.say(s)).replace(/(\d) (?=(A|V|C|Ω|N|kg|nm|km|cm|m|m\/s|m\/s²)(?![a-z]))/g,'$1\u00a0').replace(/(\d)[ \u2009\u202f](?=\d{3}(?!\d))/g,'$1\u00a0');
  $('k-sine').style.display=q?'none':'';$('k-spiky').style.display=q?'':'none';
  $('ask').hidden=!q;
  $('ask').replaceChildren(...(q?q.a:[]).map(([t,w])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{q.then(w===q.right,w);show();if(document.activeElement===document.body) $('main').focus({preventScroll:true})};return b}));
@@ -229,6 +229,8 @@ const STOPS=[0,3,OPEN,OPEN+1.7,30], NAMES=['Just jumped','Speeding up','Terminal
 const now=s=>{const w=735,end=!s.run&&{2:55,4:5}[s.at],d=end?735:five(kAt(s.t)*s.v*s.v);return {w,d,r:w-d,v:end||s.v}};
 const way=r=>r===0?'0':num(Math.abs(r))+(r>0?' down':' up');
 
+// from the jump until the first question is answered, the resultant force is not shown
+const unsure=s=>s.said[1]===undefined&&(s.at===1||s.run&&s.at===0);
 const jump={
  fresh:()=>({pick:'force',t:0,v:0,at:0,run:false,said:[],rows:[],trace:[[0,0,0]]}),
  any:s=>s.rows.length>0,
@@ -243,7 +245,7 @@ const jump={
   return null},
  say(s){
   const n=now(s),h=hit(s.said[s.at-1]);
-  if(s.run) return s.t<3?'Her weight is much greater than the air resistance, so she accelerates downwards.':s.t<OPEN?h+'Her weight is still greater than the air resistance. The resultant force is <b>smaller but still downwards</b>, so she is still speeding up, but less quickly.':s.t<21.7?h+'The parachute has a very large area. The air resistance is now greater than her weight, so the resultant force is upwards. She is <b>still moving down</b>, but slowing.':h+'Air resistance depends on speed. As she slows down it gets smaller, until it matches her weight again.';
+  if(s.run) return s.t<3?'Her weight stays the same. Watch what the <b>air resistance</b> does as she falls.':s.t<OPEN?h+'Her weight is still greater than the air resistance. The resultant force is <b>smaller but still downwards</b>, so she is still speeding up, but less quickly.':s.t<21.7?h+'The parachute has a very large area. The air resistance is now greater than her weight, so the resultant force is upwards. She is <b>still moving down</b>, but slowing.':h+'Air resistance depends on speed. As she slows down it gets smaller, until it matches her weight again.';
   if(!s.rows.length) return 'A skydiver is about to jump. With her kit she has a mass of 75 kg and a weight of 735 N. Watch the two forces on her as she falls.';
   if(s.at===0) return 'She is hardly moving, so there is almost no air resistance. The resultant force is her full weight, and she accelerates at <b>9.8 m/s²</b>.';
   if(s.at===2) return (still.matches?h+'She kept speeding up until now. ':'')+'The air resistance is equal to her weight, so the <b>resultant force is zero</b>. She falls at a constant velocity of 55 m/s. This is her <b>terminal velocity</b>.';
@@ -266,12 +268,12 @@ const jump={
  meter(s){const n=now(s);return [(n.v<10?n.v.toFixed(1).replace('.0',''):Math.round(n.v))+' m/s','downwards, after '+s.t.toFixed(s.run?0:s.t%1?1:0)+' s','A skydiver falling, with a diagram of the two forces on her.']},
  keys:()=>[['weight','Weight',1],['drag','Air resistance',1],['go','Velocity (dashed)',1],['','Force arrows are to scale']],
  tag:'The velocity–time graph is '+TRIPLE,
- table:s=>['Her weight is 735 N for the whole fall',['Stage','Velocity (m/s)','Air resistance (N)','Resultant force (N)','What she is doing'],s.rows.map(r=>({c:[NAMES[r.i],r.v?Math.round(r.v):0,num(r.d),way(r.r),['Accelerating','Still accelerating','Constant velocity','Decelerating','Constant velocity'][r.i]],on:!s.run&&r.i===s.at}))],
+ table:s=>['Her weight is 735 N for the whole fall',['Stage','Velocity (m/s)','Air resistance (N)','Resultant force (N)','What she is doing'],s.rows.map(r=>r.i===1&&unsure(s)?{c:['After 3 seconds',Math.round(r.v),num(r.d),'?','?'],on:!s.run}:({c:[NAMES[r.i],r.v?Math.round(r.v):0,num(r.d),way(r.r),['Accelerating','Still accelerating','Constant velocity','Decelerating','Constant velocity'][r.i]],on:!s.run&&r.i===s.at}))],
  graph(s){
   const X=[0,30,5],xt='Time (s)',L=s.trace;
   if(s.pick==='speed') return {X,Y:[0,60,10],xt,yt:'Velocity downwards (m/s)',curves:[{p:L.map(p=>[p[0],p[1]]),c:'live',w:3}],marks:s.rows.map(r=>[STOPS[r.i],r.v,'ink']),alt:'The line is steep at first, levels off at 55 m/s, then drops to 5 m/s after the parachute opens.'};
   return {X,Y:[0,2500,500],xt,yt:'Force (N)',curves:[{p:[[0,735],[30,735]],c:'weight',w:3},{p:L.map(p=>[p[0],p[2]]),c:'drag',w:3}],marks:s.rows.map(r=>[STOPS[r.i],r.d,'ink']),tags:[[.4,735,'Weight','weight','start',0,-8],...(s.t>9?[[8,300,'Air resistance','drag','start']]:[])],alt:'Weight is constant. Air resistance grows until it equals the weight, jumps when the parachute opens, then falls back to equal the weight.'}},
- draw(s){const n=now(s);fall({v:n.v,w:n.w,d:n.d,pose:'flat',chute:s.t<=OPEN?0:Math.min(1,(s.t-OPEN)/2.4),run:s.run,top:2300,box:s.rows.length>0})}
+ draw(s){const n=now(s);fall({v:n.v,w:n.w,d:n.d,pose:'flat',chute:s.t<=OPEN?0:Math.min(1,(s.t-OPEN)/2.4),run:s.run,top:2300,box:s.rows.length>0,hide:unsure(s)})}
 };
 
 // ---- picture: sky and skydiver on the left, force diagram on the right ----
@@ -292,7 +294,7 @@ function person(x,y,z,pose,chute){
  else{// face down, arms and legs spread
   L([[z*.55,0],[z*.95,-z*.4]],z*.15,C.suit);L([[-z*.45,0],[-z*.95,-z*.1],[-z*1.25,-z*.55]],z*.18,C.suit);L([[-z*.4,0],[z*.5,0]],z*.4,C.suit);L([[z*.45,0],[z*.85,z*.02]],z*.13,C.suit);disc(z*.92,-z*.06,z*.24,C.helmet)}
  g.restore()}
-function fall({v,w,d,pose,chute,run,top,box}){
+function fall({v,w,d,pose,chute,run,top,box,hide=false}){
  const f=size(),sw=W*.5,cy=chute>0?H*.66:H*.5,z=Math.min(H*.115,W*.055);
  g.fillStyle=C.sky;g.fillRect(0,0,sw,H);
  const dt=Math.min(.05,clock-then0);then0=clock;if(run) drift+=dt*v*.022;
@@ -308,7 +310,7 @@ function fall({v,w,d,pose,chute,run,top,box}){
  const wd=w*k,ad=d*k;arrow(x,by+b/2,x,by+b/2+wd,C.weight,5);if(ad>min) arrow(x,by-b/2,x,by-b/2-ad,C.drag,5);
  text('Weight '+w+' N',x+f*.8,by+b/2+Math.min(wd*.7,H*.35),f,C.weight,'left');
  text(d?'Air resistance':'No air',x-f*.8,Math.max(f*1.4,by-b/2-ad*.5-f*.1),f,C.drag,'right');text(d?num(d)+' N':'resistance yet',x-f*.8,Math.max(f*2.6,by-b/2-ad*.5+f*1.1),f,C.drag,'right');
- const r=w-d;text('Resultant force',W-f*.6,f*1.4,f,C.ink,'right');text(r?num(Math.abs(r))+' N '+(r>0?'down':'up'):'zero',W-f*.6,f*2.6,f,C.ink,'right');
+ const r=w-d;text('Resultant force',W-f*.6,f*1.4,f,C.ink,'right');text(hide?'?':r?num(Math.abs(r))+' N '+(r>0?'down':'up'):'zero',W-f*.6,f*2.6,f,C.ink,'right');
 }
 
 // ---- who falls faster: change her weight or her position ----
@@ -346,8 +348,8 @@ const who={
  keys:()=>[['weight','Weight',1],['drag','Air resistance',1],['go','Velocity (dashed)',1],['','Force arrows are to scale']],
  table:s=>['Results at terminal velocity',['Mass (kg)','Position','Weight (N)','Air resistance (N)','Terminal velocity (m/s)'],[...s.got.values()].map(r=>({c:[r.m,r.p==='flat'?'Flat':'Head first',num(Math.round(r.m*G)),num(Math.round(r.m*G)),Math.round(vt(r.m,r.p))],on:s.done&&r.m===s.m&&r.p===s.p}))],
  graph(s){
-  const line=p=>Array.from({length:51},(_,i)=>[i*2,K[p]*i*i*4]).filter(q=>q[1]<=1200),both=s.p==='head'||[...s.got.values()].some(r=>r.p==='head'),w=s.m*G;
-  return {X:[0,100,20],Y:[0,1200,200],xt:'Speed (m/s)',yt:'Force (N)',curves:[{p:[[0,w],[100,w]],c:'weight',w:3},{p:line('flat'),c:'drag',w:s.p==='flat'?3:1.5},...(both?[{p:line('head'),c:'drag',w:s.p==='head'?3:1.5,dash:s.p!=='head'}]:[])],
+  const line=p=>Array.from({length:51},(_,i)=>[i*2,K[p]*i*i*4]).filter(q=>q[1]<=1200),had=[...s.got.values()].some(r=>r.p==='head'),wait=!!this.ask(s),both=had||s.p==='head'&&!wait,w=(wait?75:s.m)*G;
+  return {X:[0,100,20],Y:[0,1200,200],xt:'Speed (m/s)',yt:'Force (N)',curves:[{p:[[0,w],[100,w]],c:'weight',w:3},{p:line('flat'),c:'drag',w:s.p==='flat'||!both?3:1.5},...(both?[{p:line('head'),c:'drag',w:s.p==='head'?3:1.5,dash:s.p!=='head'}]:[])],
    marks:[...[...s.got.values()].map(r=>[vt(r.m,r.p),r.m*G,'soft']),...(s.run||s.done?[[s.v,K[s.p]*s.v*s.v,'ink']]:[])],
    tags:[[1,w,'Weight '+Math.round(w)+' N','weight','start',0,-8],both?[36,K.flat*1296,'Flat','drag','end',-8]:[36,K.flat*1296,'Air resistance','drag','end',-8],...(both?[[62,K.head*3844,'Head first','drag','start',10,6]]:[])],alt:'Air resistance rises more and more steeply with speed. Terminal velocity is where it crosses the weight line.'}},
  draw(s){const w=Math.round(s.m*G);fall({v:s.v,w,d:s.done?w:Math.min(w,five(K[s.p]*s.v*s.v)),pose:s.p,chute:null,run:s.run||s.done,top:1000,box:s.run||s.done})}
