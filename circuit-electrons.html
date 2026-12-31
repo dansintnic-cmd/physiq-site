@@ -183,11 +183,12 @@ function graph(){
  for(const c of curves) if(c.p.length>1) o+=`<polyline points="${c.p.map(p=>f(x(p[0]))+','+f(y(Math.max(Y[0],Math.min(Y[1],p[1]))))).join(' ')}" fill="none" stroke="var(--${c.c})" stroke-width="${c.w||2.5}" stroke-linejoin="round" ${c.dash?'stroke-dasharray="6 5"':''}/>`;
  for(const [a,b,c] of marks){const q=5*e;o+=`<path d="M${f(x(a)-q)} ${f(y(b)-q)}l${f(2*q)} ${f(2*q)}m0 ${f(-2*q)}l${f(-2*q)} ${f(2*q)}" stroke="var(--${c})" stroke-width="2.5"/>`}
  for(const [a,b,t,c,an='middle',ox=0,oy=0] of tags) o+=tx(x(a)+ox*e,y(b)+oy*e,t,`text-anchor="${an}" style="fill:var(--${c});font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:4px"`);
- el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=o;el.setAttribute('aria-label',`Graph of ${yt} against ${xt}. ${alt}`);
+ el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=o;// the shape of the line is only described once there are results and no question is waiting
+ const told=V.any(s)&&!s.run&&!(V.ask&&V.ask(s));el.setAttribute('aria-label',`Graph of ${yt} against ${xt}.${told&&alt?' '+alt:''}`);
 }
 function show(){
  const q=V.ask?V.ask(s):null;
- $('msg').innerHTML=(q?q.q:V.say(s)).replace(/(\d) (?=(A|V|C|Ω|N|kg|nm|km|cm|m|m\/s|m\/s²)(?![a-z]))/g,'$1\u00a0');
+ $('msg').innerHTML=(q?q.q:V.say(s)).replace(/(\d) (?=(A|V|C|Ω|N|kg|nm|km|cm|m|m\/s|m\/s²)(?![a-z]))/g,'$1\u00a0').replace(/(\d)[ \u2009\u202f](?=\d{3}(?!\d))/g,'$1\u00a0');
  $('k-sine').style.display=q?'none':'';$('k-spiky').style.display=q?'':'none';
  $('ask').hidden=!q;
  $('ask').replaceChildren(...(q?q.a:[]).map(([t,w])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{q.then(w===q.right,w);show();if(document.activeElement===document.body) $('main').focus({preventScroll:true})};return b}));

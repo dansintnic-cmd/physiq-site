@@ -184,7 +184,8 @@ function graph(){
  for(const c of curves) if(c.p.length>1) o+=`<polyline points="${c.p.map(p=>f(x(p[0]))+','+f(y(Math.max(Y[0],Math.min(Y[1],p[1]))))).join(' ')}" fill="none" stroke="var(--${c.c})" stroke-width="${c.w||2.5}" stroke-linejoin="round" ${c.dash?'stroke-dasharray="6 5"':''}/>`;
  for(const [a,b,c] of marks){const q=5*e;o+=`<path d="M${f(x(a)-q)} ${f(y(b)-q)}l${f(2*q)} ${f(2*q)}m0 ${f(-2*q)}l${f(-2*q)} ${f(2*q)}" stroke="var(--${c})" stroke-width="2.5"/>`}
  for(const [a,b,t,c,an='middle',ox=0,oy=0] of tags) o+=tx(x(a)+ox*e,y(b)+oy*e,t,`text-anchor="${an}" style="fill:var(--${c});font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:4px"`);
- el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=o;el.setAttribute('aria-label',`Graph of ${yt} against ${xt}. ${alt}`);
+ el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=o;// the shape of the line is only described once there are results and no question is waiting
+ const told=V.any(s)&&!s.run&&!(V.ask&&V.ask(s));el.setAttribute('aria-label',`Graph of ${yt} against ${xt}.${told&&alt?' '+alt:''}`);
 }
 function show(){
  const q=V.ask?V.ask(s):null;
@@ -271,8 +272,8 @@ const jump={
  table:s=>['Her weight is 735 N for the whole fall',['Stage','Velocity (m/s)','Air resistance (N)','Resultant force (N)','What she is doing'],s.rows.map(r=>r.i===1&&unsure(s)?{c:['After 3 seconds',Math.round(r.v),num(r.d),'?','?'],on:!s.run}:({c:[NAMES[r.i],r.v?Math.round(r.v):0,num(r.d),way(r.r),['Accelerating','Still accelerating','Constant velocity','Decelerating','Constant velocity'][r.i]],on:!s.run&&r.i===s.at}))],
  graph(s){
   const X=[0,30,5],xt='Time (s)',L=s.trace;
-  if(s.pick==='speed') return {X,Y:[0,60,10],xt,yt:'Velocity downwards (m/s)',curves:[{p:L.map(p=>[p[0],p[1]]),c:'live',w:3}],marks:s.rows.map(r=>[STOPS[r.i],r.v,'ink']),alt:'The line is steep at first, levels off at 55 m/s, then drops to 5 m/s after the parachute opens.'};
-  return {X,Y:[0,2500,500],xt,yt:'Force (N)',curves:[{p:[[0,735],[30,735]],c:'weight',w:3},{p:L.map(p=>[p[0],p[2]]),c:'drag',w:3}],marks:s.rows.map(r=>[STOPS[r.i],r.d,'ink']),tags:[[.4,735,'Weight','weight','start',0,-8],...(s.t>9?[[8,300,'Air resistance','drag','start']]:[])],alt:'Weight is constant. Air resistance grows until it equals the weight, jumps when the parachute opens, then falls back to equal the weight.'}},
+  if(s.pick==='speed') return {X,Y:[0,60,10],xt,yt:'Velocity downwards (m/s)',curves:[{p:L.map(p=>[p[0],p[1]]),c:'live',w:3}],marks:s.rows.map(r=>[STOPS[r.i],r.v,'ink']),alt:s.at<4?'':'The line is steep at first, levels off at 55 m/s, then drops to 5 m/s after the parachute opens.'};
+  return {X,Y:[0,2500,500],xt,yt:'Force (N)',curves:[{p:[[0,735],[30,735]],c:'weight',w:3},{p:L.map(p=>[p[0],p[2]]),c:'drag',w:3}],marks:s.rows.map(r=>[STOPS[r.i],r.d,'ink']),tags:[[.4,735,'Weight','weight','start',0,-8],...(s.t>9?[[8,300,'Air resistance','drag','start']]:[])],alt:s.at<4?'':'Weight is constant. Air resistance grows until it equals the weight, jumps when the parachute opens, then falls back to equal the weight.'}},
  draw(s){const n=now(s);fall({v:n.v,w:n.w,d:n.d,pose:'flat',chute:s.t<=OPEN?0:Math.min(1,(s.t-OPEN)/2.4),run:s.run,top:2300,box:s.rows.length>0,hide:unsure(s)})}
 };
 

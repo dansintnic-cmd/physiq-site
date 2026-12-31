@@ -184,7 +184,8 @@ function graph(){
  for(const c of curves) if(c.p.length>1) o+=`<polyline points="${c.p.map(p=>f(x(p[0]))+','+f(y(Math.max(Y[0],Math.min(Y[1],p[1]))))).join(' ')}" fill="none" stroke="var(--${c.c})" stroke-width="${c.w||2.5}" stroke-linejoin="round" ${c.dash?'stroke-dasharray="6 5"':''}/>`;
  for(const [a,b,c] of marks){const q=5*e;o+=`<path d="M${f(x(a)-q)} ${f(y(b)-q)}l${f(2*q)} ${f(2*q)}m0 ${f(-2*q)}l${f(-2*q)} ${f(2*q)}" stroke="var(--${c})" stroke-width="2.5"/>`}
  for(const [a,b,t,c,an='middle',ox=0,oy=0] of tags) o+=tx(x(a)+ox*e,y(b)+oy*e,t,`text-anchor="${an}" style="fill:var(--${c});font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:4px"`);
- el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=o;el.setAttribute('aria-label',`Graph of ${yt} against ${xt}. ${alt}`);
+ el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=o;// the shape of the line is only described once there are results and no question is waiting
+ const told=V.any(s)&&!s.run&&!(V.ask&&V.ask(s));el.setAttribute('aria-label',`Graph of ${yt} against ${xt}.${told&&alt?' '+alt:''}`);
 }
 function show(){
  const q=V.ask?V.ask(s):null;
@@ -322,7 +323,7 @@ const bounce={
  keys:()=>[['gpe','Gravitational potential store',1],['ke','Kinetic store',1],['epe','Elastic potential store',1],['','Slowed down four times']],
  table(s){const q=kid(s.h,0),seen=s.done||s.got.size>1&&!s.run?9:s.t,row=(n,t)=>{const k=kid(s.h,t);const P=Math.round(k.p),E=Math.round(k.e),A=Math.round(k.total);return {c:[n,P,A-P-E,bounce.hid(s)&&t===q.half?'?':E,A],on:Math.abs(s.t-t)<1e-6}};
   return [`Feet ${one(s.h)} m above the mat at the top`,['Moment','Gravitational potential (J)','Kinetic (J)','Elastic potential (J)','Total (J)'],s.got.size?[['Top of the bounce',0],['Feet touch the mat',q.touch],['Lowest point',q.half]].filter(r=>r[1]<=seen+1e-9).map(r=>row(...r)):[]]},
- graph(s){const f=k=>trace(t=>kid(s.h,t)[k],s.t,1,120),on=s.t>0,E=kid(s.h,0).total;return {X:[0,1.4,.2],Y:[0,500,100],dx:1,xt:'Time (s)',yt:'Energy (J)',curves:on?[{p:[[0,E],[s.t,E]],c:'ink',w:2,dash:true},{p:f('p'),c:'gpe',w:3},{p:f('k'),c:'ke',w:3},...(bounce.hid(s)?[]:[{p:f('e'),c:'epe',w:3}])]:[],tags:on?[[0,E,'Total','ink','start',6,-6]]:[],alt:'The gravitational potential store goes down as the kinetic store fills. The elastic potential store peaks at the lowest point. The total is flat.'}},
+ graph(s){const f=k=>trace(t=>kid(s.h,t)[k],s.t,1,120),on=s.t>0,E=kid(s.h,0).total;return {X:[0,1.4,.2],Y:[0,500,100],dx:1,xt:'Time (s)',yt:'Energy (J)',curves:on?[{p:[[0,E],[s.t,E]],c:'ink',w:2,dash:true},{p:f('p'),c:'gpe',w:3},{p:f('k'),c:'ke',w:3},...(bounce.hid(s)?[]:[{p:f('e'),c:'epe',w:3}])]:[],tags:on?[[0,E,'Total','ink','start',6,-6]]:[],alt:!s.done?'':'The gravitational potential store goes down as the kinetic store fills. The elastic potential store peaks at the lowest point. The total is flat.'}},
  draw(s){
   const f=size(),sw=W*.5,gd=H-f*1.2,q=kid(s.h,s.t),k=(gd-f*1.2)/2.95,y=m=>gd-m*k,cx=sw*.46,my=y(MAT),a=sw*.1,b=sw*.82;
   g.fillStyle=C.sky;g.fillRect(0,0,sw,H);g.fillStyle=C.leaf;g.fillRect(0,gd,sw,H-gd);
