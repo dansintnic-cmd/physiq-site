@@ -353,29 +353,50 @@ function mix(st,S){
  else if(A&&Math.max(a,t)>t&&A.max>=SETS.downMarks&&A.got/A.max<SETS.downAt){const hi=Math.max(a,t),d=Math.min(SETS.shift,sh[hi]);sh[hi]-=d;sh[t]+=d;note='down'}
  return{sh,note,t,a}}
 const lastGo=(hist,id)=>{for(let i=hist.length-1;i>=0;i--){const x=hist[i].qs.find(x=>x.id===id&&!x.skip);if(x)return{t:hist[i].t,got:x.got.reduce((a,b)=>a+(b||0),0)}}return null};
-/* choose(bank, student, saved sets, tracker mastery by spec point, now, {marks, focus: a spec point, n: set number, with: questions already in the set})
+/* choose(bank, student, saved sets, tracker mastery by spec point, now, {marks, focus: a spec point, eq: a drill equation id (questions that use it), fresh: never a question done in the last three weeks, n: set number, with: questions already in the set})
    -> {qs:[{id,why:[code,detail]}], marks, sh, note} */
 function choose(bank,st,hist,M,now,o={}){
  const B=o.marks||25,S=stats(bank,hist,now),mx=mix(st,S),sh=mx.sh,all=pool(bank,st),got=[0,0,0],picked=[],used={},usedU={},seenNow={};let total=0,six=false;
  const clash=q=>[...picked,...(o.with||[])].some(x=>(x.not||[]).includes(q.id)||(q.not||[]).includes(x.id));
  const loss=(o,k)=>o[k]&&o[k].max>=2?Math.min(1,o[k].lost/o[k].max):0;
  const pNeed=sp=>(1+SETS.trackW*(1-((M[sp]||{}).m||0))+SETS.lossW*loss(S.sp,sp))*(hist.length&&((S.sp[sp]||{}).max||0)+(seenNow[sp]||0)<RANGE.seen?SETS.cover:1),kNeed=k=>1+loss(S.kind,k);
- const need=q=>o.focus?q.parts.filter(p=>p.sp===o.focus).reduce((a,p)=>a+p.m,0)/qMarks(q):q.parts.reduce((a,p)=>a+p.m*pNeed(p.sp)*kNeed(p.k),0)/qMarks(q);
+ const need=q=>o.eq?q.parts.filter((p,i)=>eqsOf(q)[i].includes(o.eq)).reduce((a,p)=>a+p.m,0)/qMarks(q):o.focus?q.parts.filter(p=>p.sp===o.focus).reduce((a,p)=>a+p.m,0)/qMarks(q):q.parts.reduce((a,p)=>a+p.m*pNeed(p.sp)*kNeed(p.k),0)/qMarks(q);
  const fresh=(q,relax)=>{const l=lastGo(hist,q.id);if(!l)return 1;const d=(now-l.t)/DAYMS;if(d<SETS.again)return relax?.05:0;return 1-l.got/qMarks(q)>=SETS.retry?.8:.15};
  const jit=q=>{let h=(o.n||hist.length)*7;for(const c of q.id)h=(h*31+c.charCodeAt(0))%997;return 1+h/997*.08};
- for(const relax of[false,true]){
+ for(const relax of o.fresh?[false]:[false,true]){
   for(;;){const left=B-total;if(left<=1)break;
-   const c=all.filter(q=>!picked.includes(q)&&!clash(q)&&qMarks(q)<=left+2&&!(six&&q.parts.some(p=>p.k==='s'))&&(!o.focus||need(q)>0)).map(q=>{const l=LV.indexOf(q.lvl),d=sh[l]*B-got[l];
-    return[need(q)*fresh(q,relax)*SETS.repeat**(used[mainSp(q)]||0)*SETS.unit**(usedU[unitOf(q)]||0)*(o.focus?1:d>0?1+3*d/B:sh[l]>0?.15:.02)*jit(q),q]}).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0])[0];
+   const c=all.filter(q=>!picked.includes(q)&&!clash(q)&&qMarks(q)<=left+2&&!(six&&q.parts.some(p=>p.k==='s'))&&(!(o.focus||o.eq)||need(q)>0)).map(q=>{const l=LV.indexOf(q.lvl),d=sh[l]*B-got[l];
+    return[need(q)*fresh(q,relax)*SETS.repeat**(used[mainSp(q)]||0)*SETS.unit**(usedU[unitOf(q)]||0)*(o.focus||o.eq?(o.eq&&sh[l]<=0?.1:1):d>0?1+3*d/B:sh[l]>0?.15:.02)*jit(q),q]}).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0])[0];
    if(!c)break;const q=c[1];picked.push(q);total+=qMarks(q);got[LV.indexOf(q.lvl)]+=qMarks(q);used[mainSp(q)]=(used[mainSp(q)]||0)+1;usedU[unitOf(q)]=(usedU[unitOf(q)]||0)+1;for(const p of q.parts)seenNow[p.sp]=(seenNow[p.sp]||0)+p.m;if(q.parts.some(p=>p.k==='s'))six=true}
-  if(total>=B*.6||o.focus&&picked.length)break}
+  if(total>=B*.6||(o.focus||o.eq)&&picked.length)break}
  const why=q=>{const l=lastGo(hist,q.id),sp=mainSp(q),k=q.parts.map(p=>p.k).find(k=>S.kind[k]&&S.kind[k].max>=4&&loss(S.kind,k)>=.5),m=M[sp]||{},L=LV.indexOf(q.lvl);
-  if(o.focus)return['focus',o.focus];if(l)return['again',l.got+' of '+qMarks(q)];
+  if(o.eq)return['eq',o.eq];if(o.focus)return['focus',o.focus];if(l)return['again',l.got+' of '+qMarks(q)];
   if(S.sp[sp]&&S.sp[sp].max>=3&&loss(S.sp,sp)>=.4)return['lost',sp];if(k)return['kind',k];
   if(m.n>=4&&m.acc<.55)return['record',sp];if(!S.sp[sp]&&hist.length)return['new',sp];
   if(mx.t>=0&&L===Math.max(mx.a,mx.t)&&L>mx.t)return['aim',q.lvl];if(mx.t>=0&&L===mx.t)return['target',q.lvl];if(mx.t>=0&&L<mx.t)return['secure',q.lvl];return['cover',sp]};
  picked.sort((a,b)=>LV.indexOf(a.lvl)-LV.indexOf(b.lvl)||qMarks(a)-qMarks(b));
  return{qs:picked.map(q=>({id:q.id,why:why(q)})),marks:total,sh,note:mx.note}}
+/* ---------- which equation drill goes with a calculation part ----------
+   Ids are the equation drill's own (EQSP in the tracker's tracker.js). A part can carry its own list as p.eq; otherwise it is worked out
+   from the spec point and the working in the mark scheme. Only calculation, rearranging and unit-change parts have one. */
+/* parts where the rule below would pick the wrong equation: question id + part letter */
+const EQFIX={'P1-05b':['Ee'],'P1-23a':['Ee'],'P1-16b':[],'P1-24a':[],'P1-24c':[],'P1-25a':['Ek','PE'],'P1-29a':['shc','PE'],'P2-02b':['PVI'],'P2-23b':['PVI'],'P2-10b':['EQV'],'P2-28a':['EQV'],'P2-28c':['EPt'],'P2-25a':[],'P3-10a':['EPt'],'P3-12b':['EPt'],'P3-22c':['EPt']};
+const eqsOf=q=>q.parts.map((p,i)=>EQFIX[q.id+'abcdefgh'[i]]||eqOf(p));
+function eqOf(p){if(p.eq)return[].concat(p.eq);if(!'cru'.includes(p.k))return[];const T=p.t+' '+p.ms.join(' '),has=r=>r.test(T),o=[];
+ switch(p.sp){
+  case'4.1.1.2':if(has(/spring|extension|stretch|elastic/i))o.push('Ee');if(has(/9\.8/))o.push('Ep');if(has(/0\.5 × [\d.]+ × [\d.]+²|v²|kinetic/i))o.push('Ek');break;
+  case'4.1.1.3':case'4.3.2.2':if(has(/×|÷/))o.push('shc');break;
+  case'4.1.1.4':o.push('PE');break;
+  case'4.1.2.2':o.push(has(/ W\b|power/i)?'effP':'effE');break;
+  case'4.2.1.2':o.push('QIt');break;
+  case'4.2.1.3':o.push('VIR');break;
+  case'4.2.2':if(has(/÷|×/))o.push('VIR');break;
+  case'4.2.4.1':case'4.2.4.3':if(has(/%/))break;o.push(has(/²/)?'PI2R':has(/J\b/)&&!has(/ V\b/)?'EPt':'PVI');break;
+  case'4.2.4.2':o.push(has(/ C\b|charge/i)&&!has(/ s\b/)?'EQV':'EPt');break;
+  case'4.3.1.1':if(has(/÷|×/)&&has(/g\b|kg/))o.push('rho');break;
+  case'4.3.2.3':if(has(/J\/kg|334 000|2 260 000| L\b/))o.push('mL');else if(has(/ W\b|× \d+$/))o.push('EPt');break;
+  case'4.3.3.2':o.push('pV');break}
+ return o}
 /* ---------- the working-towards grade range ----------
    Grade boundaries: AQA's published boundaries for June 2023 and June 2024, averaged, as a share of the marks.
    P = GCSE Physics 8463 (both papers, 200 marks). C = the two physics papers of Combined Science: Trilogy 8464 (140 marks), on AQA's 9 to 1 paper scale.
@@ -448,12 +469,19 @@ function summary(){const st=stats(BANK,S.hist,now(),1e5),r=gr(),sp={};for(const 
  return{v:1,t:now(),units:[...new Set(Object.keys(st.sp).map(k=>PT[k].unit))],sets:S.hist.length,got:st.got,max:st.max,lvl:Object.fromEntries(Object.entries(st.lvl).map(([k,o])=>[k,{got:o.got,max:o.max}])),sp,
   range:r.ready?{lo:r.lo,hi:r.hi,marks:r.marks,sets:r.sets,source:BOUNDS.src}:null,need:r.ready?[]:r.need.filter(n=>n.have<n.want),shareRange:!!S.shareRange}}
 
+/* the equation drill's equations, by its own ids */
+const EQNAME={Ek:'Kinetic energy',Ep:'Gravitational potential energy',Ee:'Elastic potential energy',shc:'Specific heat capacity',PE:'Power, energy and time',PW:'Power and work done',effE:'Efficiency',effP:'Efficiency',QIt:'Charge, current and time',VIR:'Potential difference, current and resistance',PVI:'Power, potential difference and current',PI2R:'Power, current and resistance',EPt:'Energy, power and time',EQV:'Energy, charge and potential difference',rho:'Density',mL:'Specific latent heat',pV:'Pressure and volume of a gas'};
+const ttl=x=>x.eq&&EQNAME[x.eq]?EQNAME[x.eq]:name(x.focus);
+/* marks from the equation drill on one equation since a time: the drill tags each answer with eq (a list of ids); older answers only have the spec point */
+function drilled(e,since){const o={got:0,max:0};for(const r of getK('physiq-results-v1')||[])if(r&&r.src==='drill'&&r.t>since&&r.end==='done'&&(Array.isArray(r.eq)?r.eq.includes(e):r.sp===eqPoint(e,S.course))){o.got+=r.got||0;o.max+=r.max||0}return o}
 function newSet(o={}){
+ if(o.eq){const r=choose(BANK,S,S.hist,track(),now(),{marks:6,eq:o.eq,fresh:true,n:S.n});if(!r.qs.length)return false;
+  S.cur={n:++S.n,made:now(),stage:'ready',focus:mainSp(QB[r.qs[0].id]),eq:o.eq,note:r.note,qs:r.qs.map(x=>({id:x.id,why:x.why,got:QB[x.id].parts.map(()=>null),rs:QB[x.id].parts.map(()=>''),skip:false}))};tmp={};save();return true}
  if(o.focus){S.off=S.off.filter(x=>x!==o.focus);if(!S.units.includes(PT[o.focus].unit))S.units.push(PT[o.focus].unit)}
  const r=choose(BANK,S,S.hist,track(),now(),{marks:o.focus?12:S.marks,focus:o.focus,n:S.n});
  S.cur={n:++S.n,made:now(),stage:'ready',focus:o.focus||'',note:r.note,qs:r.qs.map(x=>({id:x.id,why:x.why,got:QB[x.id].parts.map(()=>null),rs:QB[x.id].parts.map(()=>''),skip:false}))};tmp={};save()}
 function saveSet(send=true){
- const t=now(),c=cur();S.hist.push({n:c.n,t,focus:c.focus,qs:c.qs.map(x=>({id:x.id,got:x.got,why:x.rs,skip:x.skip}))});c.stage='done';c.t=t;save();if(!send)return;
+ const t=now(),c=cur();S.hist.push({n:c.n,t,focus:c.focus,eq:c.eq||'',qs:c.qs.map(x=>({id:x.id,got:x.got,why:x.rs,skip:x.skip}))});c.stage='done';c.t=t;save();if(!send)return;
  const out=[],seen=new Set();
  for(const x of c.qs){const q=QB[x.id];q.parts.forEach((p,i)=>{if(x.skip){const k=p.sp+p.k;if(!seen.has(k)){seen.add(k);out.push(result({t,src:'test',sp:p.sp,kind:p.k,lvl:lvOf(q,p),end:'skipped'}))}}
   else out.push(result({t,src:'test',sp:p.sp,kind:p.k,lvl:lvOf(q,p),got:x.got[i],max:p.m,soft:true,mins:Math.round(p.m*12)/10}))})}
@@ -482,7 +510,7 @@ function question(x,n,mode){const q=QB[x.id];
 const marker=(x,p,i)=>`<div class="marks" role="group" aria-label="Marks for this part"><span class="small">Your marks:</span>${Array.from({length:p.m+1},(_,g)=>btn(`mark:${x.id}:${i}:${g}`,g,'',`aria-pressed="${x.got[i]===g}"`)).join('')}</div>
  ${x.got[i]!=null&&x.got[i]<p.m?`<div class="why" role="group" aria-label="What happened"><span class="small soft" style="align-self:center">What happened? (optional)</span>${Object.entries(WHY).filter(([k])=>k!=='slip'||'curg'.includes(p.k)).map(([k,l])=>btn(`why:${x.id}:${i}:${k}`,l,'',`aria-pressed="${x.rs[i]===k}"`)).join('')}</div>`:''}`;
 const name=sp=>PT[sp].name;
-function whyText([c,d],q){return{focus:()=>`Practice on ${name(d)}.`,again:()=>`A second go. Last time you got ${d}.`,lost:()=>`You dropped marks on ${name(d)} in earlier sets.`,kind:()=>`More practice at ${KWORD[d]}.`,
+function whyText([c,d],q){return{eq:()=>`It uses the equation you dropped marks on: ${EQNAME[d].toLowerCase()}.`,focus:()=>`Practice on ${name(d)}.`,again:()=>`A second go. Last time you got ${d}.`,lost:()=>`You dropped marks on ${name(d)} in earlier sets.`,kind:()=>`More practice at ${KWORD[d]}.`,
  record:()=>`Your practice record shows ${name(d)} needs work.`,new:()=>`You haven’t had exam questions on ${name(d)} yet.`,aim:()=>`${d} level, for the grade you’re aiming at.`,target:()=>`${d} level, for your target grade.`,
  secure:()=>`${d} level, to keep the easier marks safe.`,cover:()=>`${q.lvl} level. Covers ${name(d)}.`}[c]()}
 
@@ -509,12 +537,12 @@ setup(){return`<section><div class="top">${KEL.sine}<div><h2>Exam-style question
 week(){
  const c=cur();if(!c){newSet();return V.week()}
  if(c.stage==='ready'){const m=setMarks(c.qs);if(!c.qs.length)return`<section><h2>No questions left to give you</h2><p>Every topic is switched off, or you’ve done all the questions recently. Check the topics in Settings.</p><div class="acts">${btn('go:settings','Open Settings','go')}</div></section>`;
-  return`<section><div class="top">${KEL.sine}<div><h2>${c.focus?`Practice on ${name(c.focus)}`:`Set ${c.n} is ready`}</h2><p><span class="big">${m} marks</span>${c.qs.length} question${c.qs.length>1?'s':''}. About ${MINS[S.marks]&&!c.focus?MINS[S.marks]:Math.round(m*1.4/5)*5} minutes, including marking.</p></div></div>
+  return`<section><div class="top">${KEL.sine}<div><h2>${c.focus?`Practice on ${ttl(c)}`:`Set ${c.n} is ready`}</h2><p><span class="big">${m} marks</span>${c.qs.length} question${c.qs.length>1?'s':''}. About ${MINS[S.marks]&&!c.focus?MINS[S.marks]:Math.round(m*1.4/5)*5} minutes, including marking.</p></div></div>
   <div class="acts">${btn('start','Start','go')}${btn('print','Print the questions')}</div></section>
   <section><h2>How it works</h2><ul class="plain"><li>Answer on paper, without notes, as you would in the exam. It’s about a mark a minute.</li><li>Come back and mark each part with the mark scheme.</li><li>Tell me the marks. Dropped marks decide what’s in the next set.</li></ul></section>
-  <section><h2>Why these questions</h2><p>${c.focus?'These all have marks on the topic you came from.':gradeLine()}</p>${c.note?`<p>${NOTE[c.note]}</p>`:''}<ul class="list">${c.qs.map((x,i)=>`<li><b>${i+1}. ${QB[x.id].title}</b><span>${qMarks(QB[x.id])} marks</span><small>${whyText(x.why,QB[x.id])}</small></li>`).join('')}</ul></section>
+  <section><h2>Why these questions</h2><p>${c.eq?'An exam question that uses the equation you dropped marks on. Your marks here count like any other exam question.':c.focus?'These all have marks on the topic you came from.':gradeLine()}</p>${c.note?`<p>${NOTE[c.note]}</p>`:''}<ul class="list">${c.qs.map((x,i)=>`<li><b>${i+1}. ${QB[x.id].title}</b><span>${qMarks(QB[x.id])} marks</span><small>${whyText(x.why,QB[x.id])}</small></li>`).join('')}</ul></section>
   ${c.focus?'':`<section><h2>Your week</h2>${week()}<p class="soft small">One exam practice day a week, ${DAYS[S.day]}s for you. The other days belong to your flashcards, and rest days stay free.</p></section>`}`}
- if(c.stage==='paper')return`<section><h2>${c.focus?`Practice on ${name(c.focus)}`:`Set ${c.n}`}</h2><p class="noprint">Answer on paper. When you’ve finished, come back and mark it. A skipped question is counted in your record as skipped, and only you see that.</p><p class="soft small">PhysIQ exam-style questions. ${list([...new Set(c.qs.map(x=>UNAME[unitOf(QB[x.id])]))])}. ${setMarks(live())} marks.</p>
+ if(c.stage==='paper')return`<section><h2>${c.focus?`Practice on ${ttl(c)}`:`Set ${c.n}`}</h2><p class="noprint">Answer on paper. When you’ve finished, come back and mark it. A skipped question is counted in your record as skipped, and only you see that.</p><p class="soft small">PhysIQ exam-style questions. ${list([...new Set(c.qs.map(x=>UNAME[unitOf(QB[x.id])]))])}. ${setMarks(live())} marks.</p>
   ${c.qs.map((x,i)=>question(x,i+1,'paper')).join('')}<div class="acts noprint">${btn('tomark','I’ve finished. Mark it','go')}${btn('print','Print the questions')}${btn('back','Back')}</div>${tmp.msg?`<p class="note noprint">${tmp.msg}</p>`:''}</section>`;
  if(c.stage==='mark'){const L=live();if(!L.length){saveSet();return V.week()}const i=Math.min(tmp.i||0,L.length-1),x=L[i],done=x.got.every(g=>g!=null),last=i===L.length-1;
   return`<section><h2>Mark question ${c.qs.indexOf(x)+1}</h2><p class="soft">${i+1} of ${L.length}. Mark it the way an examiner would: only what’s on your paper counts, not what you meant.</p>${question(x,c.qs.indexOf(x)+1,'mark')}
@@ -542,7 +570,7 @@ results(){if(!S.hist.length)return`<section><h2>Nothing marked yet</h2><p>Your m
  <p class="soft small">Strong means three quarters of the marks or more, weak means under half, once there are ${RANGE.judge} marks to judge by. This is from exam-style questions only. Your mastery tracker also counts drills and flashcards.</p></section>
  <div class="two"><section><h2>By level</h2><ul class="list">${LV.filter(l=>o.lvl[l]).map(l=>row(l+' questions',o.lvl[l])).join('')}</ul></section><section><h2>By kind of question</h2><ul class="list">${Object.keys(o.kind).sort((a,b)=>o.kind[a].got/o.kind[a].max-o.kind[b].got/o.kind[b].max).map(k=>row(KINDS[k],o.kind[k])).join('')}</ul></section></div>
  ${whys(o)}
- <section><h2>Each set</h2><ul class="list">${S.hist.map((h,i)=>{const hq=h.qs.filter(x=>QB[x.id]),g=hq.reduce((a,x)=>a+(x.skip?0:x.got.reduce((p,q)=>p+(q||0),0)),0),m=setMarks(hq.filter(x=>!x.skip)),sk=hq.filter(x=>x.skip).length;return`<li><b>${h.focus?name(h.focus):'Set '+h.n}</b><span>${g} of ${m}</span><small>${date(h.t)}${sk?`. ${sk} skipped`:''}</small></li>`}).reverse().join('')}</ul></section>`},
+ <section><h2>Each set</h2><ul class="list">${S.hist.map((h,i)=>{const hq=h.qs.filter(x=>QB[x.id]),g=hq.reduce((a,x)=>a+(x.skip?0:x.got.reduce((p,q)=>p+(q||0),0)),0),m=setMarks(hq.filter(x=>!x.skip)),sk=hq.filter(x=>x.skip).length;return`<li><b>${h.focus?ttl(h):'Set '+h.n}</b><span>${g} of ${m}</span><small>${date(h.t)}${sk?`. ${sk} skipped`:''}</small></li>`}).reverse().join('')}</ul></section>`},
 settings(){return form(false)},
 about(){return`<section><h2>What this is</h2><p>Exam-style questions with mark schemes, written by PhysIQ. They are not past paper questions. It covers ${HERE.length>1?HERE.length+' units: ':'one unit, '}${list(HERE.map(u=>UNAME[u]))}.</p></section>
  <section><h2>How a set is chosen</h2><ul class="plain"><li>Your target grade and the grade you’re aiming for set how hard the questions are. Core questions are the kind that lead up to grade 4, Stretch up to grade 6, and Challenge above that.</li><li>Topics and kinds of question where you’ve dropped marks come up more.</li><li>Your record from the other PhysIQ tools counts too, so a topic you’re weak on there shows up here.</li><li>A question you dropped a lot of marks on comes back after at least three weeks. One you did well on almost never does.</li></ul></section>
@@ -553,14 +581,19 @@ about(){return`<section><h2>What this is</h2><p>Exam-style questions with mark s
 function review(){const c=cur(),h=S.hist[S.hist.length-1],L=live(),o={got:0,max:0},sp={},lv={},rs={};
  for(const x of L){const q=QB[x.id];q.parts.forEach((p,i)=>{const g=x.got[i]||0;o.got+=g;o.max+=p.m;for(const[d,k]of[[sp,p.sp],[lv,lvOf(q,p)]]){d[k]=d[k]||{got:0,max:0};d[k].got+=g;d[k].max+=p.m}if(g<p.m){rs[p.sp]=rs[p.sp]||{};rs[p.sp][x.rs[i]||'none']=(rs[p.sp][x.rs[i]||'none']||0)+p.m-g}})}
  const weak=Object.keys(sp).filter(k=>sp[k].max-sp[k].got>=2||(sp[k].max-sp[k].got)/sp[k].max>=.5).sort((a,b)=>(sp[b].max-sp[b].got)-(sp[a].max-sp[a].got)).slice(0,3),due=nextDue(),ready=now()>=due;
+ const eqL={};for(const x of L){const q=QB[x.id],E=eqsOf(q);q.parts.forEach((p,i)=>{const g=x.got[i]||0;if(g<p.m)for(const e of E[i])eqL[e]=(eqL[e]||0)+(p.m-g)/E[i].length})}
+ const eqs=Object.keys(eqL).filter(e=>EQNAME[e]).sort((a,b)=>eqL[b]-eqL[a]).slice(0,3),dlink=e=>LINKS.drill?`<a class="btn" href="${LINKS.drill}#eq-${e}">Open the drill on this equation</a>`:'';
+ const calc=eqs.length?`<section><h2>Calculations to fix</h2><p class="soft">You dropped marks on working with these equations. Drill the equation first, then try an exam question that uses it.</p><ul class="list">${eqs.map(e=>{const d=drilled(e,c.t||0),n=Math.max(1,Math.round(eqL[e]));
+  return`<li><b>${EQNAME[e]}</b><span>${n} mark${n>1?'s':''} dropped</span><small>${d.max?`Drilled since this set: ${Math.round(d.got)} of ${Math.round(d.max)} marks. Now try it in an exam question.`:`Step 1: five quick questions in the equation drill${LINKS.drill?'':' (open Equation drill and choose this equation)'}. Step 2: an exam question that uses it.`}</small><div class="acts">${d.max?'':dlink(e)}${btn('eqq:'+e,'Try an exam question on it',d.max?'go':'')}</div>${tmp.eqmsg===e?'<small class="warn">You’ve done every exam question on this equation in the last three weeks. It will come back in a later set.</small>':''}</li>`}).join('')}</ul><p class="soft small">Drill scores show in your mastery tracker. They don’t count towards your grade range, which uses exam-style questions only.</p></section>`:'';
  const fix=k=>{const top=Object.entries(rs[k]||{}).sort((a,b)=>b[1]-a[1])[0][0],link=LINKS.cards?` <a href="${LINKS.cards}#sp-${k.replace(/\./g,'-')}">Open the flashcards for it</a>.`:'';
   return top==='know'||top==='none'?`Learn it first, from your flashcards or your notes, then cover the mark scheme and try the part again.${link}`:top==='enough'?'You knew it. Look at how many separate lines the mark scheme has, and write that many points next time.':top==='misread'?'Read the question again slowly and underline what it asks for. The physics was there.':'Redo the working line by line and find the step that slipped.'};
- if(tmp.look)return`<section><h2>${c.focus?name(c.focus):'Set '+c.n}, with mark schemes</h2><div class="acts">${btn('look','Back to my marks','go')}</div>${c.qs.filter(x=>!x.skip).map(x=>question(x,c.qs.indexOf(x)+1,'look')).join('')}<div class="acts">${btn('look','Back to my marks','go')}</div></section>`;
- return`<section><div class="top">${o.max&&o.got/o.max<.5?KEL.spiky:KEL.sine}<div><h2>${c.focus?name(c.focus):'Set '+c.n} is marked</h2><p><span class="big">${o.got} / ${o.max}</span>${LV.filter(l=>lv[l]).map(l=>`${l} questions: ${lv[l].got} of ${lv[l].max}`).join('. ')}.</p></div></div>
+ if(tmp.look)return`<section><h2>${c.focus?ttl(c):'Set '+c.n}, with mark schemes</h2><div class="acts">${btn('look','Back to my marks','go')}</div>${c.qs.filter(x=>!x.skip).map(x=>question(x,c.qs.indexOf(x)+1,'look')).join('')}<div class="acts">${btn('look','Back to my marks','go')}</div></section>`;
+ return`<section><div class="top">${o.max&&o.got/o.max<.5?KEL.spiky:KEL.sine}<div><h2>${c.focus?ttl(c):'Set '+c.n} is marked</h2><p><span class="big">${o.got} / ${o.max}</span>${LV.filter(l=>lv[l]).map(l=>`${l} questions: ${lv[l].got} of ${lv[l].max}`).join('. ')}.</p></div></div>
  <div class="acts">${btn('look','See the questions and mark schemes again')}</div></section>
  <div class="two"><section><h2>Where the marks went</h2><ul class="list">${Object.keys(sp).sort((a,b)=>sp[a].got/sp[a].max-sp[b].got/sp[b].max).map(k=>`<li><b>${name(k)}</b><span>${sp[k].got} of ${sp[k].max}</span><div class="bar"><i style="width:${sp[k].got/sp[k].max*100}%"></i></div></li>`).join('')}</ul>${L.length<c.qs.length?`<p class="soft small">${c.qs.length-L.length} question${c.qs.length-L.length>1?'s':''} skipped.</p>`:''}</section>
  <section><h2>Before the next set</h2>${weak.length?`<ul class="list">${weak.map((k,i)=>`<li><b>${name(k)}</b><span>${sp[k].max-sp[k].got} dropped</span>${i&&fix(k)===fix(weak[i-1])?'<small>The same again.</small>':`<small>${fix(k)}</small>`}</li>`).join('')}</ul>`:'<p>Nothing stands out. Keep your flashcards going.</p>'}
  <h2 style="margin-top:20px">How the next set changes</h2><ul class="plain">${weak.length?`<li>More marks on ${weak.map(name).join(', ').replace(/, ([^,]*)$/,' and $1')}.</li>`:'<li>Topics you haven’t had exam questions on yet come first.</li>'}<li>Questions where you dropped a third of the marks or more come back in three weeks or later, once the mark scheme has faded.</li>${L.length<c.qs.length?'<li>Skipped questions can come up again.</li>':''}</ul></section></div>
+ ${calc}
  ${(()=>{const r=gr();return`<section><h2>Working towards</h2>${r.ready?`<p><b>${gtxt(r).replace('grade','Grade')}</b> on your marks so far. Results shows what it’s based on.</p>`:`<p>${(n=>`A grade range appears after ${RANGE.marks} marks in ${RANGE.sets} sets. You have ${n.have} of ${n.want} marks.`)(r.need[0])}</p>`}<div class="acts">${btn('go:results','See my results by sub-topic')}</div></section>`})()}
  <section><h2>Next</h2>${ready?`<p>It’s ${DAYS[new Date(now()).getDay()]}, and your next set is ready.</p>`:`<p>Your next set opens on ${date(due)}. Until then, the week belongs to your flashcards.</p>${week()}`}<div class="acts">${btn('another',ready?'Open the next set':'Do another set now',ready?'go':'')}</div></section>`}
 function grades(sel){const top=S.tier==='F'?5:9,o=[];for(let n=1;n<=top;n++){if(S.course==='C'){if(n>1)o.push(n+'-'+(n-1));o.push(n+'-'+n)}else o.push(''+n)}
@@ -592,6 +625,7 @@ const DO={
  savemarks(){saveSet(!cur().fake);go('week')},look(){tmp.look=!tmp.look;draw();scrollTo(0,0)},another(){newSet();go('week')},remake(){S.n--;newSet();go('week')},
  go(v){go(v)},unit(u){tmp.unit=u;tmp.state='';draw()},state(k){tmp.state=k;draw()},sp(k){tmp.sp=k;draw();scrollTo(0,0)},
  focus(k){const c=cur();if(c&&(c.stage==='paper'||c.stage==='mark')){tmp.fmsg=1;return draw()}newSet({focus:k});go('week')},
+ eqq(e){if(newSet({eq:e}))go('week');else{tmp.eqmsg=e;draw()}},
  reset(){if(!tmp.sure){tmp.sure=1;return draw()}try{localStorage.removeItem(KEY);localStorage.removeItem(DKEY);localStorage.removeItem(XKEY)}catch(e){}load();view='week';tmp={};draw()},
  /* trial only */
  fake(){const c=cur();if(!c||c.stage==='done'){tmp.msg='This set is already marked. Open the next one first.';return draw()}

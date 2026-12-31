@@ -715,7 +715,7 @@ function markBasic(q,resp){
  if(near(v,q.num)){if(q.want==='std'&&!p.std)return no('Right size, but standard form needs a number from 1 up to 10, times a power of ten.');if(q.want==='plain'&&/×|e/i.test(resp))return no('Right size, but this one asks for the number in full.');return yes}
  const e=v>0?Math.log10(v/q.num):.5;return no(Math.abs(e-Math.round(e))<1e-7?'The digits are right but the power of ten is not.':'')}
 /* one answer in the shared results format */
-const fromBasic=(q,res,o)=>({t:o.t,src:'drill',sp:BY[q.eq]?eqPoint(q.eq,o.course):q.eq,kind:BSK.find(k=>k[0]===q.k)[2],lvl:q.lvl,end:o.end||'done',got:(o.end||'done')==='done'&&res?res.score:0,max:1,help:0,soft:!!q.opts,mins:(o.secs||0)/60});
+const fromBasic=(q,res,o)=>({t:o.t,src:'drill',sp:BY[q.eq]?eqPoint(q.eq,o.course):q.eq,kind:BSK.find(k=>k[0]===q.k)[2],lvl:q.lvl,end:o.end||'done',got:(o.end||'done')==='done'&&res?res.score:0,max:1,help:0,soft:!!q.opts,mins:(o.secs||0)/60,sk:q.k,...(BY[q.eq]?{eq:[q.eq]}:{})});
 /* a skill switched off while most are left on counts as turned down, as in the full drill */
 const basicOff=(set,o)=>{const off=(k,kind)=>({t:o.t,src:'drill',sp:eqPoint(set.eq[0],o.course),kind,end:'off',got:0,max:0}),k=set.b.sk;return k.length<3||!set.eq.length?[]:[...(k.includes('re')?[]:[off('re','r')]),...(k.includes('pre')||k.includes('std')?[]:[off('pre','u')])]};
 
@@ -725,7 +725,18 @@ const eqPoint=(id,course)=>id==='VpIp'&&course!=='P'?'4.2.4.3':EQSP[id];
 function fromDrill(q,res,o){
  const of=m=>/rearr/.test(m)?'r':m==='conv'?'u':'c',end=o.end||'done',pts=[...new Set(q.ids.map(i=>eqPoint(i,o.course)))],by={};
  q.marks.forEach((m,i)=>{const k=of(m[0]);by[k]=by[k]||[0,0];by[k][0]+=end==='done'&&res&&res.got[i]?1:0;by[k][1]++});
- return pts.flatMap(sp=>Object.entries(by).map(([kind,[g,x]])=>({t:o.t,src:'drill',sp,kind,lvl:o.lvl||'Stretch',end,got:g/pts.length,max:x/pts.length,help:0,mins:(o.secs||0)/60*x/q.marks.length/pts.length})))}
+ return pts.flatMap(sp=>Object.entries(by).map(([kind,[g,x]])=>({t:o.t,src:'drill',sp,kind,lvl:o.lvl||'Stretch',end,got:g/pts.length,max:x/pts.length,help:0,mins:(o.secs||0)/60*x/q.marks.length/pts.length,eq:q.ids.filter(i=>eqPoint(i,o.course)===sp)})))}
+/* Equation fluency: how well and how recently each equation has gone in the drill. Kept apart from mastery, which it can only part fill (RULE.drill).
+   ids: the equations on their course. An older answer with no equation on it counts for the skill, and for the equation only when its spec point has just one. */
+const FLU={look:90,judge:6,fluent:.8,weak:.6,days:2,skill:{c:'Using the equation',r:'Rearranging',u:'Changing units',f:'Symbols and units'}};
+function fluency(log,ids,course,now){
+ const at={},eq={},skill={};for(const i of ids)(at[eqPoint(i,course)]=at[eqPoint(i,course)]||[]).push(i);
+ for(const e of log){if(e.src!=='drill'||e.end!=='done'||!(e.max>0)||e.t>now||now-e.t>FLU.look*DAY||!FLU.skill[e.kind])continue;
+  const g=e.got*RULE.help[e.help||0],named=Array.isArray(e.eq)?e.eq.filter(i=>ids.includes(i)):(at[e.sp]||[]).length===1?at[e.sp]:[];if(!named.length&&!at[e.sp])continue;
+  const k=skill[e.kind]=skill[e.kind]||{got:0,max:0};k.got+=g;k.max+=e.max;
+  for(const i of named){const o=eq[i]=eq[i]||{got:0,max:0,days:{},last:0};o.got+=g/named.length;o.max+=e.max/named.length;o.days[dayOf(e.t)]=1;o.last=Math.max(o.last,e.t)}}
+ for(const o of Object.values(eq)){const a=o.got/o.max;o.days=Object.keys(o.days).length;o.state=o.max<FLU.judge-1e-9?'few':a>=FLU.fluent-1e-9?o.days>=FLU.days?'fluent':'nearly':a<FLU.weak?'weak':'nearly'}
+ return{eq,skill,fluent:ids.filter(i=>eq[i]&&eq[i].state==='fluent'),weak:ids.filter(i=>eq[i]&&eq[i].state==='weak').sort((a,b)=>eq[a].got/eq[a].max-eq[b].got/eq[b].max),tried:ids.filter(i=>eq[i])}}
 /* Settings that dodge: rearranging or unit changes at "None", or an equation switched off. */
 function fromDrillSettings(set,allIds,o){
  const ids=allIds.filter(i=>!set.eq.includes(i)),on=[...new Set(set.eq.map(i=>eqPoint(i,o.course)))],out=[],off=(sp,kind)=>out.push({t:o.t,src:'drill',sp,kind,end:'off',got:0,max:0});
@@ -779,9 +790,10 @@ chooser=(s,av)=>`<div class="box"><h2>Choose the equations</h2>
 <div class="chips"><button data-pick="all">All</button><button data-pick="none">Clear</button><button data-pick="p1">Paper 1</button><button data-pick="p2">Paper 2</button>${basic()?'':'<button data-pick="weak">My weakest five</button>'}</div><p class="note" id="pickmsg" hidden></p>
 ${Object.entries(TOPIC).map(([t,n])=>{const es=av.filter(e=>e.t===t);return es.length?`<div class="topic"><div><h3>${n}</h3><button class="text" data-topic="${t}">${es.every(e=>s.eq.includes(e.id))?'Clear':'Select all'}</button></div><div class="chips eqs">${es.map(e=>`<button data-tog="eq:${e.id}" ${press(s.eq.includes(e.id))} aria-label="${e.n}">${eqx(e.id)}${e.P||e.H?`<span class="tag">${[e.P?'Physics only':'',e.H?'Higher':''].filter(Boolean).join(', ')}</span>`:''}</button>`).join('')}</div></div>`:''}).join('')}
 </div>`;
+/* equation-drill.html#eq-Ek does the same for one equation (ids as in EQ). */
 /* equation-drill.html#sp-4-3-2-3 offers a short drill on one spec point, for a job from the tracker or planner. The student's own choices stay as they were. */
-let focus='';const readHash=()=>{const m=location.hash.match(/^#sp-([\d-]+)$/);focus=m?m[1].replace(/-/g,'.'):''};readHash();
-const focusEq=()=>focus?EQ.filter(e=>available(set(),e)&&eqPoint(e.id,set().course)===focus).map(e=>e.id):[];
+let focus='';const readHash=()=>{const m=location.hash.match(/^#(?:sp-([\d-]+)|eq-(\w+))$/);focus=!m?'':m[1]?m[1].replace(/-/g,'.'):m[2]};readHash();
+const focusEq=()=>focus?EQ.filter(e=>available(set(),e)&&(e.id===focus||eqPoint(e.id,set().course)===focus)).map(e=>e.id):[];
 const focusBox=()=>{const f=focusEq();return f.length?`<div class="job"><h2>${f.map(i=>BY[i].n).join(', ')}</h2><p>Five questions on ${f.length>1?'these equations':'this equation'} only, at ${level()||'your own'} level.</p><button class="go" id="focus">Start these five</button></div>`:''};
 function focusStart(){const s=set();s.mode='f';const qs=makeTest({...s,eq:focusEq(),n:5},S.seed+5).qs;if(!qs.length)return;focus='';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}plan={qs,bent:[]};start();S.off=[]}
 function setup(){make();const s=set(),L=level(),av=EQ.filter(e=>available(s,e));

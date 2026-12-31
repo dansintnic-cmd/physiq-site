@@ -104,7 +104,7 @@ const route=s=>SPEC.filter(p=>(s.course==='P'||!p.P)&&(s.tier==='H'||!p.H));
 /* The scoring. No page code in here.
    Results arrive in the shared format, written down in ../../shared/results.js. */
 const DAY=864e5;
-const RULE={proof:12,oneKind:8,oneDay:8,coreH:6,coreF:9,cards:4,memory:21,grow:1.5,longest:90,goodDay:.7,gapDays:3,early:6,secure:.75,work:.55,help:[1,.5,0],soft:.5,
+const RULE={proof:12,oneKind:8,oneDay:8,coreH:6,coreF:9,cards:4,drill:8,memory:21,grow:1.5,longest:90,goodDay:.7,gapDays:3,early:6,secure:.75,work:.55,help:[1,.5,0],soft:.5,
  look:42,days:3,dodge:.5,above:.25};
 const DODGE={skipped:1,later:1,off:1,left:.5,done:0};
 const dayOf=t=>{const d=new Date(t);return d.getFullYear()*400+d.getMonth()*32+d.getDate()};
@@ -124,10 +124,10 @@ function mastery(point,log,now,tier){
   const kd={};for(const i of it){const k=kd[i.e.kind]=kd[i.e.kind]||[0,0];k[0]+=i.w*i.f*i.s;k[1]+=i.w*i.f}
   const hit={},shrink=(name,key,limit)=>{const t=tot(key);for(const i of it){const L=limit(i),x=t[key(i)];if(x>L){i.w*=L/x;hit[name]=1}}};
   shrink('day',i=>i.day,()=>RULE.oneDay);for(const i of it)i.w*=i.f;
-  shrink('cards',i=>i.e.src==='cards'?'c':'x',i=>i.e.src==='cards'?RULE.cards:1e9);
+  shrink('cards',i=>i.e.src==='cards'?'c':'x',i=>i.e.src==='cards'?RULE.cards:1e9);shrink('drill',i=>i.e.src==='drill'?'d':'x',i=>i.e.src==='drill'?RULE.drill:1e9);
   shrink('kind',i=>i.e.kind,()=>RULE.oneKind);shrink('level',i=>i.e.lvl==='Core'?'c':'x',i=>i.e.lvl==='Core'?(tier==='F'?RULE.coreF:RULE.coreH):1e9);
   const x=it.reduce((a,i)=>a+i.w,0),g=it.reduce((a,i)=>a+i.w*i.s,0),p=Math.min(RULE.proof,x);
-  return{acc:g/x,proof:p,kd,capped:p>RULE.proof-1?'':hit.cards?'cards':hit.level?'level':hit.kind?'kind':hit.day&&dayOf(now)===it[it.length-1].day?'day':''}};
+  return{acc:g/x,proof:p,kd,capped:p>RULE.proof-1?'':hit.cards?'cards':hit.drill?'drill':hit.level?'level':hit.kind?'kind':hit.day&&dayOf(now)===it[it.length-1].day?'day':''}};
  const a=sum(true),b=sum(false);
  out.n=ev.reduce((a,e)=>a+worth(e),0);out.acc=a.acc;out.proof=a.proof;out.m=a.acc*a.proof/RULE.proof;out.peak=a.acc*b.proof/RULE.proof;out.H=H;out.last=ev[ev.length-1].t;out.byKind=a.kd;out.capped=a.capped;
  out.state=out.n<RULE.early?'early':a.acc<RULE.work?'work':out.m>=RULE.secure?'secure':out.peak>=RULE.secure?'fading':'on';
@@ -191,7 +191,18 @@ const eqPoint=(id,course)=>id==='VpIp'&&course!=='P'?'4.2.4.3':EQSP[id];
 function fromDrill(q,res,o){
  const of=m=>/rearr/.test(m)?'r':m==='conv'?'u':'c',end=o.end||'done',pts=[...new Set(q.ids.map(i=>eqPoint(i,o.course)))],by={};
  q.marks.forEach((m,i)=>{const k=of(m[0]);by[k]=by[k]||[0,0];by[k][0]+=end==='done'&&res&&res.got[i]?1:0;by[k][1]++});
- return pts.flatMap(sp=>Object.entries(by).map(([kind,[g,x]])=>({t:o.t,src:'drill',sp,kind,lvl:o.lvl||'Stretch',end,got:g/pts.length,max:x/pts.length,help:0,mins:(o.secs||0)/60*x/q.marks.length/pts.length})))}
+ return pts.flatMap(sp=>Object.entries(by).map(([kind,[g,x]])=>({t:o.t,src:'drill',sp,kind,lvl:o.lvl||'Stretch',end,got:g/pts.length,max:x/pts.length,help:0,mins:(o.secs||0)/60*x/q.marks.length/pts.length,eq:q.ids.filter(i=>eqPoint(i,o.course)===sp)})))}
+/* Equation fluency: how well and how recently each equation has gone in the drill. Kept apart from mastery, which it can only part fill (RULE.drill).
+   ids: the equations on their course. An older answer with no equation on it counts for the skill, and for the equation only when its spec point has just one. */
+const FLU={look:90,judge:6,fluent:.8,weak:.6,days:2,skill:{c:'Using the equation',r:'Rearranging',u:'Changing units',f:'Symbols and units'}};
+function fluency(log,ids,course,now){
+ const at={},eq={},skill={};for(const i of ids)(at[eqPoint(i,course)]=at[eqPoint(i,course)]||[]).push(i);
+ for(const e of log){if(e.src!=='drill'||e.end!=='done'||!(e.max>0)||e.t>now||now-e.t>FLU.look*DAY||!FLU.skill[e.kind])continue;
+  const g=e.got*RULE.help[e.help||0],named=Array.isArray(e.eq)?e.eq.filter(i=>ids.includes(i)):(at[e.sp]||[]).length===1?at[e.sp]:[];if(!named.length&&!at[e.sp])continue;
+  const k=skill[e.kind]=skill[e.kind]||{got:0,max:0};k.got+=g;k.max+=e.max;
+  for(const i of named){const o=eq[i]=eq[i]||{got:0,max:0,days:{},last:0};o.got+=g/named.length;o.max+=e.max/named.length;o.days[dayOf(e.t)]=1;o.last=Math.max(o.last,e.t)}}
+ for(const o of Object.values(eq)){const a=o.got/o.max;o.days=Object.keys(o.days).length;o.state=o.max<FLU.judge-1e-9?'few':a>=FLU.fluent-1e-9?o.days>=FLU.days?'fluent':'nearly':a<FLU.weak?'weak':'nearly'}
+ return{eq,skill,fluent:ids.filter(i=>eq[i]&&eq[i].state==='fluent'),weak:ids.filter(i=>eq[i]&&eq[i].state==='weak').sort((a,b)=>eq[a].got/eq[a].max-eq[b].got/eq[b].max),tried:ids.filter(i=>eq[i])}}
 /* Settings that dodge: rearranging or unit changes at "None", or an equation switched off. */
 function fromDrillSettings(set,allIds,o){
  const ids=allIds.filter(i=>!set.eq.includes(i)),on=[...new Set(set.eq.map(i=>eqPoint(i,o.course)))],out=[],off=(sp,kind)=>out.push({t:o.t,src:'drill',sp,kind,end:'off',got:0,max:0});
