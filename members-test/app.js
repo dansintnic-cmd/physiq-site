@@ -25,6 +25,8 @@ const row = i => `<li><div><b>${esc(i.title)}</b><small>${esc(i.note)}</small></
 const list = a => `<ul class="list">${a.map(row).join("")}</ul>`;
 const top = (h, sub, img = "", crumbs = "") => `<section class="head">${img}<div class="wrap">${crumbs}<h1 style="max-width:800px">${h}</h1><p class="sub">${sub}</p></div></section>`;
 const bodySection = (h, inner) => `<section><div class="wrap"><h2 style="margin-bottom:20px">${h}</h2>${inner}</div></section>`;
+const ROLE = {head: "Head of department", lead: "Head of physics", teacher: "Teacher"};
+const dash = Dash({esc, day, st, top, S, TOPICS});
 const heads = () => S.me.heads.map(esc).join(" and ");
 
 const views = {
@@ -70,10 +72,10 @@ return top(esc((LESSONS[u] || [])[n - 1] || "Lesson " + n), `Lesson ${+n} of ${u
 missing: () => top("That page isn't here", "It may have closed, or the address may be wrong.") + `<section><div class="wrap"><a class="btn" href="#home">Go to your home page</a></div></section>`,
 
 department: () => { const m = S.me, d = S.staff;
-if (m.role !== "head") return top("Your department", `Only the head of department can add staff or see invoices. For ${esc(m.school)} that's ${heads()}.`);
-return top("Your department", "Add colleagues and remove leavers. A leaver's login stops the moment you remove it.") + `<section><div class="wrap two"><div><h2 style="margin-bottom:20px">Staff with access</h2><ul class="list">${d.staff.map(p => `<li><div><b>${esc(p.name)}${p.you ? " (you)" : ""}</b><small>${esc(p.email)}<br>${p.role === "head" ? "Head of department" : "Teacher"}${p.joined ? "" : ", hasn't signed in yet"}</small></div>${p.you ? "" : `<div class="files" style="flex:none"><button class="get" type="button" data-role="${p.role === "head" ? "teacher" : "head"}" data-id="${p.id}">${p.role === "head" ? "Make teacher" : "Make head"}</button><button class="get" type="button" data-remove="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></div>`}</li>`).join("")}</ul>
+if (m.role !== "head") return top("Staff and subscription", `Only the head of department can add staff or see invoices. For ${esc(m.school)} that's ${heads()}.`);
+return top("Staff and subscription", "Add colleagues and remove leavers. A leaver's login stops the moment you remove it.") + `<section><div class="wrap two"><div><h2 style="margin-bottom:20px">Staff with access</h2><ul class="list">${d.staff.map(p => `<li><div><b>${esc(p.name)}${p.you ? " (you)" : ""}</b><small>${esc(p.email)}<br>${ROLE[p.role]}${p.joined ? "" : ", hasn't signed in yet"}</small></div>${p.you ? "" : `<div class="files" style="flex:none"><select data-setrole="${p.id}" aria-label="Role for ${esc(p.name)}">${Object.entries(ROLE).map(([k, t]) => `<option value="${k}" ${k === p.role ? "selected" : ""}>${t}</option>`).join("")}</select><button class="get" type="button" data-remove="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></div>`}</li>`).join("")}</ul>
 <form class="add" id="f-add"><label for="newname">Name<input id="newname" required maxlength="60" autocomplete="off"></label><label for="newmail">School email<input id="newmail" type="email" maxlength="120" required autocomplete="off" placeholder="name@${esc(d.domains[0])}"></label><button class="btn">Add colleague</button></form><p class="err" id="adderr" role="alert" style="margin-top:10px"></p>
-<p class="small" style="margin-top:8px">Only addresses ending in ${d.domains.map(x => "@" + esc(x)).join(" or ")}. There's no charge for extra staff. Tell your colleague to go to the sign-in page and type their school email: we don't send an invitation.</p></div>
+<p class="small" style="margin-top:8px">Only addresses ending in ${d.domains.map(x => "@" + esc(x)).join(" or ")}. There's no charge for extra staff. Tell your colleague to go to the sign-in page and type their school email: we don't send an invitation.</p><p class="small" style="margin-top:8px">A head of physics sees the overview and sets the plan, but not staff or invoices. You don't need one.</p></div>
 <div><h2 style="margin-bottom:20px">What your school has</h2><dl class="facts">${d.years.map(y => `<div><dt>${y.plan === "partner" ? "Partner School" : "Department"}</dt><dd>${day(y.starts)} to ${day(y.ends)}</dd></div>${y.po ? `<div><dt>Your purchase order</dt><dd>${esc(y.po)}</dd></div>` : ""}${y.invoice ? `<div><dt>Our invoice</dt><dd>${esc(y.invoice)}</dd></div>` : ""}`).join("")}${m.pack ? "<div><dt>Booklets</dt><dd>First editions, yours to keep</dd></div>" : ""}</dl>
 ${d.years.length ? `<p class="soft" style="margin-top:18px">A subscription doesn't renew on its own. We email an invoice 30 days before the year ends, and everything stays open for 30 days after it.</p>` : ""}</div></div></section>`; }
 };
@@ -83,7 +85,7 @@ let turn = 0;
 function paint(name, html) {
   const out = name === "signin";
   main.innerHTML = html; $("#top").hidden = $("#foot").hidden = out;
-  document.querySelectorAll(".top nav a").forEach(a => { a.hidden = !S.me; a.getAttribute("href") === location.hash ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
+  document.querySelectorAll(".top nav a").forEach(a => { a.hidden = !S.me || a.dataset.for && !(S.me.live && a.dataset.for.includes(S.me.role)); a.getAttribute("href") === location.hash ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
 }
 async function show(keep) {
   const n = ++turn, [name, a, b] = location.hash.slice(1).split("/");
@@ -96,6 +98,7 @@ async function show(keep) {
     S.me = me;
     if (!me) paint("nobody", views.nobody());
     else if (name === "department") { if (me.role === "head") S.staff = await ask("members_staff"); if (n !== turn) return; paint(name, views.department()); }
+    else if (name === "classes" || name === "overview" && me.role !== "teacher") { if (!me.live) return paint(name, views.kept()); S.dash = await ask("members_" + name); if (n !== turn) return; const was = keep ? [...document.querySelectorAll("details[open]")].map(d => d.closest("article")?.id).filter(Boolean) : []; paint(name, dash[name]()); was.forEach(i => { const d = document.getElementById(i)?.querySelector("details:last-of-type"); if (d) d.open = true; }); }
     else if (name === "read") await read(a, n);
     else if (name === "topic") paint(name, me.live ? views.topic(a) : views.kept());
     else if (name === "lesson") paint(name, me.live ? views.lesson(a, b) : views.kept());
@@ -140,7 +143,7 @@ async function get(b) {
     say(`Downloaded "${a.download}".`);
   } catch { say("That didn't download. Check your connection and try again."); } finally { b.classList.remove("busy"); }
 }
-const why = e => /wrong domain/.test(e.message) ? `Use an address ending in ${S.staff.domains.map(d => "@" + d).join(" or ")}.` : /already has/.test(e.message) ? "That address already has access." : /one head/.test(e.message) ? "There has to be at least one head of department." : /too many/.test(e.message) ? "That's 100 today. Please add the rest tomorrow." : "That didn't work. Please try again.";
+const why = e => /wrong domain/.test(e.message) ? `Use an address ending in ${S.staff.domains.map(d => "@" + d).join(" or ")}.` : /already has/.test(e.message) ? "That address already has access." : /already a class/.test(e.message) ? "Your school already has a class with that name." : /classes_label_check/.test(e.message) ? "Use letters and numbers only, such as 10A or 9X/2." : /not allowed: date|classes_per|breaks_/.test(e.message) ? "Check the dates and the number of lessons." : /one head/.test(e.message) ? "There has to be at least one head of department." : /too many/.test(e.message) ? "That's 100 today. Please add the rest tomorrow." : "That didn't work. Please try again.";
 
 addEventListener("hashchange", () => { $("#toast").hidden = true; show(); main.focus({preventScroll: true}); });
 $("#out").addEventListener("click", async () => { await sb.auth.signOut({scope: "local"}); S.step = "email"; S.err = S.code = S.email = ""; if (location.hash) location.hash = ""; else show(); });
@@ -149,21 +152,27 @@ document.addEventListener("submit", async e => {
   try {
     if (f.id === "f-email") await sendCode($("#email").value);
     else if (f.id === "f-code") await enter($("#code").value);
+    else if (f.id === "f-break") { try { await ask("members_break", {p_starts: $("#b1").value, p_ends: $("#b2").value, p_keep: true}); await show(true); say("Added. The plan skips those days."); } catch (x) { say(why(x)); } }
+    else if (f.dataset.class !== undefined) { const v = n => f.elements[n]; try { await ask("members_save_class", {p_class: f.dataset.class || null, p_label: v("label").value, p_course: v("course").value, p_unit: v("unit").value, p_starts: v("starts").value, p_per: +v("per").value, ...(v("teacher") ? {p_teacher: v("teacher").value} : {})}); await show(true); say(f.dataset.class ? "Saved." : "Class added."); } catch (x) { say(why(x)); } }
     else if (f.id === "f-add") { const n = $("#newname").value; try { await ask("members_add_staff", {p_name: n, p_email: $("#newmail").value}); await show(true); say(`${n} can now sign in.`); } catch (x) { $("#adderr").textContent = why(x); } }
   } catch { say("We can't reach PhysIQ just now. Check your connection and try again."); }
   f.classList.remove("busy");
 });
+document.addEventListener("change", async e => { const t = e.target, id = t.dataset.setrole; if (!id) return; t.disabled = true; try { await ask("members_set_role", {p_staff: id, p_role: t.value}); say("Role changed."); } catch (x) { say(why(x)); } await show(true); });
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-file],[data-be],[data-remove],[data-role],[data-again],[data-retry],#back"); if (!t || t.classList.contains("busy")) return; const d = t.dataset;
+  const t = e.target.closest("[data-file],[data-be],[data-remove],[data-step],[data-unshare],[data-drop],[data-see],[data-copy],[data-unbreak],[data-again],[data-retry],#back"); if (!t || t.classList.contains("busy")) return; const d = t.dataset;
   if (t.id === "back") { S.step = "email"; S.err = S.code = ""; show(); }
   else if ("retry" in d) show();
   else if ("again" in d) $("#out").click();
   else if (d.file) get(t);
+  else if (d.see) { const c = document.getElementById("c-" + d.see); c.scrollIntoView({block: "center"}); c.focus({preventScroll: true}); }
+  else if (d.copy) { const m = `Hi ${d.copy.split(" ")[0]}, your PhysIQ login is ready. Go to the PhysIQ sign-in page, type your school email and you'll be sent a code. Shout if you'd like me to show you round.`; try { await navigator.clipboard.writeText(m); say("Copied, ready to paste into an email."); } catch { say(m); } }
+  else if (d.step || d.unshare || d.unbreak) { t.classList.add("busy"); try { d.step ? await ask("members_step", {p_class: d.id, p_step: d.step, p_done: !!d.on}) : d.unshare ? await ask("members_unshare", {p_class: d.id, p_test: d.unshare}) : await ask("members_break", {p_starts: d.unbreak, p_ends: d.unbreak, p_keep: false}); await show(true); say(d.step ? d.on ? "Done. The next lesson is ready." : "Undone." : d.unshare ? "Not shared any more." : "Removed."); } catch (x) { say(why(x)); t.classList.remove("busy"); } }
   else if (d.be) { t.classList.add("busy"); await sendCode(d.be).catch(() => say("We can't reach PhysIQ just now.")); t.classList.remove("busy"); }
   else {
     if (!t.dataset.sure) { t.dataset.sure = 1; const was = t.textContent; t.textContent = "Sure? Press again"; setTimeout(() => { if (t.isConnected) { delete t.dataset.sure; t.textContent = was; } }, 4000); return; }
     t.classList.add("busy");
-    try { d.remove ? await ask("members_remove_staff", {p_staff: d.remove}) : await ask("members_set_role", {p_staff: d.id, p_role: d.role}); await show(true); say(d.remove ? "Removed. Their login has stopped." : "Changed."); } catch (x) { say(why(x)); t.classList.remove("busy"); }
+    try { d.remove ? await ask("members_remove_staff", {p_staff: d.remove}) : await ask("members_drop_class", {p_class: d.drop}); await show(true); say(d.remove ? "Removed. Their login has stopped." : "Class deleted."); } catch (x) { say(why(x)); t.classList.remove("busy"); }
   }
 });
 show();
