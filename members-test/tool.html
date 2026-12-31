@@ -1,0 +1,5 @@
+<!DOCTYPE html><html lang="en-GB"><meta charset="utf-8"><meta name="robots" content="noindex"><title>PhysIQ classroom tool</title><body style="background:#000"><script>
+// Runs shut off from the rest of the site: the frame it sits in can't reach the login.
+addEventListener("message", function (e) { if (e.source === parent && parent !== window && typeof e.data === "string") { document.open(); document.write(e.data); document.close(); } }, { once: true });
+if (parent !== window) parent.postMessage("ready", "*");
+</script></body></html>
