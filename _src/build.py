@@ -59,6 +59,11 @@ FOOT = """</main>
 # "free": false shows a clip and a plan label only, and no page is published.
 import json
 SIMS = json.loads((src / "sims.json").read_text(encoding="utf-8"))
+# SHORT ADDRESSES: "go" is the word printed in booklets (physiq.uk/go/WORD). Never change or reuse a word once it is printed.
+# The address points at the page if the simulation is free, and at the subscriber list if not. Add "to" to point it elsewhere.
+GO = [(s["go"], s.get("to") or (f"/{s['id']}.html" if s["free"] else "/simulations.html#more")) for s in SIMS if s.get("go")]
+assert len({g for g, _ in GO}) == len(GO), "two simulations share a short address"
+(out / "_redirects").write_text("".join(f"/go/{g} {t} 302\n" for g, t in GO) + "/go/* /simulations.html 302\n", encoding="utf-8")
 LESSONS = {'newton': 'Newton’s Second Law', 'kinetic': 'Kinetic Energy', 'power': 'Electrical Power', 'terminal': 'Terminal Velocity', 'stars': 'The Life Cycle of Stars', 'circuits': 'Series and Parallel Circuits'}
 WORDS = 'no one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen'.split()
 FREE, SUBS = [s for s in SIMS if s['free']], [s for s in SIMS if not s['free']]
