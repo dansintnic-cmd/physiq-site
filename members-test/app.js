@@ -26,7 +26,7 @@ const list = a => `<ul class="list">${a.map(row).join("")}</ul>`;
 const top = (h, sub, img = "", crumbs = "") => `<section class="head">${img}<div class="wrap">${crumbs}<h1 style="max-width:800px">${h}</h1><p class="sub">${sub}</p></div></section>`;
 const bodySection = (h, inner) => `<section><div class="wrap"><h2 style="margin-bottom:20px">${h}</h2>${inner}</div></section>`;
 const ROLE = {head: "Head of department", lead: "Head of physics", teacher: "Teacher", tech: "Technician"};
-const prac = Prac({esc, st, top, S, ask, say, reload: () => show(true)}), dash = Dash({esc, day, st, top, S, TOPICS, prac});
+const prac = Prac({esc, st, top, S, ask, say, reload: () => show(true)}), cover = Cover({esc, day, st, top, S, TOPICS, ask, say, call, reload: () => show(true)}), dash = Dash({esc, day, st, top, S, TOPICS, prac, cover});
 const heads = () => S.me.heads.map(esc).join(" and ");
 
 const views = {
@@ -85,7 +85,7 @@ let turn = 0;
 function paint(name, html) {
   const out = name === "signin";
   main.innerHTML = html; $("#top").hidden = $("#foot").hidden = out;
-  document.querySelectorAll(".top nav a").forEach(a => { a.hidden = !S.me || "any" in a.dataset && S.me.role === "tech" || a.dataset.for && !(S.me.live && a.dataset.for.split(" ").includes(S.me.role)); a.getAttribute("href") === location.hash ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
+  document.querySelectorAll(".top nav a").forEach(a => { a.hidden = !S.me || "any" in a.dataset && S.me.role === "tech" || a.dataset.for && !(S.me.live && a.dataset.for.split(" ").includes(S.me.role)); (a.getAttribute("href") === location.hash || a.getAttribute("href") === "#cover" && /^#cover/.test(location.hash)) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
 }
 const held = d => (d.closest("article[id],.prac[id],li[id]") || {}).id + d.querySelector("summary").textContent.replace(/\W*\d.*/, "").replace("Add a comment", "Comments").trim().slice(0, 8);
 function swap(name, html, keep) { const y = scrollY, f = document.activeElement?.id, was = keep ? [...main.querySelectorAll("details[open]")].map(held) : []; paint(name, html); if (!keep) return; main.querySelectorAll("details").forEach(d => { if (was.includes(held(d))) d.open = true; }); if (f) document.getElementById(f)?.focus({preventScroll: true}); scrollTo(0, y); }
@@ -102,7 +102,8 @@ async function show(keep) {
     else if (name === "department") { if (me.role === "head") S.staff = await ask("members_staff"); if (n !== turn) return; paint(name, views.department()); }
     else if (me.role === "tech" ? me.live && (!name || name === "home" || prac.has(name, "tech")) : prac.has(name, me.role)) { if (!me.live) return paint(name, views.kept()); prac.load(await ask("members_practicals")); if (n !== turn) return; const v = prac.has(name, me.role) ? name : "practicals"; if (v !== name) history.replaceState(null, "", "#practicals"); swap(v, prac.view(v), keep); }
     else if (me.role === "tech") paint("home", me.live ? views.missing() : views.kept());
-    else if (name === "classes" || name === "overview" && me.role !== "teacher") { if (!me.live) return paint(name, views.kept()); const [a1, b1] = await Promise.all([ask("members_" + name), name === "classes" ? ask("members_practicals") : null]); if (n !== turn) return; S.dash = a1; if (b1) prac.load(b1); swap(name, dash[name](), keep); }
+    else if (cover.has(name)) { if (!me.live) return paint(name, views.kept()); if (name === "cover") cover.load(await ask("members_cover", {p_staff: b || null, p_d: /^\d{4}-\d\d-\d\d$/.test(a || "") ? a : null})); else await cover.one(name, a); if (n !== turn) return; swap(name, cover.view(name), keep); }
+    else if (name === "classes" || name === "overview" && me.role !== "teacher") { if (!me.live) return paint(name, views.kept()); const [a1, b1, c1] = await Promise.all([ask("members_" + name), name === "classes" ? ask("members_practicals") : null, name === "classes" ? ask("members_cover", {p_staff: null, p_d: null}) : null]); if (n !== turn) return; S.dash = a1; if (b1) prac.load(b1); if (c1) cover.load(c1); swap(name, dash[name](), keep); }
     else if (name === "read") await read(a, n);
     else if (name === "topic") paint(name, me.live ? views.topic(a) : views.kept());
     else if (name === "lesson") paint(name, me.live ? views.lesson(a, b) : views.kept());
@@ -156,6 +157,7 @@ document.addEventListener("submit", async e => {
   try {
     if (f.id === "f-email") await sendCode($("#email").value);
     else if (f.id === "f-code") await enter($("#code").value);
+    else if (await cover.submit(f)) ;
     else if (await prac.submit(f)) ;
     else if (f.id === "f-break") { try { await ask("members_break", {p_starts: $("#b1").value, p_ends: $("#b2").value, p_keep: true}); await show(true); say("Added. The plan skips those days."); } catch (x) { say(why(x)); } }
     else if (f.dataset.class !== undefined) { const v = n => f.elements[n]; try { await ask("members_save_class", {p_class: f.dataset.class || null, p_label: v("label").value, p_course: v("course").value, p_unit: v("unit").value, p_starts: v("starts").value, p_per: +v("per").value, ...(v("teacher") ? {p_teacher: v("teacher").value} : {})}); await show(true); say(f.dataset.class ? "Saved." : "Class added."); } catch (x) { say(why(x)); } }
@@ -163,10 +165,10 @@ document.addEventListener("submit", async e => {
   } catch { say("We can't reach PhysIQ just now. Check your connection and try again."); }
   f.classList.remove("busy");
 });
-document.addEventListener("change", async e => { const t = e.target, id = t.dataset.setrole; if (!id) { try { await prac.change(t); } catch { say("We can't reach PhysIQ just now. Check your connection and try again."); } return; } t.disabled = true; try { await ask("members_set_role", {p_staff: id, p_role: t.value}); say("Role changed."); } catch (x) { say(why(x)); } await show(true); });
+document.addEventListener("change", async e => { const t = e.target, id = t.dataset.setrole; if (!id) { try { await cover.change(t) || await prac.change(t); } catch { say("We can't reach PhysIQ just now. Check your connection and try again."); } return; } t.disabled = true; try { await ask("members_set_role", {p_staff: id, p_role: t.value}); say("Role changed."); } catch (x) { say(why(x)); } await show(true); });
 const sure = t => { if (t.dataset.sure) return true; t.dataset.sure = 1; const was = t.textContent; t.textContent = "Sure? Press again"; setTimeout(() => { if (t.isConnected) { delete t.dataset.sure; t.textContent = was; } }, 4000); return false; };
 document.addEventListener("click", async e => {
-  const pt = e.target.closest(prac.SEL); if (pt) { if (pt.classList.contains("busy")) return; if (pt.dataset.goneown || pt.dataset.dropstock) { if (!sure(pt)) return; } pt.classList.add("busy"); try { await prac.click(pt); } catch { say("We can't reach PhysIQ just now. Check your connection and try again."); } pt.classList.remove("busy"); return; }
+  const ct = e.target.closest(cover.SEL), pt = ct || e.target.closest(prac.SEL); if (pt) { if (pt.classList.contains("busy")) return; if (pt.dataset.goneown || pt.dataset.dropstock || pt.dataset.cstop || pt.dataset.cdrop) { if (!sure(pt)) return; } pt.classList.add("busy"); try { await (ct ? cover : prac).click(pt); } catch { say("We can't reach PhysIQ just now. Check your connection and try again."); } pt.classList.remove("busy"); return; }
   const t = e.target.closest("[data-file],[data-be],[data-remove],[data-step],[data-unshare],[data-drop],[data-see],[data-copy],[data-unbreak],[data-again],[data-retry],#back"); if (!t || t.classList.contains("busy")) return; const d = t.dataset;
   if (t.id === "back") { S.step = "email"; S.err = S.code = ""; show(); }
   else if ("retry" in d) show();
