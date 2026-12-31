@@ -239,7 +239,7 @@ body[data-print=student] .tch,body[data-print=student] .when,body[data-print=stu
 .sl header{display:flex;align-items:center;gap:calc(var(--u)*1.6);padding-bottom:calc(var(--u)*1.6)}
 .sl .no{font:700 calc(var(--u)*2.6)/1 var(--mono);background:var(--neon);color:#000;min-width:calc(var(--u)*4.6);height:calc(var(--u)*4.6);display:grid;place-items:center;box-shadow:calc(var(--u)*.4) calc(var(--u)*.4) 0 #1d5a13}
 .sl .tag,.sl .clock{font:700 calc(var(--u)*1.35)/1.2 var(--mono);text-transform:uppercase;letter-spacing:.04em;padding:calc(var(--u)*.8) calc(var(--u)*1.2);white-space:nowrap}.sl .tag{border:calc(var(--u)*.18) solid #fff;box-shadow:calc(var(--u)*.4) calc(var(--u)*.4) 0 var(--neon);background:#050705}
-.sl .clock{border:calc(var(--u)*.18) solid #55624f;background:#0d120c;color:#fff;cursor:pointer;min-width:calc(var(--u)*9)}.sl .clock:hover{border-color:var(--neon)}.sl .clock.run{color:var(--neon);border-color:var(--neon);font-size:calc(var(--u)*1.9)}.sl .clock.done{background:#FFB020;color:#000;border-color:#FFB020}
+.sl .clock{border:calc(var(--u)*.18) solid #55624f;background:#0d120c;color:#fff;cursor:pointer;min-width:calc(var(--u)*9)}.sl .clock:hover{border-color:var(--neon)}.sl .clock.going{color:var(--neon);border-color:var(--neon);font-size:calc(var(--u)*1.9)}.sl .clock.done{background:#FFB020;color:#000;border-color:#FFB020}
 .sl .in{flex:1;min-height:0;display:flex;gap:calc(var(--u)*3);align-items:center}.sl .in>.tx{flex:1 1 0}.sl.two .fg{flex:0 0 40%}.sl .fg img{width:100%;max-height:calc(var(--u)*34);object-fit:contain}
 .sl .kv{flex:none;width:calc(var(--u)*19);align-self:flex-end}
 .sl .lead{font-weight:600;margin:0 0 calc(var(--u)*1.6);color:#dfe8dc}
@@ -270,3 +270,4 @@ body[data-print=student] .tch,body[data-print=student] .when,body[data-print=stu
 @media(max-width:700px){.sl.two:not(.few) .in{font-size:18px}.sl .ready li{padding-left:1.4em;text-indent:-1.4em}.sl.few .in{font-size:19px!important}.sl.swap .fg{flex:none;order:0}.sl:not(.two) .qs:not(.tf) li:not(:only-child)>div{display:block}}
 .cvw .note{margin:0 0 18px}article.c details>form{padding:4px 16px 16px}
 .sl:not(.two) .extra{margin-top:calc(var(--u)*.9)}.sl:not(.two):not(.ti) .qs.tf{gap:calc(var(--u)*.7)}.sl .qs.tf li{padding-block:calc(var(--u)*.6)}
+.brief .acts+.note{margin-top:18px}
