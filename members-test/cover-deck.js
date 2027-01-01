@@ -1,7 +1,8 @@
 // A cover lesson as slides: one job at a time, big enough for the back row, answers only when pressed. The same slides with and without a login.
 window.CoverDeck = (() => {
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const m = s => esc(s).replace(/\^\{([^}]*)\}/g, "<sup>$1</sup>").replace(/_\{([^}]*)\}/g, "<sub>$1</sub>");
+const m = s => esc(s).replace(/\^\{([^}]*)\}_\{([^}]*)\}/g, '<span class="nu"><i>$1</i><i>$2</i></span>').replace(/\^\{([^}]*)\}/g, "<sup>$1</sup>").replace(/_\{([^}]*)\}/g, "<sub>$1</sub>").replace(/(\d) (?=\d{3}(?!\d)|°C|[kcm]?m[²³]?\b|k?g\b|k?J\b|kPa\b|Pa\b|Bq\b|[VAWs]\b)/g, "$1\u00a0");
+const br = s => m(s).replace(/\n/g, "<br>");
 const pic = (d, s, light) => s.fig && d.figs[s.fig] ? `<img class="fig" alt="" src="data:image/svg+xml,${encodeURIComponent(d.figs[s.fig][light ? 1 : 0])}">` : "";
 const ans = x => `<span class="a">${x}</span>`, letter = i => "ABCDEFGH"[i];
 
@@ -10,8 +11,9 @@ function body(s) { const o = [];
   if (s.lead) o.push(`<p class="lead">${m(s.lead)}</p>`);
   if (s.bank) o.push(`<ul class="bank">${s.bank.map(w => `<li>${m(w)}</li>`).join("")}</ul>`);
   if (s.lines) o.push(`<ul class="ready">${s.lines.map(x => `<li>${m(x)}</li>`).join("")}</ul>`);
-  if (s.qs) o.push(`<ol class="qs">${s.qs.map(([q, a], i) => `<li data-show><b>${i + 1}</b><div>${m(q)}${ans(m(a))}</div></li>`).join("")}</ol>`);
-  if (s.gap) o.push(`<ol class="qs">${s.gap.map((t, i) => `<li data-show><b>${i + 1}</b><div>${m(t).replace(/\{([^}]*)\}/g, '<span class="gap"><i>$1</i></span>')}</div></li>`).join("")}</ol>`);
+  if (s.qs) o.push(`<ol class="qs">${s.qs.map(([q, a], i) => `<li data-show><b>${i + 1}</b><div>${br(q)}${ans(br(a))}</div></li>`).join("")}</ol>`);
+  if (s.ex) o.push(`<div class="ex"><p>${br(s.ex.q)}</p><dl>${s.ex.steps.map(([k, t]) => `<div data-show><dt>${m(k)}</dt><dd>${ans(br(t))}</dd></div>`).join("")}</dl></div>`);
+  if (s.gap) o.push(`<ol class="qs">${s.gap.map((t, i) => `<li data-show><b>${i + 1}</b><div>${m(t).replace(/\{([^}]*)\}([.,;:²)]*)/g, '<span class="nw"><span class="gap"><i>$1</i></span>$2</span>')}</div></li>`).join("")}</ol>`);
   if (s.table) o.push(`<table><thead><tr>${s.table[0].map(x => `<th>${m(x)}</th>`).join("")}</tr></thead><tbody>${s.table.slice(1).map(r => `<tr data-show><td><b>${m(r[0])}</b></td><td>${m(r[1])}</td><td>${ans(m(r[2]))}</td></tr>`).join("")}</tbody></table>`);
   if (s.tf) o.push(`<ol class="qs tf">${s.tf.map(([t, v, w], i) => `<li data-show><b>${i + 1}</b><div>${m(t)}${w ? ans(m(w)) : ""}</div><em class="${v ? "t" : "f"}">${v ? "True" : "False"}</em></li>`).join("")}</ol>`);
   if (s.order) o.push(`<ol class="qs ord">${s.order.map(([t, k], i) => `<li data-show><b>${letter(i)}</b><div>${m(t)}</div><em class="t">${k}</em></li>`).join("")}</ol>`);
@@ -22,8 +24,8 @@ function body(s) { const o = [];
 const pick = t => { let n = t.length; return m(t).replace(/\{([^|}]*)\|([^}]*)\}/g, (_, a, b) => { const x = [`<i class="yes">${a}</i>`, `<i class="nope">${b}</i>`]; return `<span class="pick">${(n++ % 2 ? x : x.reverse()).join(" / ")}</span>`; }); };
 const kelvin = s => s.kelvin ? `<img class="kv" alt="" src="img/kelvin-${s.kelvin}.webp">` : "";
 function slide(d, s, i, c) { const foot = `<footer><span>Phys<b>IQ</b></span><span>${esc(d.title)}</span><span>${i ? `Task ${s.n} of ${d.tasks}` : ""}</span></footer>`;
-  if (s.k === "title") return `<section class="sl ti" data-i="${i}"><div class="tx"><p class="unit">${esc(s.unit)}</p><h2>${esc(s.h)}</h2><p class="cl">${c && c.label ? `${esc(c.label)}, period ${esc(c.p)}${c.room ? ", " + esc(c.room) : ""}` : "Cover lesson"}</p>${body(s)}</div>${kelvin(s)}${foot}</section>`;
-  const f = pic(d, s); return `<section class="sl ${s.figwhen ? "bot swap" : f ? "two" : s.kelvin ? "bot" : ""}${s.qs && s.qs.length < 3 ? " few" : ""}" data-i="${i}"><header><span class="no">${s.n}</span><h2>${m(s.h)}</h2><span class="tag">${esc(s.tag)}</span><button class="clock" type="button" data-dk="clock" data-min="${+s.min}" aria-label="Start the timer, ${+s.min} minutes">${+s.min} min</button></header><div class="in"><div class="tx">${body(s)}</div>${f ? `<div class="fg ${s.figwhen ? "later" : ""}">${f}</div>` : ""}${kelvin(s)}</div>${foot}</section>`; }
+  if (s.k === "title") return `<section class="sl ti${s.h.length > 26 ? " long" : ""}" data-i="${i}"><div class="tx"><p class="unit">${esc(s.unit)}</p><h2>${esc(s.h)}</h2><p class="cl">${c && c.label ? `${esc(c.label)}, period ${esc(c.p)}${c.room ? ", " + esc(c.room) : ""}` : "Cover lesson"}</p>${body(s)}</div>${kelvin(s)}${foot}</section>`;
+  const f = pic(d, s); return `<section class="sl ${s.figwhen ? "bot swap" : f && s.figpos === "top" ? "top" : f ? "two" : s.kelvin ? "bot" : ""}${s.qs && s.qs.length < 3 ? " few" : ""}" data-i="${i}"><header><span class="no">${s.n}</span><h2>${m(s.h)}</h2><span class="tag">${esc(s.tag)}</span><button class="clock" type="button" data-dk="clock" data-min="${+s.min}" aria-label="Start the timer, ${+s.min} minutes">${+s.min} min</button></header><div class="in"><div class="tx">${body(s)}</div>${f ? `<div class="fg ${s.figwhen ? "later" : ""}">${f}</div>` : ""}${kelvin(s)}</div>${foot}</section>`; }
 
 // ---------- the player ----------
 const icon = {full: "Full screen", sheet: "Student sheet (PDF)", slides: "Slides (PDF)"};
@@ -47,10 +49,11 @@ new MutationObserver(() => { const r = root(); if (r && !r.dataset.set) { r.data
 
 // ---------- the student sheet, on paper ----------
 const lines = n => `<div class="wl">${"<i></i>".repeat(n)}</div>`;
-function task(d, s) { const L = {qs: s.qs && `<ol>${s.qs.map(([q, a]) => a.length > 60 ? `<li>${m(q)}${lines(2)}</li>` : `<li><div class="row"><span>${m(q)}</span><u></u></div></li>`).join("")}</ol>`, gap: s.gap && `<ul class="bank">${s.bank.map(w => `<li>${m(w)}</li>`).join("")}</ul><ol>${s.gap.map(t => `<li class="big">${m(t).replace(/\{([^}]*)\}/g, '<span class="hole"></span>')}</li>`).join("")}</ol>`,
+function task(d, s) { const L = {qs: s.qs && `<ol>${s.qs.map(([q, a]) => a.length > 60 || /\n/.test(a) ? `<li>${br(q)}${lines(Math.max(2, a.split("\n").length))}</li>` : `<li><div class="row"><span>${m(q)}</span><u></u></div></li>`).join("")}</ol>`, gap: s.gap && `<ul class="bank">${s.bank.map(w => `<li>${m(w)}</li>`).join("")}</ul><ol>${s.gap.map(t => `<li class="big">${m(t).replace(/\{([^}]*)\}/g, '<span class="hole"></span>')}</li>`).join("")}</ol>`,
   table: s.table && `<table><thead><tr>${s.table[0].map((x, i) => `<th>${m(x)}</th>`).join("")}</tr></thead><tbody>${s.table.slice(1).map(r => `<tr><td><b>${m(r[0])}</b></td><td>${m(r[1])}</td><td></td></tr>`).join("")}</tbody></table>`,
+  ex: s.ex && `<p>${br(s.ex.q)}</p><div class="wx">${s.ex.steps.map(([k]) => `<p><b>${m(k)}</b><i></i></p>`).join("")}</div>`,
   tf: s.tf && `<ol>${s.tf.map(([t]) => `<li><div class="row"><span>${m(t)}</span><span class="tf2">True / False</span></div>${lines(1)}</li>`).join("")}</ol>`, order: s.order && `<ol class="let">${s.order.map(([t], i) => `<li><span class="sq"></span><span>${m(t)}</span></li>`).join("")}</ol>`, choose: s.choose && `<ol>${s.choose.map(t => `<li>${pick(t)}</li>`).join("")}</ol>`};
-  const f = !s.figwhen && pic(d, s, 1), hint = s.tf ? "Circle one. Rewrite the false ones so they're right." : s.order ? "Number the sentences 1 to 5." : s.choose ? "Circle the right word." : s.gap ? "Use each word once." : s.lead || ""; return `<section class="${f ? "wf" : ""}"><h3><b>${s.n}</b>${m(s.h)}</h3>${hint ? `<p class="hint">${m(s.lead && hint !== s.lead ? s.lead + " " + hint : hint)}</p>` : ""}${f ? `<div class="pf">${f}</div>` : ""}${Object.values(L).filter(Boolean).join("")}${s.extra ? `<p class="hint">${m(s.extra)}</p>` : ""}</section>`; }
+  const f = !s.figwhen && pic(d, s, 1), hint = s.tf ? "Circle one. Rewrite the false ones so they're right." : s.order ? `Number the sentences 1 to ${s.order.length}.` : s.choose ? "Circle the right word." : s.gap ? "Use each word once." : s.lead || ""; return `<section class="${f ? "wf" : ""}"><h3><b>${s.n}</b>${m(s.h)}</h3>${hint ? `<p class="hint">${m(s.lead && hint !== s.lead ? s.lead + " " + hint : hint)}</p>` : ""}${f ? `<div class="pf">${f}</div>` : ""}${Object.values(L).filter(Boolean).join("")}${s.extra ? `<p class="hint">${m(s.extra)}</p>` : ""}</section>`; }
 const sheet = d => `<header><div><p>Phys<b>IQ</b></p><h1>${esc(d.title)}</h1></div><p class="nm">Name <i></i> Class <i class="s"></i> Date <i class="s"></i></p></header>${d.slides.slice(1).map(s => task(d, s)).join("")}`;
 return {html, slide, sheet};
 })();
