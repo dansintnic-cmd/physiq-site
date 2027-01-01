@@ -1,2 +1,6 @@
 /*
   X-Robots-Tag: noindex, nofollow
+
+/members-test/*
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
