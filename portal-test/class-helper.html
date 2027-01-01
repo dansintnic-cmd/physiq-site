@@ -197,6 +197,10 @@ ol.rule{margin:0;padding-left:1.3em;display:grid;gap:8px}
 .score .k{width:44px;display:block}
 .score b.n{font-size:1.25rem}
 a{color:var(--live);text-underline-offset:3px}
+.unitbtn{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:var(--panel)}
+.unitbtn span{color:var(--soft);font-weight:400;font-size:.875rem;white-space:nowrap}
+.unitbtn[aria-expanded=true]{border-color:var(--live)}
+.only{font-style:normal;font-weight:600;font-size:.75rem;color:var(--care);white-space:nowrap}
 .skip{color:var(--soft);justify-self:start;font-weight:500;font-size:.9375rem}
 </style>
 </head>
@@ -212,8 +216,11 @@ a{color:var(--live);text-underline-offset:3px}
    Nuclide symbols are written {A|Z|Sym} and drawn by the page.
    Question fields: sp = spec point (AQA 8463 numbering, as in the mastery tracker), lvl = Core | Stretch | Challenge,
    kind = tracker question type (f facts, c calculations, e explanations, g data), note = which note it practises. */
+const PIC = {};   // picture name -> function that returns an SVG; filled by app.js and by the unit files
 const CONTENT = {
- unit: "Atomic structure and radiation",
+ /* Units in the order they are listed to the student. A topic with no unit field belongs to P4.
+    Each extra unit, and the rest of P4, lives in units/*.js, which build.py adds after this file. */
+ units: [{ id: "P4", name: "Atomic structure and radiation", booklet: "P4 Atomic Structure" }],
  topics: [
  /* ------------------------------------------------------------------ */
  {
@@ -615,6 +622,1451 @@ const CONTENT = {
   ]
  }
 };
+
+/* ===== The rest of Atomic structure and radiation =====
+   New number questions carry calc: the working as a sum, which check.js re-works. */
+CONTENT.topics.push(
+ {
+  id: "contam", name: "Contamination and irradiation",
+  alsoCalled: "radiation hazards, precautions, sealed sources",
+  sp: ["4.4.2.4"], lessons: [["4.4.2.4", 13]],
+  notes: [
+   ["Irradiation", "Irradiation is exposing an object to nuclear radiation. The object does not become radioactive."],
+   ["Contamination", "Contamination is the unwanted presence of materials containing radioactive atoms on or in other materials."],
+   ["Where the hazard comes from", "With contamination, the hazard comes from the decay of the contaminating atoms. How serious it is depends on the type of radiation they emit."],
+   ["When it stops", "Irradiation stops as soon as the source is taken away or shielded. Contamination stays until the material is removed or has decayed."],
+   ["Precautions", "Against irradiation: shielding, keeping your distance and keeping the time short. Against contamination: gloves, tongs, protective clothing and no eating or drinking nearby."],
+   ["Checking the science", "Findings on how radiation affects people are published and checked by other scientists. This is called peer review."]
+  ],
+  wording: { no: "Irradiated food is radioactive.", yes: "Irradiated food has been <b>exposed to radiation</b>. It <b>does not become radioactive</b>, because no radioactive atoms have been added to it.", why: "The mark is for saying what irradiation does not do." },
+  questions: [
+   { id: "C1", sp: "4.4.2.4", lvl: "Core", kind: "f", note: 1, type: "mc",
+     q: "Which statement describes radioactive contamination?",
+     options: [
+      { t: "An object is exposed to radiation from a source nearby.", why: "That is irradiation. Nothing radioactive ends up on the object." },
+      { t: "Unwanted radioactive atoms get on or into an object.", ok: true },
+      { t: "An object is heated by radiation.", why: "Contamination is about where the radioactive atoms are, not about heating." },
+      { t: "An object blocks radiation from a source.", why: "That is shielding." }],
+     sol: "Contamination is the unwanted presence of materials containing radioactive atoms on or in other materials." },
+   { id: "C2", sp: "4.4.2.4", lvl: "Core", kind: "e", note: 0, type: "mc",
+     q: "Sealed packs of plasters are sterilised by passing them through a beam of gamma rays. Are the plasters radioactive afterwards?",
+     options: [
+      { t: "Yes, because they have absorbed gamma rays.", why: "Absorbing radiation does not put radioactive atoms into an object." },
+      { t: "Yes, but only for a few hours.", why: "They never become radioactive at all. Think about whether any radioactive atoms were added." },
+      { t: "No, because they have been irradiated, not contaminated.", ok: true },
+      { t: "No, because gamma rays cannot pass through the packaging.", why: "Gamma rays pass through the packaging easily, which is why they are used." }],
+     sol: "The plasters are irradiated. No radioactive atoms are added to them, so they do not become radioactive." },
+   { id: "C3", sp: "4.4.2.4", lvl: "Stretch", kind: "e", note: 4, type: "mc",
+     q: "Which precaution reduces the risk of contamination, and does nothing about irradiation?",
+     options: [
+      { t: "Standing behind a lead screen", why: "A screen absorbs radiation, so it protects against irradiation." },
+      { t: "Wearing disposable gloves", ok: true },
+      { t: "Standing further from the source", why: "Distance reduces the radiation reaching you, which is irradiation." },
+      { t: "Using the source for a shorter time", why: "A shorter time means less exposure to radiation, which is irradiation." }],
+     sol: "Gloves stop radioactive material getting onto the skin, so they reduce contamination. Thin gloves do not stop beta or gamma radiation passing through." },
+   { id: "C4", sp: "4.4.2.4", lvl: "Stretch", kind: "e", note: 2, type: "mc",
+     q: "A technician gets dust from an alpha source on their fingers. Why does this become far more dangerous if they then eat a sandwich?",
+     options: [
+      { t: "Alpha particles travel further inside food.", why: "Alpha particles have a very short range in everything." },
+      { t: "The dust is carried inside the body, where the alpha radiation is absorbed by living cells.", ok: true },
+      { t: "Food makes the dust more radioactive.", why: "Nothing the technician does changes the activity of the dust." },
+      { t: "The dust irradiates the sandwich, which becomes radioactive.", why: "Irradiation does not make anything radioactive. The danger is the dust itself getting inside." }],
+     sol: "On the skin, alpha radiation is mostly absorbed by the dead outer layer. Once the dust is swallowed, the strongly ionising alpha radiation is absorbed by living cells." },
+   { id: "C5", sp: "4.4.2.4", lvl: "Challenge", kind: "e", note: 3, type: "mc",
+     q: "A lab has a gamma source sealed inside a steel capsule, and an open dish of powder that emits only alpha radiation. Which statement is correct for someone working 2 m from both?",
+     options: [
+      { t: "The powder irradiates them, and the capsule may contaminate them.", why: "The other way round. Alpha cannot cross 2 m of air, and a sealed capsule cannot spread." },
+      { t: "The capsule irradiates them, and the powder is a contamination risk.", ok: true },
+      { t: "Both irradiate them, and neither can contaminate them.", why: "Alpha radiation is absorbed by a few centimetres of air, and loose powder can spread." },
+      { t: "Neither is a hazard at 2 m.", why: "Gamma radiation travels much further than 2 m in air." }],
+     sol: "Gamma radiation passes through the capsule and 2 m of air, so the capsule irradiates them, but it is sealed and cannot spread. Alpha radiation from the powder cannot reach them through the air, but loose powder could be carried onto skin or breathed in." }
+  ],
+  prep: {
+   ready: [
+    { q: "What can ionising radiation do to living cells?", options: [{ t: "Damage or kill them", ok: true }, { t: "Make them grow faster" }, { t: "Nothing at all" }], to: "stops", back: "Ionising radiation knocks electrons off atoms. In living cells this can damage or kill the cell." },
+    { q: "Which type of radiation is stopped by skin or a sheet of paper?", options: [{ t: "Alpha", ok: true }, { t: "Beta" }, { t: "Gamma" }], to: "stops", back: "Alpha is the least penetrating. Beta needs a few millimetres of aluminium, and gamma needs thick lead." }],
+   words: [["Irradiation", "One of two ways a radioactive source can be a hazard. Your lesson will separate the two."], ["Contamination", "The other way."], ["Hazard", "Something that could cause harm."], ["Precaution", "Something you do to reduce a risk."], ["Sealed source", "A radioactive source shut inside a case so that none of the material can get out."]],
+   picture: "torchGlitter",
+   caption: "Left: a torch shines on a ball. Right: a ball has been rolled in glitter.",
+   wonder: { q: "The torch is switched off and both balls are carried into another room. Which ball is still causing a problem there?", options: ["The ball the torch shone on", "The ball covered in glitter", "Both of them"], right: 1 },
+   after: "The glitter ball. Once the torch is off, nothing is left on the first ball, which is like irradiation: the object is exposed but does not become radioactive. The glitter goes wherever the ball goes and rubs off on everything it touches, which is like contamination: the radioactive atoms themselves are on the object."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "background", name: "Background radiation and dose", only: "Physics",
+  alsoCalled: "where everyday radiation comes from, sieverts",
+  sp: ["4.4.3.1"], lessons: [["4.4.3.1", 13]],
+  notes: [
+   ["Always there", "Background radiation is around us all the time."],
+   ["Natural sources", "Rocks, and cosmic rays from space."],
+   ["Man-made sources", "Fallout from nuclear weapons testing and from nuclear accidents."],
+   ["It varies", "The level of background radiation, and the dose a person receives, depends on where they live and the job they do."],
+   ["Dose", "Radiation dose is measured in sieverts (Sv). 1 000 millisieverts (mSv) = 1 sievert (Sv)."],
+   ["Correcting a reading", "To find the count rate from a source alone, subtract the background count rate from the reading."]
+  ],
+  wording: { no: "Background radiation comes from nuclear power stations.", yes: "Background radiation comes from <b>natural sources</b> such as rocks and cosmic rays, and from <b>man-made sources</b> such as fallout from weapons testing and nuclear accidents.", why: "An answer needs a named source of each kind when the question asks for both." },
+  questions: [
+   { id: "B1", sp: "4.4.3.1", lvl: "Core", kind: "f", note: 1, type: "mc",
+     q: "Which of these is a natural source of background radiation?",
+     options: [
+      { t: "Fallout from nuclear weapons testing", why: "That is a man-made source." },
+      { t: "Cosmic rays", ok: true },
+      { t: "A nuclear accident", why: "That is a man-made source." },
+      { t: "A microwave oven", why: "Microwaves are not ionising radiation, so they are not part of background radiation." }],
+     sol: "Cosmic rays from space are a natural source. So are rocks." },
+   { id: "B2", sp: "4.4.3.1", lvl: "Core", kind: "u", note: 4, type: "num",
+     q: "A radiation worker receives a dose of 350 mSv over many years. What is this dose in sieverts? (1 000 mSv = 1 Sv)", answer: 0.35, calc: "350/1000", unit: "Sv",
+     traps: [[350000, "Millisieverts are smaller than sieverts, so the number in sieverts must be smaller. Divide by 1 000."], [3.5, "There are 1 000 mSv in 1 Sv, not 100."], [0.035, "There are 1 000 mSv in 1 Sv. Check the decimal point."]],
+     hint: "1 000 mSv = 1 Sv, so divide by 1 000.",
+     sol: "350 ÷ 1 000 = 0.35 Sv." },
+   { id: "B3", sp: "4.4.3.1", lvl: "Stretch", kind: "c", note: 5, type: "num",
+     q: "A detector next to a rock records 1 020 counts in 5 minutes. With no rock, the background count rate is 24 counts per minute. What is the count rate from the rock alone, in counts per minute?", answer: 180, calc: "1020/5-24", unit: "counts per minute",
+     traps: [[204, "That is the reading with the rock. Take the background away from it."], [996, "Change the 1 020 counts into counts per minute before you subtract."], [228, "Background is taken away from the reading, not added."], [199.2, "Find the count rate first (1 020 ÷ 5), then subtract the background."]],
+     hint: "Find the count rate per minute, then subtract the background.",
+     sol: "Count rate with the rock = 1 020 ÷ 5 = 204 counts per minute. From the rock alone = 204 − 24 = 180 counts per minute." },
+   { id: "B4", sp: "4.4.3.1", lvl: "Stretch", kind: "e", note: 3, type: "mc",
+     q: "A person moves from a town on the coast to a town high in the mountains. Their dose from cosmic rays goes up. Which is the best explanation?",
+     options: [
+      { t: "Mountain air is radioactive.", why: "It is not. Think about what reaches the town from above." },
+      { t: "High up, there is less atmosphere above them to absorb cosmic rays.", ok: true },
+      { t: "The mountain town is closer to the Sun.", why: "A few kilometres closer makes no difference. It is the thinner layer of air above that matters." },
+      { t: "It is colder in the mountains.", why: "Temperature does not change how many cosmic rays arrive." }],
+     sol: "Cosmic rays come from space. The atmosphere absorbs some of them, so more reach the ground at high altitude." },
+   { id: "B5", sp: "4.4.3.1", lvl: "Challenge", kind: "c", note: 4, type: "num",
+     q: "In one country the average dose from background radiation is 2.1 mSv each year. A return flight gives an extra dose of 0.07 mSv. How many return flights give the same dose as one year of background radiation?", answer: 30, calc: "2.1/0.07", unit: "flights",
+     traps: [[0.147, "You multiplied. You want how many lots of 0.07 make 2.1."], [3, "Check the decimal point: 0.07, not 0.7."], [300, "Check the decimal point: 0.07, not 0.007."]],
+     hint: "Divide the yearly dose by the dose from one flight.",
+     sol: "2.1 ÷ 0.07 = 30 return flights." }
+  ],
+  prep: {
+   ready: [
+    { q: "What does a Geiger counter do?", options: [{ t: "It gives out radiation" }, { t: "It detects radiation", ok: true }, { t: "It stops radiation" }], to: "decay", back: "A Geiger counter is a detector. It clicks, or counts, each time it picks up radiation." },
+    { q: "A detector records 600 counts in 2 minutes. What is the count rate?", options: [{ t: "300 counts per minute", ok: true }, { t: "1 200 counts per minute" }, { t: "600 counts per minute" }], to: "decay", back: "Count rate = counts ÷ time = 600 ÷ 2 = 300 counts per minute." }],
+   words: [["Background radiation", "The subject of the lesson. You will find out where it comes from."], ["Cosmic rays", "One of the things your lesson will talk about."], ["Fallout", "Radioactive dust that settles after a nuclear explosion or accident."], ["Dose", "A measure of how much harm a person's exposure to radiation could do."], ["Sievert (Sv)", "The unit of dose."]],
+   picture: "counter",
+   caption: "A Geiger counter is left on an empty bench for one minute. Every radioactive source in the school is locked away.",
+   wonder: { q: "The counter still clicks. Where do you think most of this radiation is coming from?", options: ["Nuclear power stations", "Natural things such as rocks and space", "Phones and wifi"], right: 1 },
+   after: "Most of it is natural. Rocks and cosmic rays from space are the main natural sources of background radiation. Fallout from nuclear weapons testing and nuclear accidents adds a man-made part. Phones and wifi do not count: they do not give out ionising radiation."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "uses", name: "Using radiation and choosing a source", only: "Physics",
+  alsoCalled: "medical tracers, radiotherapy, which half-life to pick",
+  sp: ["4.4.3.2", "4.4.3.3"], lessons: [["4.4.3.2", 14], ["4.4.3.3", 14]],
+  notes: [
+   ["A huge range", "Half-lives run from a fraction of a second to billions of years."],
+   ["Short half-life", "For the same number of unstable nuclei, the source decays quickly. Its activity is high at first and soon falls, so the hazard does not last."],
+   ["Long half-life", "For the same number of unstable nuclei, the source decays slowly. Its activity is lower, but it stays a hazard for a very long time."],
+   ["Exploring inside the body", "A tracer is swallowed or injected and followed from outside with a detector. It needs to emit radiation that can pass out of the body, and to have a half-life long enough for the scan but short enough that it is soon gone."],
+   ["Treating", "Radiation can destroy unwanted tissue such as a tumour. Gamma beams can be aimed at it from outside, or a source can be placed next to it."],
+   ["Risk and benefit", "Using radiation in medicine carries a risk. It is used when the benefit to the patient is greater than the risk."]
+  ],
+  wording: { no: "A tracer needs a short half-life so that it is safe.", yes: "A tracer needs a half-life <b>long enough to complete the scan</b> but <b>short enough that its activity soon falls</b> to a low level.", why: "\"Short\" alone could mean a few seconds, which would be useless. Both limits are needed." },
+  questions: [
+   { id: "U1", sp: "4.4.3.3", lvl: "Core", kind: "e", note: 3, type: "mc",
+     q: "Why is a source that emits only alpha radiation no use as a medical tracer?",
+     options: [
+      { t: "Alpha radiation would be absorbed inside the body, so a detector outside could not pick it up.", ok: true },
+      { t: "Alpha radiation is not ionising enough.", why: "Alpha is the most ionising, which is a second reason not to put it inside a patient." },
+      { t: "Alpha sources always have very long half-lives.", why: "Alpha sources have a wide range of half-lives." },
+      { t: "Alpha radiation would pass straight through the detector.", why: "Alpha is the least penetrating. It would never reach the detector." }],
+     sol: "A tracer is followed from outside the body. Alpha radiation cannot get out through the tissue, and it would do a lot of damage to the cells that absorb it." },
+   { id: "U2", sp: "4.4.3.2", lvl: "Core", kind: "e", note: 2, type: "mc",
+     q: "A factory uses a radioactive source every day, for years, to check the thickness of the card it makes. Which half-life is most suitable for the source?",
+     options: [
+      { t: "30 seconds", why: "The source would be almost gone within minutes." },
+      { t: "30 hours", why: "The count rate would halve every day or so, and the source would need replacing every week." },
+      { t: "30 years", ok: true },
+      { t: "It makes no difference", why: "If the activity of the source keeps falling, the reading falls even when the card is the right thickness." }],
+     sol: "With a half-life of 30 years the activity barely changes from day to day, so a change in the reading means a change in the card, and the source lasts for years." },
+   { id: "U3", sp: "4.4.3.2", lvl: "Stretch", kind: "e", note: 1, type: "mc",
+     q: "Two samples contain the same number of unstable nuclei. Sample X has a half-life of 2 days. Sample Y has a half-life of 2 000 years. Which statement is correct today?",
+     options: [
+      { t: "X has the higher activity.", ok: true },
+      { t: "Y has the higher activity.", why: "A long half-life means the nuclei decay slowly, so fewer decay each second." },
+      { t: "They have the same activity, because they have the same number of nuclei.", why: "Activity is how many decay each second, and that depends on the half-life too." },
+      { t: "Neither has any activity until one half-life has passed.", why: "Nuclei decay all the time, not just at the end of a half-life." }],
+     sol: "Half of X's nuclei decay in just 2 days, so many more decay each second than in Y. X has the higher activity now, but it will not last." },
+   { id: "U4", sp: "4.4.3.3", lvl: "Stretch", kind: "e", note: 4, type: "mc",
+     q: "In one cancer treatment, beams of gamma rays are aimed at a tumour from several different directions. Why?",
+     options: [
+      { t: "So that the tumour receives a high dose while the healthy tissue around it receives a lower dose", ok: true },
+      { t: "Because gamma rays cannot pass through the body from one side", why: "Gamma rays pass through the body easily." },
+      { t: "So that the patient becomes less radioactive", why: "Being irradiated does not make the patient radioactive." },
+      { t: "Because each beam can only destroy one cell", why: "Each beam affects all the tissue it passes through, which is the problem the method solves." }],
+     sol: "Every beam passes through the tumour, so the tumour gets the total dose. Most of the healthy tissue is only in the path of one beam, so it gets a much lower dose." },
+   { id: "U5", sp: "4.4.3.2", lvl: "Challenge", kind: "c", note: 3, type: "num",
+     q: "A tracer with a half-life of 6 hours is injected into a patient. Its activity is 320 MBq. What is its activity one day later, in MBq?", answer: 20, calc: "320*Math.pow(0.5,24/6)", unit: "MBq",
+     traps: [[80, "You divided by 4. One day is four half-lives, so halve four times."], [160, "That is after one half-life. One day is 24 hours, which is four half-lives."], [40, "That is after three half-lives. 24 hours is four."], [53.3, "Each half-life halves what is left. Halve four times."]],
+     hint: "One day is 24 hours. How many half-lives is that?",
+     sol: "24 ÷ 6 = 4 half-lives. 320 → 160 → 80 → 40 → 20 MBq." }
+  ],
+  prep: {
+   ready: [
+    { q: "What does half-life tell you about a radioactive source?", options: [{ t: "How long it takes for its activity to halve", ok: true }, { t: "How far its radiation travels" }, { t: "How heavy it is" }], to: "halflife", back: "Half-life is the time it takes for the activity, or the count rate, to fall to half its starting level." },
+    { q: "Which type of radiation passes most easily out through the human body?", options: [{ t: "Alpha" }, { t: "Beta" }, { t: "Gamma", ok: true }], to: "stops", back: "Gamma is the most penetrating. Alpha is stopped by a sheet of paper or by skin." }],
+   words: [["Tracer", "A small amount of radioactive material put into something so it can be followed."], ["Tumour", "A lump of unwanted tissue in the body."], ["Radiotherapy", "Treating an illness with radiation."], ["Dose", "A measure of how much harm a person's exposure to radiation could do."], ["Benefit", "The good that comes from doing something. It is weighed against the risk."]],
+   picture: "threeBottles",
+   caption: "Three radioactive liquids. All three give out gamma rays. Only the half-lives are different.",
+   wonder: { q: "A doctor needs to put one of these into a patient to take a picture of their kidneys. The scan takes about an hour. Which would you choose?", options: ["Half-life 6 seconds", "Half-life 6 hours", "Half-life 6 years"], right: 1 },
+   after: "Six hours. With a half-life of 6 seconds, almost nothing would be left by the time the patient reached the scanner. With 6 years, the patient could stay radioactive for a very long time. Six hours is long enough for the scan, and the activity falls to a low level within a few days."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "fission", name: "Nuclear fission", only: "Physics",
+  alsoCalled: "splitting nuclei, chain reactions, reactors",
+  sp: ["4.4.4.1"], lessons: [["4.4.4.1", 15]],
+  notes: [
+   ["What it is", "Nuclear fission is the splitting of a large, unstable nucleus, such as uranium or plutonium."],
+   ["How it starts", "Fission on its own (spontaneous fission) is rare. Usually the nucleus must first absorb a neutron."],
+   ["What comes out", "The nucleus splits into two smaller nuclei of roughly equal size. Two or three neutrons and gamma rays are emitted, and energy is released."],
+   ["Where the energy goes", "All the products of fission have kinetic energy."],
+   ["Chain reaction", "The neutrons released can go on to be absorbed by other nuclei and make them split too."],
+   ["Controlled or not", "In a nuclear reactor the chain reaction is controlled, so energy is released at a steady rate. The explosion of a nuclear weapon is an uncontrolled chain reaction."]
+  ],
+  wording: { no: "A neutron hits the nucleus and it splits.", yes: "The nucleus <b>absorbs a neutron</b> and splits into <b>two smaller nuclei</b>, releasing <b>two or three neutrons</b> and energy.", why: "\"Hits\" suggests the neutron smashes it apart. The neutron is absorbed, and that is the word that is credited." },
+  questions: [
+   { id: "F1", sp: "4.4.4.1", lvl: "Core", kind: "f", note: 1, type: "mc",
+     q: "What usually has to happen before a uranium nucleus undergoes fission?",
+     options: [
+      { t: "It must absorb a neutron.", ok: true },
+      { t: "It must absorb a proton.", why: "A proton is positive and would be repelled by the nucleus. Think of the particle with no charge." },
+      { t: "It must be heated to a very high temperature.", why: "Very high temperatures are needed for fusion, not fission." },
+      { t: "It must emit an alpha particle.", why: "Alpha decay is a different process from fission." }],
+     sol: "Spontaneous fission is rare. Usually the unstable nucleus must first absorb a neutron." },
+   { id: "F2", sp: "4.4.4.1", lvl: "Core", kind: "f", note: 2, type: "mc",
+     q: "What is produced when a large nucleus undergoes fission?",
+     options: [
+      { t: "One larger nucleus and energy", why: "Joining to make a larger nucleus is fusion." },
+      { t: "Two smaller nuclei, two or three neutrons, gamma rays and energy", ok: true },
+      { t: "Two smaller nuclei only", why: "Neutrons are released as well, and they are what keeps a chain reaction going." },
+      { t: "A large number of separate protons and neutrons", why: "The nucleus splits into two pieces of roughly equal size, not into single particles." }],
+     sol: "The nucleus splits into two smaller nuclei of roughly equal size, emitting two or three neutrons and gamma rays. Energy is released." },
+   { id: "F3", sp: "4.4.4.1", lvl: "Stretch", kind: "c", note: 4, type: "num",
+     q: "In an uncontrolled chain reaction, the neutrons from each fission cause 3 more fissions. There is 1 fission in the first step, 3 in the second and 9 in the third. How many fissions are there in the fifth step?", answer: 81, calc: "Math.pow(3,4)", unit: "fissions",
+     traps: [[27, "That is the fourth step. Count again: 1, 3, 9, ..."], [243, "That is the sixth step. Count again: 1, 3, 9, ..."], [15, "The number is multiplied by 3 at each step. It is not 5 × 3."], [13, "The number is multiplied by 3 at each step. It does not go up by 3."]],
+     hint: "Keep multiplying by 3: 1, 3, 9, ...",
+     sol: "1, 3, 9, 27, 81. There are 81 fissions in the fifth step." },
+   { id: "F4", sp: "4.4.4.1", lvl: "Stretch", kind: "e", note: 5, type: "mc",
+     q: "How is the chain reaction in a nuclear reactor different from the one in a nuclear weapon?",
+     options: [
+      { t: "In a reactor the chain reaction is controlled, so energy is released steadily.", ok: true },
+      { t: "In a reactor no neutrons are released.", why: "Without neutrons there would be no chain reaction at all." },
+      { t: "A reactor uses fusion, and a weapon uses fission.", why: "Reactors in power stations use fission." },
+      { t: "In a reactor each fission releases less energy.", why: "Each fission releases about the same energy. The difference is how many happen each second." }],
+     sol: "In a reactor the chain reaction is controlled, so the number of fissions each second stays steady. In a weapon it is uncontrolled, so the number grows very rapidly." },
+   { id: "F5", sp: "4.4.4.1", lvl: "Challenge", kind: "c", note: 2, type: "num",
+     q: "A uranium-235 nucleus absorbs one neutron. It splits into a caesium-140 nucleus and a rubidium-93 nucleus, and some neutrons are released. How many neutrons are released?", answer: 3, calc: "235+1-140-93", unit: "neutrons",
+     traps: [[2, "Remember the neutron that was absorbed. The total mass number before is 235 + 1."], [233, "That is the total mass number of the two new nuclei. Take it away from the total before."], [4, "Check the total before: 235 + 1 = 236."]],
+     hint: "The total mass number is the same before and after. Each neutron has a mass number of 1.",
+     sol: "Before: 235 + 1 = 236. The two nuclei: 140 + 93 = 233. That leaves 236 − 233 = 3, so 3 neutrons are released." }
+  ],
+  prep: {
+   ready: [
+    { q: "What charge does a neutron have?", options: [{ t: "Positive" }, { t: "Negative" }, { t: "No charge", ok: true }], to: "atoms", back: "A neutron has no charge, so a nucleus does not repel it." },
+    { q: "What does it mean if a nucleus is unstable?", options: [{ t: "It is likely to change and give out radiation", ok: true }, { t: "It has no neutrons" }, { t: "It is moving very fast" }], to: "decay", back: "An unstable nucleus changes to become more stable, and gives out radiation as it does." }],
+   words: [["Fission", "The name for what happens to the nucleus in this lesson."], ["Uranium", "An element with a very large nucleus."], ["Neutron", "A particle with no charge, found in the nucleus."], ["Chain reaction", "A phrase you will meet in the lesson. See if you can work out how it got its name."], ["Reactor", "The part of a nuclear power station where the energy is released."]],
+   picture: "bigNucleus",
+   caption: "A single neutron heads towards a very large, unstable nucleus.",
+   wonder: { q: "What do you think happens when the neutron reaches the nucleus?", options: ["It bounces off and nothing else happens", "The nucleus takes it in and then splits in two", "The nucleus takes it in and stays as it is"], right: 1 },
+   after: "The nucleus absorbs the neutron and then splits into two smaller nuclei. Two or three neutrons fly out. They can be absorbed by other large nuclei and make them split too. Those release more neutrons, which split more nuclei. That is why it is called a chain reaction. In a reactor it is controlled, so energy is released steadily."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "fusion", name: "Nuclear fusion", only: "Physics",
+  alsoCalled: "joining nuclei, how the Sun releases energy",
+  sp: ["4.4.4.2", "4.8.1.1"], lessons: [["4.4.4.2", 16]],
+  notes: [
+   ["What it is", "Nuclear fusion is the joining of two light nuclei to form a heavier nucleus."],
+   ["Where the energy comes from", "In this process some of the mass may be converted into the energy of radiation."],
+   ["Where it happens", "Fusion is the process that releases energy in stars, including the Sun, where hydrogen nuclei join to form helium."],
+   ["Fusion and fission", "Fusion joins light nuclei. Fission splits a large nucleus. Both release energy."]
+  ],
+  wording: { no: "Fusion is when two atoms join together.", yes: "Fusion is when two <b>light nuclei</b> join to form a <b>heavier nucleus</b>.", why: "Atoms joining is chemistry. Fusion is a change in the nucleus, and \"light\" separates it from fission." },
+  questions: [
+   { id: "N1", sp: "4.4.4.2", lvl: "Core", kind: "f", note: 0, type: "mc",
+     q: "What happens in nuclear fusion?",
+     options: [
+      { t: "A large nucleus splits into two smaller nuclei.", why: "That is fission." },
+      { t: "Two light nuclei join to form a heavier nucleus.", ok: true },
+      { t: "A nucleus emits an alpha particle.", why: "That is alpha decay." },
+      { t: "Two atoms share electrons.", why: "That is a chemical bond. Fusion happens in the nucleus." }],
+     sol: "In fusion, two light nuclei join to form a heavier nucleus." },
+   { id: "N2", sp: "4.8.1.1", lvl: "Core", kind: "f", note: 2, type: "mc",
+     q: "Where does nuclear fusion happen naturally?",
+     options: [
+      { t: "In rocks deep underground", why: "Rocks contain unstable nuclei that decay. They do not fuse." },
+      { t: "In stars such as the Sun", ok: true },
+      { t: "In nuclear power stations", why: "Power stations use fission, and they are not natural." },
+      { t: "In the Earth's atmosphere", why: "The atmosphere is nowhere near hot enough." }],
+     sol: "Fusion is the process that releases energy in stars, including the Sun." },
+   { id: "N3", sp: "4.4.4.2", lvl: "Stretch", kind: "e", note: 1, type: "mc",
+     q: "When two light nuclei fuse, the nucleus formed has slightly less mass than the two nuclei had in total. What has happened to the missing mass?",
+     options: [
+      { t: "It has been converted into energy.", ok: true },
+      { t: "It has leaked away as electrons.", why: "Electrons are not part of the nucleus." },
+      { t: "It was never there. The measurement must be wrong.", why: "The difference is real, and it is where the energy comes from." },
+      { t: "It has turned into extra neutrons inside the new nucleus.", why: "Any neutrons in the new nucleus are already counted in its mass." }],
+     sol: "Some of the mass is converted into energy, which is carried away as radiation." },
+   { id: "N4", sp: "4.4.4.2", lvl: "Stretch", kind: "e", note: 3, type: "mc",
+     q: "Which of these is an example of fusion, not fission?",
+     options: [
+      { t: "A plutonium nucleus absorbs a neutron and splits in two.", why: "Splitting is fission." },
+      { t: "Two hydrogen nuclei join to make a helium nucleus.", ok: true },
+      { t: "A uranium nucleus splits and releases three neutrons.", why: "Splitting is fission." },
+      { t: "A chain reaction is controlled in a reactor.", why: "Chain reactions belong to fission." }],
+     sol: "Fusion is joining. Two light hydrogen nuclei joining to form helium is fusion. The others all describe fission." },
+   { id: "N5", sp: "4.4.4.2", lvl: "Challenge", kind: "c", note: 0, type: "num",
+     q: "In one fusion reaction, {2|1|H} and {3|1|H} join to form {4|2|He} and one other particle. What is the mass number of the other particle?", answer: 1, calc: "2+3-4", unit: "",
+     traps: [[0, "Add the top numbers on the left: 2 + 3 = 5. The helium only accounts for 4 of them."], [5, "That is the total on the left. Take away the 4 that went into the helium."], [2, "The top numbers must balance: 2 + 3 on the left, 4 + ? on the right."]],
+     hint: "The mass numbers must add up to the same total on both sides.",
+     sol: "Top numbers: 2 + 3 = 5, and 5 − 4 = 1. Bottom numbers: 1 + 1 = 2, and 2 − 2 = 0. A particle with mass number 1 and no charge is a neutron." }
+  ],
+  prep: {
+   ready: [
+    { q: "Which of these elements has the lightest nucleus?", options: [{ t: "Hydrogen", ok: true }, { t: "Iron" }, { t: "Uranium" }], to: "atoms", back: "Hydrogen has the lightest nucleus of all: a single proton in its most common form." },
+    { q: "Two nuclei are brought close together. What do their charges do?", options: [{ t: "Attract, because all nuclei are negative" }, { t: "Repel, because all nuclei are positive", ok: true }, { t: "Nothing, because nuclei have no charge" }], to: "atoms", back: "Every nucleus contains protons, so every nucleus is positive. Like charges repel." }],
+   words: [["Fusion", "The name for what happens to nuclei in this lesson."], ["Light nucleus", "A nucleus with only a few protons and neutrons, such as hydrogen."], ["Helium", "The second lightest element."], ["Star", "A huge ball of very hot gas, such as the Sun."], ["Mass", "The amount of matter in something, measured in kilograms."]],
+   picture: "sun",
+   caption: "The Sun has been shining for about 4.6 billion years.",
+   wonder: { q: "Where do you think its energy comes from?", options: ["It burns, like a giant fire", "Large nuclei splitting apart", "Small nuclei joining together"], right: 2 },
+   after: "Small nuclei joining together. In the Sun's core, light hydrogen nuclei join to form heavier helium nuclei. This is nuclear fusion. The helium has slightly less mass than the hydrogen that made it, and the missing mass becomes the energy that the Sun radiates. About four million tonnes of mass is converted every second."
+  }
+ }
+);
+
+Object.assign(PIC, {
+  torchGlitter() {
+    const dots = [[232, 58], [250, 44], [266, 62], [244, 76], [262, 86], [228, 80], [276, 76], [254, 64], [238, 94], [270, 48]];
+    return `<svg viewBox="0 0 340 140" role="img" aria-label="On the left a torch shines a beam onto a plain ball. On the right a ball is covered in specks of glitter.">
+      <rect x="10" y="56" width="38" height="20" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/><path d="M48 56l10-8v36l-10-8" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/>
+      <path d="M60 50L100 40M60 66H100M60 82L100 92" stroke="var(--care)" stroke-width="2" stroke-dasharray="5 4"/>
+      <circle cx="128" cy="66" r="28" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/>
+      <circle cx="252" cy="66" r="28" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/>
+      ${dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.5" fill="var(--live)"/>`).join("")}
+      <text class="lbl" x="84" y="128" text-anchor="middle">torch on a ball</text><text class="lbl" x="252" y="128" text-anchor="middle">ball in glitter</text></svg>`;
+  },
+  counter() {
+    return `<svg viewBox="0 0 340 130" role="img" aria-label="A Geiger counter on an empty bench. Its display reads 14 counts after one minute.">
+      <path d="M20 104H320" stroke="var(--soft)" stroke-width="2"/>
+      <rect x="110" y="34" width="120" height="70" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/>
+      <rect x="124" y="46" width="92" height="30" fill="var(--bg)" stroke="var(--live)" stroke-width="1.5"/>
+      <text class="lbl" x="170" y="68" text-anchor="middle" style="font-size:20px;fill:var(--live)">14</text>
+      <text x="170" y="94" text-anchor="middle">counts in 1 minute</text>
+      <path d="M230 60h26" stroke="var(--soft)" stroke-width="2"/><rect x="256" y="52" width="44" height="16" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/>
+      <text x="170" y="124" text-anchor="middle">empty bench, no source</text></svg>`;
+  },
+  threeBottles() {
+    const b = (x, lab) => `<path d="M${x - 10} 30h20v14l12 18v44h-44V62l12-18z" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/><path d="M${x - 21} 78h42v27h-42z" fill="var(--live)" opacity=".35"/><text class="lbl" x="${x}" y="126" text-anchor="middle">${lab}</text>`;
+    return `<svg viewBox="0 0 340 150" role="img" aria-label="Three bottles of liquid labelled with half-lives of 6 seconds, 6 hours and 6 years.">
+      ${b(60, "6 seconds")}${b(170, "6 hours")}${b(280, "6 years")}<text x="170" y="144" text-anchor="middle">half-life</text></svg>`;
+  },
+  bigNucleus() {
+    let s = ""; const R = 40, cx = 232, cy = 66;
+    for (let i = 0, k = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const x = cx - 40 + i * 10, y = cy - 40 + j * 10 + (i % 2) * 5; if ((x - cx) ** 2 + (y - cy) ** 2 < R * R) { s += `<circle cx="${x}" cy="${y}" r="5" fill="${k % 5 < 2 ? "var(--live)" : "var(--bg)"}" stroke="${k % 5 < 2 ? "var(--live)" : "var(--soft)"}" stroke-width="1.5"/>`; k++; } }
+    return `<svg viewBox="0 0 340 134" role="img" aria-label="A single neutron moves towards a very large nucleus made of many protons and neutrons.">
+      <circle cx="40" cy="66" r="6" fill="var(--bg)" stroke="var(--soft)" stroke-width="2"/><path d="M52 66H160" stroke="var(--care)" stroke-width="2.5"/><path d="M150 60l10 6-10 6" fill="none" stroke="var(--care)" stroke-width="2.5"/>
+      ${s}<text x="40" y="94" text-anchor="middle">neutron</text><text x="232" y="128" text-anchor="middle">a very large nucleus</text></svg>`;
+  },
+  sun() {
+    let rays = ""; for (let a = 0; a < 12; a++) { const t = a * Math.PI / 6; rays += `<path d="M${(170 + 52 * Math.cos(t)).toFixed(1)} ${(66 + 52 * Math.sin(t)).toFixed(1)}L${(170 + 64 * Math.cos(t)).toFixed(1)} ${(66 + 64 * Math.sin(t)).toFixed(1)}" stroke="var(--care)" stroke-width="2.5"/>`; }
+    return `<svg viewBox="0 0 340 134" role="img" aria-label="The Sun, with its core marked at the centre.">
+      <circle cx="170" cy="66" r="44" fill="var(--panel)" stroke="var(--care)" stroke-width="2.5"/><circle cx="170" cy="66" r="14" fill="var(--care)" opacity=".5"/>${rays}
+      <path d="M182 60L250 30" stroke="var(--soft)" stroke-width="1.5"/><text x="254" y="28">core</text></svg>`;
+  }
+});
+
+/* ===== Energy =====
+   g = 9.8 N/kg throughout. Energy is always "in a store"; light, sound and electricity are ways of transferring it. */
+CONTENT.units.push({ id: "P1", name: "Energy", booklet: "P1 Energy" });
+CONTENT.topics.push(
+ {
+  id: "stores", unit: "P1", name: "Energy stores and systems",
+  alsoCalled: "energy transfers, conservation of energy, closed systems",
+  sp: ["4.1.1.1"], lessons: [["4.1.1.1", 1]],
+  notes: [
+   ["System", "A system is an object or a group of objects. When a system changes, the way energy is stored in it changes too."],
+   ["The stores", "Kinetic, gravitational potential, elastic potential, thermal, chemical, magnetic, electrostatic and nuclear."],
+   ["Four ways to transfer energy", "Mechanically (a force moves something), electrically (a current flows), by heating, and by radiation such as light and sound."],
+   ["Conservation", "Energy can be transferred usefully, stored or dissipated. It cannot be created or destroyed."],
+   ["Closed system", "In a closed system no energy enters or leaves, so there is no net change in the total energy."],
+   ["Describing a change", "Say which store decreases and which store increases, and how the energy was transferred."]
+  ],
+  wording: { no: "A torch battery stores electrical energy.", yes: "The battery has energy in its <b>chemical store</b>. Energy is <b>transferred electrically</b> to the lamp.", why: "Electricity is a way of transferring energy, not a store. Name one of the eight stores." },
+  questions: [
+   { id: "ES1", sp: "4.1.1.1", lvl: "Core", kind: "f", note: 1, type: "mc",
+     q: "Which of these is an energy store?",
+     options: [
+      { t: "Light", why: "Light is a way of transferring energy. Energy does not stay in it." },
+      { t: "Kinetic", ok: true },
+      { t: "Sound", why: "Sound is a way of transferring energy, not a store." },
+      { t: "Electricity", why: "Electricity is a way of transferring energy from one store to another." }],
+     sol: "Kinetic is one of the eight stores. Light, sound and electricity are ways of transferring energy between stores." },
+   { id: "ES2", sp: "4.1.1.1", lvl: "Core", kind: "f", note: 1, type: "mc",
+     q: "A catapult is pulled back and held still. In which store has its energy increased?",
+     options: [
+      { t: "Kinetic", why: "It is being held still, so nothing is moving yet." },
+      { t: "Gravitational potential", why: "That store changes when something is lifted. Here something has been stretched." },
+      { t: "Elastic potential", ok: true },
+      { t: "Chemical", why: "The chemical store of the person's muscles has decreased. The question asks about the catapult." }],
+     sol: "A stretched object has energy in its elastic potential store." },
+   { id: "ES3", sp: "4.1.1.1", lvl: "Stretch", kind: "e", note: 5, type: "mc",
+     q: "A toaster is switched on and browns a slice of bread. Which description of the energy transfer is best?",
+     options: [
+      { t: "Electrical energy turns into heat energy.", why: "Neither of those is a store. Say how the energy is transferred and which store increases." },
+      { t: "Energy is transferred electrically to the toaster and then by heating to the thermal store of the bread.", ok: true },
+      { t: "Energy is transferred mechanically to the kinetic store of the bread.", why: "No force is moving the bread, and it does not speed up." },
+      { t: "The toaster creates thermal energy.", why: "Energy cannot be created. It has been transferred from somewhere." }],
+     sol: "Energy is transferred electrically to the heating element, and then by heating (and radiation) to the thermal store of the bread." },
+   { id: "ES4", sp: "4.1.1.1", lvl: "Stretch", kind: "e", note: 5, type: "mc",
+     q: "A cyclist on a flat road brakes and comes to a stop. What has happened to the energy that was in the kinetic store?",
+     options: [
+      { t: "It has been destroyed by the brakes.", why: "Energy cannot be destroyed." },
+      { t: "It has been transferred to the thermal store of the brakes and the surroundings.", ok: true },
+      { t: "It has been transferred to the gravitational potential store.", why: "The road is flat, so the cyclist is no higher than before." },
+      { t: "It has gone back into the cyclist's chemical store.", why: "Braking does not refill the store of energy in food." }],
+     sol: "Work is done against friction in the brakes. Energy is transferred from the kinetic store to the thermal store of the brakes and the surroundings." },
+   { id: "ES5", sp: "4.1.1.1", lvl: "Challenge", kind: "e", note: 4, type: "mc",
+     q: "A hot metal block is dropped into cold water inside a sealed, perfectly insulated box. Ten minutes later, which statement is correct?",
+     options: [
+      { t: "The total energy in the box has decreased, because the block has cooled.", why: "The energy that left the block did not leave the box." },
+      { t: "The total energy in the box has increased, because the water has warmed.", why: "The energy that warmed the water came from the block, inside the box." },
+      { t: "The total energy in the box is unchanged. The thermal store of the block has decreased and the thermal store of the water has increased.", ok: true },
+      { t: "All of the energy is now in the water.", why: "The block still has energy in its thermal store. The two end up at the same temperature." }],
+     sol: "The box is a closed system, so there is no net change in its total energy. Energy has been transferred by heating from the block to the water." }
+  ],
+  prep: {
+   ready: [
+    { q: "What is the unit of energy?", options: [{ t: "The joule", ok: true }, { t: "The newton" }, { t: "The watt" }], back: "Energy is measured in joules (J)." },
+    { q: "Which has more energy stored in it?", options: [{ t: "An elastic band that is stretched", ok: true }, { t: "The same elastic band, not stretched" }, { t: "There is no difference" }], back: "Stretching the band stores energy in it. Let go, and that energy makes it fly." }],
+   words: [["System", "The object, or group of objects, that you choose to think about."], ["Store", "A way of keeping track of where energy is."], ["Transfer", "To move from one place, or one store, to another."], ["Dissipate", "A word your lesson will use about wasted energy."], ["Conserved", "In physics this does not mean saving something. Your lesson will show what it means."]],
+   picture: "bounce",
+   caption: "A ball is dropped and allowed to bounce. Each bounce is lower than the one before.",
+   wonder: { q: "The ball has less energy at the top of each bounce. Where do you think the missing energy has gone?", options: ["It has been used up and no longer exists", "It has spread into the ball, the floor and the air, warming them slightly", "It has gone back into the Earth's gravity"], right: 1 },
+   after: "It has spread out. At each bounce, some energy is transferred to the thermal store of the ball, the floor and the air, which end up very slightly warmer. The energy has not been destroyed: energy cannot be created or destroyed. It has been dissipated, which means it is now stored in less useful ways."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "kinetic", unit: "P1", name: "Kinetic energy",
+  alsoCalled: "the energy of moving objects, half m v squared",
+  sp: ["4.1.1.2"], lessons: [["4.1.1.2", 5]],
+  notes: [
+   ["What it is", "A moving object has energy in its kinetic store."],
+   ["The equation", "Kinetic energy = 0.5 × mass × speed<sup>2</sup><br>E<sub>k</sub> = ½ m v<sup>2</sup>"],
+   ["Units", "Energy in joules (J), mass in kilograms (kg), speed in metres per second (m/s)."],
+   ["Square first", "Square the speed before you do anything else. Only the speed is squared."],
+   ["Speed matters most", "Twice the speed gives four times the kinetic energy. Three times the speed gives nine times."],
+   ["Finding the speed", "Rearranged: v<sup>2</sup> = 2 E<sub>k</sub> ÷ m. Then take the square root."]
+  ],
+  wording: { no: "E<sub>k</sub> = ½ × 4 × 6 = 12 J", yes: "E<sub>k</sub> = ½ × 4 × <b>6<sup>2</sup></b> = ½ × 4 × 36 = 72 J", why: "Forgetting to square the speed is the usual slip. Write the squared number as its own step." },
+  questions: [
+   { id: "KE1", sp: "4.1.1.2", lvl: "Core", kind: "f", note: 1, type: "mc",
+     q: "Which two quantities decide how much energy is in an object's kinetic store?",
+     options: [
+      { t: "Its mass and its height", why: "Mass and height decide the gravitational potential store." },
+      { t: "Its mass and its speed", ok: true },
+      { t: "Its speed and its temperature", why: "Temperature is linked to the thermal store." },
+      { t: "Its height and its speed", why: "Height does not come into kinetic energy." }],
+     sol: "Kinetic energy = 0.5 × mass × speed². It depends on the mass and the speed." },
+   { id: "KE2", sp: "4.1.1.2", lvl: "Core", kind: "c", note: 1, type: "num",
+     q: "An owl of mass 0.5 kg flies at 12 m/s. Calculate the energy in its kinetic store.", answer: 36, calc: "0.5*0.5*12*12", unit: "J",
+     traps: [[3, "You have not squared the speed. 12² = 144."], [72, "Remember the 0.5 at the front of the equation."], [6, "Square the speed (12 × 12), do not double it."]],
+     hint: "E = 0.5 × m × v². Square the 12 first.",
+     sol: "E = 0.5 × 0.5 × 12² = 0.5 × 0.5 × 144 = 36 J." },
+   { id: "KE3", sp: "4.1.1.2", lvl: "Stretch", kind: "c", note: 3, type: "num",
+     q: "A car of mass 1 250 kg travels at 12 m/s. Calculate the energy in its kinetic store, in joules.", answer: 90000, calc: "0.5*1250*12*12", unit: "J",
+     traps: [[7500, "You have not squared the speed. 12² = 144."], [180000, "Remember the 0.5 at the front of the equation."], [15000, "Square the speed (12 × 12), do not double it."]],
+     hint: "E = 0.5 × m × v². Square the 12 first.",
+     sol: "E = 0.5 × 1 250 × 12² = 0.5 × 1 250 × 144 = 90 000 J." },
+   { id: "KE4", sp: "4.1.1.2", lvl: "Stretch", kind: "e", note: 4, type: "mc",
+     q: "A skateboarder speeds up until she is travelling three times as fast. What happens to the energy in her kinetic store?",
+     options: [
+      { t: "It is three times as big.", why: "That would be true if energy depended on speed. It depends on speed squared." },
+      { t: "It is six times as big.", why: "Squaring is not doubling: 3² is 3 × 3." },
+      { t: "It is nine times as big.", ok: true },
+      { t: "It stays the same, because her mass has not changed.", why: "Kinetic energy depends on speed as well as mass." }],
+     sol: "Kinetic energy depends on speed squared. 3² = 9, so the energy is nine times as big." },
+   { id: "KE5", sp: "4.1.1.2", lvl: "Challenge", kind: "r", note: 5, type: "num",
+     q: "A toy rocket of mass 0.25 kg has 50 J of energy in its kinetic store. Calculate its speed.", answer: 20, calc: "Math.sqrt(2*50/0.25)", unit: "m/s",
+     traps: [[400, "That is the speed squared. Take the square root."], [200, "Multiply the energy by 2 before you divide by the mass, then take the square root."], [14.1, "Multiply the energy by 2 before you divide by the mass."], [6.25, "Rearrange first: v² = 2 × E ÷ m."]],
+     hint: "v² = 2 × E ÷ m, then take the square root.",
+     sol: "v² = 2 × 50 ÷ 0.25 = 400. v = √400 = 20 m/s." }
+  ],
+  prep: {
+   ready: [
+    { q: "What is 6 squared?", options: [{ t: "12" }, { t: "36", ok: true }, { t: "3" }], back: "Squaring a number means multiplying it by itself. 6² = 6 × 6 = 36." },
+    { q: "Which unit is speed measured in?", options: [{ t: "Metres per second (m/s)", ok: true }, { t: "Kilograms (kg)" }, { t: "Joules (J)" }], back: "Speed is how far something travels each second, so it is measured in metres per second." }],
+   words: [["Kinetic", "To do with movement."], ["Mass", "The amount of matter in an object, in kilograms."], ["Speed", "How far something travels each second."], ["Squared", "Multiplied by itself."], ["Joule", "The unit of energy."]],
+   picture: "twoCars",
+   caption: "Two identical cars. One is travelling at 10 m/s, the other at 20 m/s.",
+   wonder: { q: "The second car has twice the speed. How much energy do you think it has in its kinetic store, compared with the first?", options: ["The same", "Twice as much", "Four times as much"], right: 2 },
+   after: "Four times as much. Kinetic energy depends on the speed squared, so doubling the speed multiplies the energy by 2 × 2 = 4. This is why a small increase in a car's speed makes a crash so much worse."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "gpe", unit: "P1", name: "Gravitational potential energy",
+  alsoCalled: "lifting and falling, m g h",
+  sp: ["4.1.1.2"], lessons: [["4.1.1.2", 6], ["4.1.1.2", 7]],
+  notes: [
+   ["What it is", "An object that has been raised has energy in its gravitational potential store."],
+   ["The equation", "Gravitational potential energy = mass × gravitational field strength × height<br>E<sub>p</sub> = m g h"],
+   ["Units", "Energy in joules (J), mass in kilograms (kg), gravitational field strength in newtons per kilogram (N/kg), height in metres (m)."],
+   ["On Earth", "Gravitational field strength is 9.8 N/kg on Earth. It is different on the Moon and on other planets."],
+   ["Falling", "As an object falls, energy is transferred from its gravitational potential store to its kinetic store. If no energy is wasted, the gain in one equals the loss in the other."]
+  ],
+  wording: { no: "The book on the shelf has potential energy.", yes: "The book has energy in its <b>gravitational potential</b> store.", why: "There are two potential stores, gravitational and elastic. Say which one." },
+  questions: [
+   { id: "GP1", sp: "4.1.1.2", lvl: "Core", kind: "f", note: 0, type: "mc",
+     q: "Which change increases the energy in a box's gravitational potential store?",
+     options: [
+      { t: "Sliding it along the floor", why: "Its height does not change, so this store does not change." },
+      { t: "Lifting it onto a high shelf", ok: true },
+      { t: "Warming it up", why: "That increases its thermal store." },
+      { t: "Lowering it into a cellar", why: "Lowering it decreases this store." }],
+     sol: "The gravitational potential store increases when an object is raised." },
+   { id: "GP2", sp: "4.1.1.2", lvl: "Core", kind: "c", note: 1, type: "num",
+     q: "A rucksack of mass 2.5 kg is lifted 1.2 m onto a shelf. Calculate the gain in its gravitational potential store. Gravitational field strength = 9.8 N/kg.", answer: 29.4, calc: "2.5*9.8*1.2", unit: "J",
+     traps: [[3, "You have left out the gravitational field strength, 9.8 N/kg."], [24.5, "You have left out the height, 1.2 m."], [30, "Use 9.8 N/kg, as the question says, not 10."]],
+     hint: "E = m × g × h.",
+     sol: "E = 2.5 × 9.8 × 1.2 = 29.4 J." },
+   { id: "GP3", sp: "4.1.1.2", lvl: "Stretch", kind: "r", note: 1, type: "num",
+     q: "A climber of mass 65 kg gains 3 185 J in her gravitational potential store. How far has she climbed? Gravitational field strength = 9.8 N/kg.", answer: 5, calc: "3185/(65*9.8)", unit: "m",
+     traps: [[49, "You divided by the mass only. Divide by mass × gravitational field strength."], [325, "You divided by 9.8 only. Divide by mass × gravitational field strength."], [2028845, "Rearrange before you put numbers in: h = E ÷ (m × g)."]],
+     hint: "h = E ÷ (m × g).",
+     sol: "h = 3 185 ÷ (65 × 9.8) = 3 185 ÷ 637 = 5 m." },
+   { id: "GP4", sp: "4.1.1.2", lvl: "Stretch", kind: "e", note: 3, type: "mc",
+     q: "An astronaut lifts the same toolbox through the same height on Earth and on the Moon. Why does the toolbox gain less gravitational potential energy on the Moon?",
+     options: [
+      { t: "The toolbox has less mass on the Moon.", why: "Mass is the same everywhere." },
+      { t: "The gravitational field strength is smaller on the Moon.", ok: true },
+      { t: "There is no air on the Moon.", why: "Air does not come into E = m g h." },
+      { t: "The height is measured differently on the Moon.", why: "A metre is a metre everywhere." }],
+     sol: "E = m g h. The mass and the height are the same, but the gravitational field strength is smaller on the Moon, so the gain is smaller." },
+   { id: "GP5", sp: "4.1.1.2", lvl: "Challenge", kind: "c", note: 4, type: "num",
+     q: "A stone is dropped from a bridge 10 m above a river. Air resistance can be ignored. Calculate the speed of the stone as it reaches the water. Gravitational field strength = 9.8 N/kg.", answer: 14, calc: "Math.sqrt(2*9.8*10)", unit: "m/s",
+     traps: [[196, "That is the speed squared. Take the square root."], [98, "That is g × h. Set m g h equal to ½ m v², so v² = 2 g h."], [9.9, "You have lost the 2. From m g h = ½ m v², v² = 2 g h."]],
+     hint: "Loss in gravitational potential store = gain in kinetic store, so m g h = ½ m v². The mass cancels.",
+     sol: "m g h = ½ m v², so v² = 2 g h = 2 × 9.8 × 10 = 196. v = √196 = 14 m/s. The mass is not needed." }
+  ],
+  prep: {
+   ready: [
+    { q: "In which store does a moving object have energy?", options: [{ t: "Kinetic", ok: true }, { t: "Chemical" }, { t: "Nuclear" }], to: "kinetic", back: "A moving object has energy in its kinetic store." },
+    { q: "What is the unit of mass?", options: [{ t: "The newton (N)" }, { t: "The kilogram (kg)", ok: true }, { t: "The metre (m)" }], back: "Mass is measured in kilograms. The newton is the unit of force." }],
+   words: [["Gravitational", "To do with gravity."], ["Potential", "Stored, and ready to be transferred."], ["Height", "How far something is above a chosen level, in metres."], ["Gravitational field strength", "A number that says how hard gravity pulls on each kilogram. On Earth it is 9.8 N/kg."], ["Mass", "The amount of matter in an object, in kilograms."]],
+   picture: "twoShelves",
+   caption: "Two identical books. One sits on a shelf 1 m above the floor, the other on a shelf 2 m above the floor.",
+   wonder: { q: "Both books are knocked off. How much energy do you think the higher book has when it reaches the floor, compared with the lower one?", options: ["The same", "Twice as much", "Four times as much"], right: 1 },
+   after: "Twice as much. The energy in the gravitational potential store is mass × gravitational field strength × height, so twice the height means twice the energy. As each book falls, that energy is transferred to its kinetic store."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "elastic", unit: "P1", name: "Elastic potential energy",
+  alsoCalled: "stretched springs, spring constant, extension",
+  sp: ["4.1.1.2"], lessons: [["4.1.1.2", 9]],
+  notes: [
+   ["What it is", "A stretched or squashed spring has energy in its elastic potential store."],
+   ["The equation", "Elastic potential energy = 0.5 × spring constant × extension<sup>2</sup><br>E<sub>e</sub> = ½ k e<sup>2</sup>"],
+   ["Units", "Energy in joules (J), spring constant in newtons per metre (N/m), extension in metres (m)."],
+   ["Extension", "Extension is the increase in length: stretched length minus original length. Change centimetres to metres before you use it."],
+   ["When it works", "The equation only works if the spring has not been stretched past its limit of proportionality."]
+  ],
+  wording: { no: "A 5 cm spring is stretched to 8 cm, so e = 8.", yes: "A 5 cm spring is stretched to 8 cm. Extension = stretched length − original length = 8 − 5 = 3 cm = <b>0.03 m</b>", why: "The extension is the increase in length, and it must be in metres." },
+  questions: [
+   { id: "EL1", sp: "4.1.1.2", lvl: "Core", kind: "c", note: 3, type: "num",
+     q: "A spring is 12 cm long. A weight is hung on it and it is now 17.5 cm long. What is its extension, in centimetres?", answer: 5.5, calc: "17.5-12", unit: "cm",
+     traps: [[17.5, "That is the new length. The extension is how much longer it has become."], [29.5, "Extension is the difference between the two lengths, not the total."], [12, "That is the original length."]],
+     hint: "Extension = stretched length − original length.",
+     sol: "Extension = 17.5 − 12 = 5.5 cm." },
+   { id: "EL2", sp: "4.1.1.2", lvl: "Core", kind: "f", note: 0, type: "mc",
+     q: "A spring in a pen is squashed when the button is pressed. In which store does the spring now have more energy?",
+     options: [
+      { t: "Kinetic", why: "Once it is squashed and held, it is not moving." },
+      { t: "Elastic potential", ok: true },
+      { t: "Gravitational potential", why: "That store depends on height, not on being squashed." },
+      { t: "Thermal", why: "Squashing a spring barely warms it. The energy is stored in its change of shape." }],
+     sol: "A spring that is stretched or squashed has energy in its elastic potential store." },
+   { id: "EL3", sp: "4.1.1.2", lvl: "Stretch", kind: "c", note: 1, type: "num",
+     q: "A spring has a spring constant of 300 N/m. It is stretched by 0.04 m. Calculate the energy in its elastic potential store.", answer: 0.24, calc: "0.5*300*0.04*0.04", unit: "J",
+     traps: [[6, "You have not squared the extension. 0.04² = 0.0016."], [0.48, "Remember the 0.5 at the front of the equation."], [12, "Use E = 0.5 × k × e², and square the extension."]],
+     hint: "E = 0.5 × k × e². Square the 0.04 first.",
+     sol: "E = 0.5 × 300 × 0.04² = 0.5 × 300 × 0.0016 = 0.24 J." },
+   { id: "EL4", sp: "4.1.1.2", lvl: "Stretch", kind: "u", note: 3, type: "num",
+     q: "A spring with a spring constant of 80 N/m is stretched by 15 cm. Calculate the energy in its elastic potential store.", answer: 0.9, calc: "0.5*80*0.15*0.15", unit: "J",
+     traps: [[9000, "The extension must be in metres. 15 cm = 0.15 m."], [6, "You have not squared the extension, and check it is in metres."], [1.8, "Remember the 0.5 at the front of the equation."], [600, "Change 15 cm to 0.15 m, then square it."]],
+     hint: "Change 15 cm into metres first. Then E = 0.5 × k × e².",
+     sol: "15 cm = 0.15 m. E = 0.5 × 80 × 0.15² = 0.5 × 80 × 0.0225 = 0.9 J." },
+   { id: "EL5", sp: "4.1.1.2", lvl: "Challenge", kind: "r", note: 1, type: "num",
+     q: "A spring stores 2.7 J of elastic potential energy when it is stretched by 0.3 m. Calculate its spring constant.", answer: 60, calc: "2*2.7/(0.3*0.3)", unit: "N/m",
+     traps: [[30, "Multiply the energy by 2 before you divide by the extension squared."], [18, "Divide by the extension squared (0.3 × 0.3 = 0.09), not by the extension."], [9, "Rearrange: k = 2 × E ÷ e²."]],
+     hint: "k = 2 × E ÷ e².",
+     sol: "k = 2 × 2.7 ÷ 0.3² = 5.4 ÷ 0.09 = 60 N/m." }
+  ],
+  prep: {
+   ready: [
+    { q: "What is 15 cm in metres?", options: [{ t: "1.5 m" }, { t: "0.15 m", ok: true }, { t: "0.015 m" }], back: "There are 100 cm in a metre, so divide by 100. 15 cm = 0.15 m." },
+    { q: "What is the unit of force?", options: [{ t: "The newton (N)", ok: true }, { t: "The joule (J)" }, { t: "The kilogram (kg)" }], back: "Force is measured in newtons." }],
+   words: [["Elastic", "Able to go back to its original shape after being stretched or squashed."], ["Extension", "How much longer a spring has become."], ["Spring constant", "A number that says how stiff a spring is."], ["Compress", "To squash."], ["Limit of proportionality", "A point you will meet in the lesson. Past it, a spring stops behaving simply."]],
+   picture: "twoSprings",
+   caption: "Two springs are stretched by the same 4 cm. One is stiff and one is soft.",
+   wonder: { q: "Which spring do you think stores more energy?", options: ["The stiff one", "The soft one", "Both store the same"], right: 0 },
+   after: "The stiff one. It takes a bigger force to stretch it, and it has the larger spring constant, so more energy is stored for the same extension. The energy also depends on the extension squared, so stretching any spring twice as far stores four times as much. This only holds if the spring has not gone past its limit of proportionality."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "shc", unit: "P1", name: "Specific heat capacity",
+  alsoCalled: "heating things up, why water warms slowly",
+  sp: ["4.1.1.3"], lessons: [["4.1.1.3", 10]],
+  notes: [
+   ["What it is", "The specific heat capacity of a substance is the amount of energy needed to raise the temperature of one kilogram of it by one degree Celsius."],
+   ["The equation", "Change in thermal energy = mass × specific heat capacity × temperature change<br>ΔE = m c Δθ"],
+   ["Units", "Energy in joules (J), mass in kilograms (kg), specific heat capacity in joules per kilogram per degree Celsius (J/kg °C), temperature change in degrees Celsius (°C)."],
+   ["Temperature change", "Δθ is the change: final temperature minus starting temperature."],
+   ["High or low", "A substance with a high specific heat capacity needs a lot of energy for each degree, so it warms up slowly and cools down slowly."]
+  ],
+  wording: { no: "Water has a high specific heat capacity, so it heats up quickly.", yes: "Water has a high specific heat capacity, so it <b>needs a lot of energy</b> for each degree and <b>warms up slowly</b>.", why: "High means more energy is needed, which is the opposite of heating quickly." },
+  questions: [
+   { id: "SH1", sp: "4.1.1.3", lvl: "Core", kind: "f", note: 0, type: "mc",
+     q: "What does the specific heat capacity of a substance tell you?",
+     options: [
+      { t: "The temperature at which it melts", why: "That is its melting point." },
+      { t: "The energy needed to raise the temperature of 1 kg of it by 1 °C", ok: true },
+      { t: "The total energy stored in it", why: "That depends on its mass and temperature as well." },
+      { t: "How quickly it conducts energy", why: "That is its thermal conductivity." }],
+     sol: "Specific heat capacity is the energy needed to raise the temperature of 1 kg of the substance by 1 °C." },
+   { id: "SH2", sp: "4.1.1.3", lvl: "Core", kind: "c", note: 1, type: "num",
+     q: "0.6 kg of cooking oil is heated so that its temperature rises by 35 °C. The specific heat capacity of the oil is 1 970 J/kg °C. Calculate the energy transferred to the oil.", answer: 41370, calc: "0.6*1970*35", unit: "J",
+     traps: [[1182, "You have left out the temperature change, 35 °C."], [68950, "You have left out the mass, 0.6 kg."], [33.77, "Multiply all three: mass × specific heat capacity × temperature change."]],
+     hint: "ΔE = m × c × Δθ.",
+     sol: "ΔE = 0.6 × 1 970 × 35 = 41 370 J." },
+   { id: "SH3", sp: "4.1.1.3", lvl: "Stretch", kind: "c", note: 3, type: "num",
+     q: "An aluminium pan of mass 1.2 kg is heated from 15 °C to 85 °C. The specific heat capacity of aluminium is 900 J/kg °C. Calculate the energy transferred to the pan.", answer: 75600, calc: "1.2*900*(85-15)", unit: "J",
+     traps: [[91800, "Use the change in temperature, 85 − 15 = 70 °C, not the final temperature."], [16200, "Use the change in temperature, 85 − 15 = 70 °C, not the starting temperature."], [108000, "The temperature change is the difference, not the two added together."], [63000, "You have left out the mass, 1.2 kg."]],
+     hint: "Find the temperature change first: 85 − 15.",
+     sol: "Δθ = 85 − 15 = 70 °C. ΔE = 1.2 × 900 × 70 = 75 600 J." },
+   { id: "SH4", sp: "4.1.1.3", lvl: "Stretch", kind: "e", note: 4, type: "mc",
+     q: "The same amount of energy is transferred to 1 kg of copper and to 1 kg of water. Copper has a specific heat capacity of 385 J/kg °C and water 4 200 J/kg °C. Which statement is correct?",
+     options: [
+      { t: "The copper has the bigger temperature rise.", ok: true },
+      { t: "The water has the bigger temperature rise.", why: "Water needs far more energy for each degree, so the same energy warms it less." },
+      { t: "Both have the same temperature rise, because both have a mass of 1 kg.", why: "The rise depends on the specific heat capacity as well as the mass." },
+      { t: "Neither changes temperature.", why: "Both gain energy in their thermal store, so both warm up." }],
+     sol: "Copper needs much less energy for each degree, so the same energy gives it a much bigger temperature rise (about eleven times bigger)." },
+   { id: "SH5", sp: "4.1.1.3", lvl: "Challenge", kind: "r", note: 1, type: "num",
+     q: "A metal block of mass 250 g is supplied with 1 900 J of energy. Its temperature rises by 20 °C. Calculate the specific heat capacity of the metal, in J/kg °C.", answer: 380, calc: "1900/(0.25*20)", unit: "J/kg °C",
+     traps: [[0.38, "The mass must be in kilograms. 250 g = 0.25 kg."], [95, "You divided by the temperature change only. Divide by mass × temperature change."], [7600, "You divided by the mass only. Divide by mass × temperature change."], [9500, "Rearrange: c = ΔE ÷ (m × Δθ)."]],
+     hint: "Change 250 g into kilograms. Then c = ΔE ÷ (m × Δθ).",
+     sol: "250 g = 0.25 kg. c = 1 900 ÷ (0.25 × 20) = 1 900 ÷ 5 = 380 J/kg °C." }
+  ],
+  prep: {
+   ready: [
+    { q: "What is 400 g in kilograms?", options: [{ t: "4 kg" }, { t: "0.4 kg", ok: true }, { t: "0.04 kg" }], back: "There are 1 000 g in a kilogram, so divide by 1 000. 400 g = 0.4 kg." },
+    { q: "Water is heated from 15 °C to 40 °C. What is the temperature change?", options: [{ t: "25 °C", ok: true }, { t: "40 °C" }, { t: "55 °C" }], back: "The change is the final temperature minus the starting temperature: 40 − 15 = 25 °C." }],
+   words: [["Thermal store", "The store that increases when something gets hotter."], ["Temperature change", "How many degrees hotter or colder something has become."], ["Specific heat capacity", "A number that belongs to each material. Your lesson will show what it measures."], ["Joulemeter", "A meter that measures how much energy has been supplied."], ["Immersion heater", "An electric heater that is put inside the thing it heats."]],
+   picture: "twoBeakers",
+   caption: "1 kg of water and 1 kg of cooking oil, on identical heaters, for the same time. Both start at room temperature.",
+   wonder: { q: "Both are given the same amount of energy. Which do you think ends up hotter?", options: ["They end up at the same temperature", "The oil", "The water"], right: 1 },
+   after: "The oil. Water needs about twice as much energy as cooking oil to warm each kilogram by one degree, so the same energy warms the water by about half as many degrees. The energy needed to raise the temperature of 1 kg of a substance by 1 °C is called its specific heat capacity."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "power", unit: "P1", name: "Power",
+  alsoCalled: "how quickly energy is transferred, watts",
+  sp: ["4.1.1.4"], lessons: [["4.1.1.4", 2]],
+  notes: [
+   ["What it is", "Power is the rate at which energy is transferred, or the rate at which work is done."],
+   ["The equations", "Power = energy transferred ÷ time &nbsp; P = E ÷ t<br>Power = work done ÷ time &nbsp; P = W ÷ t"],
+   ["Units", "Power in watts (W), energy and work done in joules (J), time in seconds (s)."],
+   ["The watt", "A power of 1 watt is an energy transfer of 1 joule each second."],
+   ["Watch the time", "Time must be in seconds. Change minutes into seconds before you divide."],
+   ["Same job, different power", "Two motors that lift the same load through the same height transfer the same energy. The one that does it faster has the greater power."]
+  ],
+  wording: { no: "A powerful motor has a lot of energy.", yes: "A powerful motor transfers a lot of energy <b>each second</b>.", why: "Power is a rate. Without \"each second\" or \"rate\", the answer describes energy." },
+  questions: [
+   { id: "PW1", sp: "4.1.1.4", lvl: "Core", kind: "f", note: 0, type: "mc",
+     q: "What is power?",
+     options: [
+      { t: "The total energy an object has", why: "That is energy. Power is about how quickly it is transferred." },
+      { t: "The rate at which energy is transferred", ok: true },
+      { t: "The force needed to move an object", why: "Force is measured in newtons. Power is measured in watts." },
+      { t: "The useful energy divided by the total energy", why: "That is efficiency." }],
+     sol: "Power is the rate at which energy is transferred: the energy transferred each second." },
+   { id: "PW2", sp: "4.1.1.4", lvl: "Core", kind: "c", note: 1, type: "num",
+     q: "A motor transfers 4 500 J of energy in 18 s. Calculate its power.", answer: 250, calc: "4500/18", unit: "W",
+     traps: [[81000, "Power is energy divided by time, not multiplied."], [0.004, "The division is upside down. Power = energy ÷ time."]],
+     hint: "P = E ÷ t.",
+     sol: "P = 4 500 ÷ 18 = 250 W." },
+   { id: "PW3", sp: "4.1.1.4", lvl: "Stretch", kind: "u", note: 4, type: "num",
+     q: "A heater transfers 162 000 J of energy in 3 minutes. Calculate its power.", answer: 900, calc: "162000/(3*60)", unit: "W",
+     traps: [[54000, "The time must be in seconds. 3 minutes = 180 s."], [486000, "Power is energy divided by time, and the time must be in seconds."], [2700, "There are 60 seconds in a minute, so 3 minutes is 180 s."]],
+     hint: "Change 3 minutes into seconds first.",
+     sol: "3 minutes = 3 × 60 = 180 s. P = 162 000 ÷ 180 = 900 W." },
+   { id: "PW4", sp: "4.1.1.4", lvl: "Stretch", kind: "e", note: 5, type: "mc",
+     q: "Two lifts raise the same load through the same height. Lift P takes 8 s and lift Q takes 20 s. Which statement is correct?",
+     options: [
+      { t: "P transfers more energy and has more power.", why: "The load and the height are the same, so the energy transferred is the same." },
+      { t: "Both transfer the same energy, and P has more power.", ok: true },
+      { t: "Both transfer the same energy and have the same power.", why: "P transfers the same energy in less time, so its power is greater." },
+      { t: "Q transfers more energy, because it works for longer.", why: "The energy depends on the load and the height, not on how long the lift takes." }],
+     sol: "Same load and same height means the same energy transferred. P does it in less time, so P has the greater power." },
+   { id: "PW5", sp: "4.1.1.4", lvl: "Challenge", kind: "r", note: 1, type: "num",
+     q: "A hairdryer has a power of 2.2 kW. It is used for 4 minutes. Calculate the energy transferred, in joules.", answer: 528000, calc: "2.2*1000*4*60", unit: "J",
+     traps: [[8.8, "Change kilowatts into watts and minutes into seconds before you multiply."], [8800, "The time must be in seconds. 4 minutes = 240 s."], [528, "The power must be in watts. 2.2 kW = 2 200 W."], [9.17, "Energy = power × time, not power ÷ time."]],
+     hint: "E = P × t, with the power in watts and the time in seconds.",
+     sol: "2.2 kW = 2 200 W. 4 minutes = 240 s. E = 2 200 × 240 = 528 000 J." }
+  ],
+  prep: {
+   ready: [
+    { q: "How many seconds are there in 3 minutes?", options: [{ t: "30" }, { t: "180", ok: true }, { t: "300" }], back: "There are 60 seconds in a minute. 3 × 60 = 180 s." },
+    { q: "What is the unit of energy?", options: [{ t: "The joule (J)", ok: true }, { t: "The newton (N)" }, { t: "The metre (m)" }], back: "Energy is measured in joules." }],
+   words: [["Power", "The subject of the lesson. In physics it does not mean strength."], ["Watt", "The unit of power."], ["Rate", "How much of something happens each second."], ["Work done", "Energy transferred when a force moves something."], ["Kilowatt", "1 000 watts."]],
+   picture: "stairs",
+   caption: "Two people carry identical boxes up the same flight of stairs. One takes 6 seconds. The other takes 12 seconds.",
+   wonder: { q: "Who do you think transfers more energy to their box?", options: ["The one who takes 6 seconds", "The one who takes 12 seconds", "Neither. They transfer the same"], right: 2 },
+   after: "They transfer the same energy, because the boxes have the same mass and are raised through the same height. What is different is how quickly the energy is transferred. The person who takes 6 seconds transfers it twice as fast, so they have twice the power. Power is the rate of energy transfer."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "insulation", unit: "P1", name: "Wasted energy and insulation",
+  alsoCalled: "dissipation, lubrication, thermal conductivity, keeping buildings warm",
+  sp: ["4.1.2.1"], lessons: [["4.1.2.1", 13]],
+  notes: [
+   ["Wasted energy", "In every energy transfer, some energy is dissipated: it ends up stored in less useful ways, usually in the thermal store of the surroundings."],
+   ["Cutting friction", "Lubrication, such as oil between moving parts, reduces the energy wasted by friction."],
+   ["Cutting heating", "Thermal insulation reduces the rate at which energy is transferred by heating."],
+   ["Thermal conductivity", "The higher the thermal conductivity of a material, the higher the rate at which energy is transferred through it by conduction."],
+   ["Buildings", "A building cools more slowly if its walls are thicker and are made of a material with a lower thermal conductivity."],
+   ["Either direction", "Energy is transferred from hotter to cooler. Insulation slows that transfer whichever way it is going."]
+  ],
+  wording: { no: "Insulation keeps the cold out.", yes: "Insulation <b>reduces the rate of energy transfer</b> from the warm inside to the cold outside.", why: "Cold is not a thing that moves. Energy is transferred from hotter to cooler." },
+  questions: [
+   { id: "IN1", sp: "4.1.2.1", lvl: "Core", kind: "f", note: 1, type: "mc",
+     q: "A bicycle chain is oiled. How does this reduce wasted energy?",
+     options: [
+      { t: "It reduces friction between the moving parts.", ok: true },
+      { t: "It makes the chain heavier.", why: "A heavier chain would not waste less energy." },
+      { t: "It insulates the chain.", why: "Oil on a chain is a lubricant. Its job is to reduce friction." },
+      { t: "It adds energy to the chain.", why: "Oil does not supply energy. It reduces the energy that is wasted." }],
+     sol: "Oil is a lubricant. It reduces friction, so less energy is transferred to the thermal store of the chain and the surroundings." },
+   { id: "IN2", sp: "4.1.2.1", lvl: "Core", kind: "f", note: 3, type: "mc",
+     q: "Material X has a higher thermal conductivity than material Y. What does this tell you?",
+     options: [
+      { t: "Energy is transferred through X by conduction at a higher rate.", ok: true },
+      { t: "X is the better insulator.", why: "A good insulator has a low thermal conductivity." },
+      { t: "X is always hotter than Y.", why: "Thermal conductivity says how quickly energy passes through, not how hot the material is." },
+      { t: "X needs more energy to warm up.", why: "That would be a higher specific heat capacity." }],
+     sol: "The higher the thermal conductivity, the higher the rate of energy transfer by conduction through the material." },
+   { id: "IN3", sp: "4.1.2.1", lvl: "Stretch", kind: "g", note: 3, type: "mc",
+     q: "Three materials have these thermal conductivities: P 0.04 W/m °C, Q 0.8 W/m °C, R 200 W/m °C. Which would be the best choice for insulating a loft?",
+     options: [
+      { t: "Material P", ok: true },
+      { t: "Material Q", why: "Q conducts 20 times better than P, so more energy would escape." },
+      { t: "Material R", why: "R has the highest thermal conductivity. It would make a good saucepan base, not insulation." },
+      { t: "It makes no difference", why: "The lower the thermal conductivity, the lower the rate of energy transfer." }],
+     sol: "P has the lowest thermal conductivity, so energy is transferred through it at the lowest rate." },
+   { id: "IN4", sp: "4.1.2.1", lvl: "Stretch", kind: "e", note: 5, type: "mc",
+     q: "A cool bag has thick insulated sides. How does it keep ice cream frozen on a hot day?",
+     options: [
+      { t: "It stops the cold escaping.", why: "Cold is not something that moves. Think about which way energy is transferred." },
+      { t: "It reduces the rate of energy transfer from the warm air to the ice cream.", ok: true },
+      { t: "It removes energy from the ice cream.", why: "Insulation does not remove energy. It only slows the transfer." },
+      { t: "It supplies cold to the ice cream.", why: "Insulation supplies nothing. It only slows the transfer of energy." }],
+     sol: "Energy is transferred from the warmer air to the colder ice cream. The insulation reduces the rate of that transfer, so the ice cream warms more slowly." },
+   { id: "IN5", sp: "4.1.2.1", lvl: "Challenge", kind: "g", note: 2, type: "num",
+     q: "Two cups of water both start at 90 °C. After 10 minutes, the bare cup is at 58 °C and the cup wrapped in felt is at 74 °C. How many times greater is the temperature drop of the bare cup?", answer: 2, calc: "(90-58)/(90-74)", unit: "times",
+     traps: [[16, "That is the difference between the two final temperatures. Compare the two drops: 32 °C and 16 °C."], [0.5, "The division is upside down. The bare cup has the bigger drop."], [0.78, "Compare the drops in temperature (90 − 58 and 90 − 74), not the final temperatures."], [1.28, "Compare the drops in temperature (90 − 58 and 90 − 74), not the final temperatures."]],
+     hint: "Work out each drop in temperature first.",
+     sol: "Bare cup: 90 − 58 = 32 °C. Wrapped cup: 90 − 74 = 16 °C. 32 ÷ 16 = 2, so the bare cup's drop is twice as big." }
+  ],
+  prep: {
+   ready: [
+    { q: "A hot spoon is put in cold water. Which way is energy transferred?", options: [{ t: "From the spoon to the water", ok: true }, { t: "From the water to the spoon" }, { t: "Neither way" }], back: "Energy is transferred by heating from the hotter object to the cooler one." },
+    { q: "Where does most wasted energy end up?", options: [{ t: "It is destroyed" }, { t: "In the thermal store of the surroundings", ok: true }, { t: "Back in the battery or fuel" }], to: "stores", back: "Wasted energy is dissipated. It ends up in the thermal store of the surroundings, which get slightly warmer." }],
+   words: [["Dissipated", "Spread out into the surroundings, where it is less useful."], ["Lubricant", "Something, such as oil, that lets surfaces slide over each other more easily."], ["Insulation", "A word you have met at home. Your lesson will show what it really does."], ["Thermal conductivity", "A number that belongs to each material. Your lesson will show what it tells you."], ["Rate", "How much of something happens each second."]],
+   picture: "wrappedCan",
+   caption: "Two cans of drink straight from the fridge, left on a table in a warm room. One is wrapped in a woolly hat.",
+   wonder: { q: "Which can do you think will still be cold after an hour?", options: ["The bare can, because the hat will warm the other one up", "The wrapped can, because the hat slows the warming", "Neither. There will be no difference"], right: 1 },
+   after: "The wrapped can. A woolly hat does not supply any energy. It is an insulator, so it reduces the rate at which energy is transferred from the warm room to the cold can. Insulation slows the transfer of energy whichever way it is going, which is why the same hat keeps your head warm."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "efficiency", unit: "P1", name: "Efficiency",
+  alsoCalled: "useful and wasted energy, percentages",
+  sp: ["4.1.2.2"], lessons: [["4.1.2.2", 3]],
+  notes: [
+   ["What it is", "Efficiency is the fraction of the energy supplied that is transferred usefully."],
+   ["The equations", "Efficiency = useful output energy transfer ÷ total input energy transfer<br>Efficiency = useful power output ÷ total power input"],
+   ["No unit", "Efficiency has no unit. Write it as a decimal, such as 0.85, or as a percentage, such as 85%."],
+   ["Never more than 1", "A device cannot give out more energy than is put in, so efficiency can never be more than 1 (100%)."],
+   ["Useful plus wasted", "Total input = useful output + wasted energy."],
+   ["Making it better (Higher Tier)", "Efficiency is increased by reducing the energy wasted, for example by lubrication or insulation."]
+  ],
+  wording: { no: "Efficiency = 0.85 J", yes: "Efficiency = <b>0.85</b>, or <b>85%</b>", why: "Efficiency is a fraction of one energy over another, so the units cancel." },
+  questions: [
+   { id: "EF1", sp: "4.1.2.2", lvl: "Core", kind: "f", note: 3, type: "mc",
+     q: "A student calculates the efficiency of a motor as 1.3. What does this tell you?",
+     options: [
+      { t: "The motor is very efficient.", why: "An efficiency above 1 would mean more energy comes out than goes in." },
+      { t: "The student has made a mistake, because efficiency cannot be more than 1.", ok: true },
+      { t: "The motor wastes 1.3 J of energy.", why: "Efficiency has no unit, and it is not an amount of energy." },
+      { t: "The motor transfers 130 J each second.", why: "That would be a power. Efficiency is a fraction." }],
+     sol: "Efficiency can never be more than 1. The student has probably divided the input by the output." },
+   { id: "EF2", sp: "4.1.2.2", lvl: "Core", kind: "c", note: 1, type: "num",
+     q: "A lamp is supplied with 650 J of energy. It transfers 260 J usefully. Calculate its efficiency as a decimal.", answer: 0.4, calc: "260/650", unit: "",
+     traps: [[2.5, "The division is upside down. Efficiency can never be more than 1."], [40, "That is the percentage. The question asks for a decimal."], [0.6, "That is the fraction wasted. Use the useful energy on top."], [390, "That is the energy wasted. Efficiency = useful ÷ total."]],
+     hint: "Efficiency = useful output ÷ total input.",
+     sol: "Efficiency = 260 ÷ 650 = 0.4." },
+   { id: "EF3", sp: "4.1.2.2", lvl: "Stretch", kind: "c", note: 4, type: "num",
+     q: "A motor is supplied with 450 J of energy and wastes 135 J of it. Calculate its efficiency as a decimal.", answer: 0.7, calc: "(450-135)/450", unit: "",
+     traps: [[0.3, "That uses the wasted energy. Find the useful energy first: 450 − 135."], [3.33, "Find the useful energy first (450 − 135), and put it on top."], [315, "That is the useful energy. Now divide it by the total input."], [70, "That is the percentage. The question asks for a decimal."]],
+     hint: "Useful energy = total input − wasted energy.",
+     sol: "Useful energy = 450 − 135 = 315 J. Efficiency = 315 ÷ 450 = 0.7." },
+   { id: "EF4", sp: "4.1.2.2", lvl: "Stretch", kind: "r", note: 1, type: "num",
+     q: "An LED lamp has an efficiency of 0.45 and a total power input of 8 W. Calculate its useful power output.", answer: 3.6, calc: "0.45*8", unit: "W",
+     traps: [[17.8, "The useful output must be smaller than the input. Multiply the input by the efficiency."], [4.4, "That is the power wasted. The useful output is 0.45 × 8."], [360, "The efficiency is already a decimal, so just multiply: 0.45 × 8."]],
+     hint: "Useful power output = efficiency × total power input.",
+     sol: "Useful power output = 0.45 × 8 = 3.6 W." },
+   { id: "EF5", sp: "4.1.2.2", lvl: "Challenge", kind: "r", note: 1, type: "num",
+     q: "A ski lift motor is 30% efficient. It must transfer 2 400 J usefully to carry its passengers up the slope. Calculate the total energy that must be supplied to the motor.", answer: 8000, calc: "2400/0.30", unit: "J",
+     traps: [[720, "The energy supplied must be more than the useful energy. Divide by the efficiency."], [80, "Change 30% into the decimal 0.3 before you divide."], [3120, "Total input = useful output ÷ efficiency."], [3429, "30% is the efficiency, not the fraction wasted. Divide 2 400 by 0.3."]],
+     hint: "Change 30% into a decimal. Total input = useful output ÷ efficiency.",
+     sol: "30% = 0.3. Total input = 2 400 ÷ 0.3 = 8 000 J." }
+  ],
+  prep: {
+   ready: [
+    { q: "What is 30 ÷ 120 as a decimal?", options: [{ t: "4" }, { t: "0.25", ok: true }, { t: "0.4" }], back: "30 ÷ 120 = 0.25, which is the same as a quarter, or 25%." },
+    { q: "Where does most wasted energy end up?", options: [{ t: "In the thermal store of the surroundings", ok: true }, { t: "Nowhere. It is destroyed" }, { t: "Back where it came from" }], to: "stores", back: "Wasted energy is dissipated to the thermal store of the surroundings. It is not destroyed." }],
+   words: [["Efficiency", "A measure of how well a device does its job with the energy it is given."], ["Useful", "Transferred in the way you wanted."], ["Wasted", "Transferred in a way you did not want."], ["Input", "What goes in."], ["Output", "What comes out."]],
+   picture: "lamp",
+   caption: "An old-style filament lamp. After a few minutes it is far too hot to touch.",
+   wonder: { q: "Out of every 100 J supplied to this lamp, how much do you think is transferred as light?", options: ["Less than 10 J", "About half", "More than 90 J"], right: 0 },
+   after: "Less than 10 J. Nearly all of the energy supplied to a filament lamp heats the lamp and the room, which is why it gets so hot. Only a small fraction is transferred usefully as light, so the lamp has a low efficiency. Efficiency is the useful energy output divided by the total energy input."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "resources", unit: "P1", name: "Energy resources",
+  alsoCalled: "renewable and non-renewable, fossil fuels, wind, solar, nuclear",
+  sp: ["4.1.3"], lessons: [["4.1.3", 16]],
+  notes: [
+   ["What they are for", "Energy resources are used for transport, for generating electricity and for heating."],
+   ["Non-renewable", "Fossil fuels (coal, oil and gas) and nuclear fuel. They are not replaced as fast as they are used, so they will run out."],
+   ["Renewable", "Biofuel, wind, hydroelectricity, geothermal, the tides, the Sun and water waves. A renewable resource is replenished as it is used."],
+   ["Reliability", "Some resources are more reliable than others. Wind and solar depend on the weather. Fossil fuel and nuclear power stations can generate whenever they are needed."],
+   ["Environment", "Burning fossil fuels releases carbon dioxide, which adds to global warming. Nuclear power releases no carbon dioxide while generating, but leaves radioactive waste."],
+   ["Why change is slow", "Science can identify environmental problems, but dealing with them also depends on political, social, ethical and economic decisions."]
+  ],
+  wording: { no: "A renewable resource is one that can be used again.", yes: "A renewable resource is one that is <b>replenished as it is used</b>.", why: "You cannot use the same wind twice. It is replaced, not reused." },
+  questions: [
+   { id: "ER1", sp: "4.1.3", lvl: "Core", kind: "f", note: 2, type: "mc",
+     q: "Which of these is a renewable energy resource?",
+     options: [
+      { t: "Coal", why: "Coal is a fossil fuel, which is non-renewable." },
+      { t: "Nuclear fuel", why: "Nuclear fuel is non-renewable, although it is not a fossil fuel." },
+      { t: "Biofuel", ok: true },
+      { t: "Natural gas", why: "Gas is a fossil fuel, which is non-renewable." }],
+     sol: "Biofuel is renewable, because new plants can be grown as it is used. Coal, gas and nuclear fuel are non-renewable." },
+   { id: "ER2", sp: "4.1.3", lvl: "Core", kind: "f", note: 2, type: "mc",
+     q: "What makes an energy resource renewable?",
+     options: [
+      { t: "It can be used more than once.", why: "It is not the same energy being reused. Think about what happens to the supply." },
+      { t: "It is replenished as it is used.", ok: true },
+      { t: "It is free.", why: "Wind is free, but a wind farm is expensive to build. Cost is not what the word means." },
+      { t: "It does not harm the environment at all.", why: "Many renewables still have some effect, such as flooding a valley for a dam." }],
+     sol: "A renewable energy resource is one that is replenished as it is used." },
+   { id: "ER3", sp: "4.1.3", lvl: "Stretch", kind: "e", note: 3, type: "mc",
+     q: "Which of these renewable resources gives an output that does not depend on the weather?",
+     options: [
+      { t: "Wind", why: "Wind turbines generate nothing on a still day." },
+      { t: "Solar", why: "Solar panels generate little on a dull day and nothing at night." },
+      { t: "Geothermal", ok: true },
+      { t: "Water waves", why: "Waves depend on the wind at sea." }],
+     sol: "Geothermal power uses energy from hot rocks underground, which is there whatever the weather." },
+   { id: "ER4", sp: "4.1.3", lvl: "Stretch", kind: "e", note: 4, type: "mc",
+     q: "Which statement about a nuclear power station is correct?",
+     options: [
+      { t: "It releases large amounts of carbon dioxide while generating.", why: "No fuel is burned, so no carbon dioxide is released while it is generating." },
+      { t: "It releases no carbon dioxide while generating, but it produces radioactive waste.", ok: true },
+      { t: "It uses a renewable fuel.", why: "Nuclear fuel is non-renewable." },
+      { t: "It only works when the weather is right.", why: "A nuclear power station does not depend on the weather." }],
+     sol: "Nuclear fuel is not burned, so no carbon dioxide is released while generating. The waste is radioactive and has to be stored safely for a very long time." },
+   { id: "ER5", sp: "4.1.3", lvl: "Challenge", kind: "e", note: 3, type: "mc",
+     q: "A country generates more and more of its electricity from wind and solar farms. Why does it still keep some gas-fired power stations?",
+     options: [
+      { t: "Gas is a renewable resource.", why: "Gas is a fossil fuel, so it is non-renewable." },
+      { t: "Gas-fired power stations release no carbon dioxide.", why: "Burning gas does release carbon dioxide." },
+      { t: "They can be switched on quickly to meet demand when wind and solar output is low.", ok: true },
+      { t: "Wind and solar farms cannot be connected to the National Grid.", why: "They are connected to it. The issue is when they generate." }],
+     sol: "Wind and solar output changes with the weather and the time of day. Gas-fired power stations can be started up quickly to meet demand when that output is low." }
+  ],
+  prep: {
+   ready: [
+    { q: "Which of these is a fossil fuel?", options: [{ t: "Coal", ok: true }, { t: "Wood" }, { t: "Uranium" }], back: "Coal, oil and gas are the fossil fuels. They formed over millions of years from the remains of living things." },
+    { q: "Which gas is released when a fuel such as coal or gas is burned?", options: [{ t: "Oxygen" }, { t: "Carbon dioxide", ok: true }, { t: "Hydrogen" }], back: "Burning fossil fuels releases carbon dioxide into the atmosphere." }],
+   words: [["Energy resource", "Something we can get useful energy from, such as coal, wind or sunlight."], ["Fossil fuel", "Coal, oil or gas."], ["Renewable", "One of the two groups you will sort resources into."], ["Reliable", "Available whenever it is needed."], ["Biofuel", "Fuel made from plants or animal waste."]],
+   picture: "stillEvening",
+   caption: "A still, dark winter evening. Everyone has just got home and switched the lights, the oven and the heating on.",
+   wonder: { q: "Suppose this town gets all of its electricity from solar panels and wind turbines. What do you think the problem is tonight?", options: ["There is no problem", "They generate very little just when the town needs the most", "They generate far too much"], right: 1 },
+   after: "They generate very little just when demand is highest: it is dark, so the solar panels give nothing, and the air is still, so the turbines barely turn. This is the problem of reliability. Resources that depend on the weather need to be backed up by others that can generate whenever they are needed."
+  }
+ }
+);
+
+Object.assign(PIC, {
+  bounce() {
+    const peaks = [[30, 20], [110, 52], [180, 76], [240, 94], [290, 106]]; let d = `M${peaks[0][0]} ${peaks[0][1]}`;
+    for (let i = 0; i < peaks.length - 1; i++) { const [x0, y0] = peaks[i], [x1, y1] = peaks[i + 1], xb = x0 + (x1 - x0) * 0.55; d += ` Q${x0 + (xb - x0) * 0.8} ${y0} ${xb} 120 Q${xb + (x1 - xb) * 0.3} ${y1} ${x1} ${y1}`; }
+    return `<svg viewBox="0 0 340 140" role="img" aria-label="The path of a bouncing ball. Each bounce reaches a lower height than the one before.">
+      <path d="M10 124H330" stroke="var(--soft)" stroke-width="2"/><path d="${d}" fill="none" stroke="var(--care)" stroke-width="2" stroke-dasharray="5 4"/>
+      <circle cx="30" cy="20" r="7" fill="var(--live)"/>${peaks.slice(1).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="none" stroke="var(--live)" stroke-width="1.5"/>`).join("")}</svg>`;
+  },
+  twoCars() {
+    const car = (y, lab, len) => `<rect x="30" y="${y}" width="70" height="18" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/><path d="M44 ${y}l8-12h28l8 12" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/><circle cx="46" cy="${y + 20}" r="6" fill="var(--bg)" stroke="var(--soft)" stroke-width="2"/><circle cx="84" cy="${y + 20}" r="6" fill="var(--bg)" stroke="var(--soft)" stroke-width="2"/><path d="M112 ${y + 9}h${len}" stroke="var(--live)" stroke-width="2.5"/><path d="M${102 + len} ${y + 3}l10 6-10 6" fill="none" stroke="var(--live)" stroke-width="2.5"/><text class="lbl" x="${124 + len}" y="${y + 14}">${lab}</text>`;
+    return `<svg viewBox="0 0 340 130" role="img" aria-label="Two identical cars. The first is labelled 10 metres per second and the second 20 metres per second.">${car(22, "10 m/s", 60)}${car(82, "20 m/s", 120)}</svg>`;
+  },
+  twoShelves() {
+    const book = (x, y) => `<rect x="${x}" y="${y - 12}" width="34" height="12" fill="var(--live)" opacity=".8"/>`;
+    return `<svg viewBox="0 0 340 150" role="img" aria-label="Two identical books on shelves. One shelf is 1 metre above the floor and the other is 2 metres above the floor.">
+      <path d="M20 136H320" stroke="var(--soft)" stroke-width="2"/>
+      <path d="M60 88h70" stroke="var(--soft)" stroke-width="3"/>${book(78, 86)}<path d="M146 88V136" stroke="var(--care)" stroke-width="1.5" stroke-dasharray="4 4"/><text class="lbl" x="152" y="116">1 m</text>
+      <path d="M200 40h70" stroke="var(--soft)" stroke-width="3"/>${book(218, 38)}<path d="M286 40V136" stroke="var(--care)" stroke-width="1.5" stroke-dasharray="4 4"/><text class="lbl" x="292" y="92">2 m</text></svg>`;
+  },
+  twoSprings() {
+    const spring = (x, w, lab) => { let d = `M${x} 14`; const n = 8, step = 84 / n; for (let i = 0; i < n; i++) d += ` l${i % 2 ? -14 : 14} ${step / 2} l${i % 2 ? 14 : -14} ${step / 2}`; return `<path d="${d}" fill="none" stroke="var(--soft)" stroke-width="${w}"/><rect x="${x - 12}" y="98" width="24" height="16" fill="var(--live)" opacity=".8"/><path d="M${x + 34} 58V98" stroke="var(--care)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${x + 40}" y="82">4 cm</text><text class="lbl" x="${x}" y="136" text-anchor="middle">${lab}</text>`; };
+    return `<svg viewBox="0 0 340 150" role="img" aria-label="Two springs hanging from a bar, both stretched by 4 centimetres. One is drawn with thick wire and labelled stiff. The other is drawn with thin wire and labelled soft.">
+      <path d="M30 14H310" stroke="var(--soft)" stroke-width="3"/>${spring(100, 4.5, "stiff spring")}${spring(230, 1.5, "soft spring")}</svg>`;
+  },
+  twoBeakers() {
+    const b = (x, lab) => `<path d="M${x - 30} 30V96h60V30" fill="none" stroke="var(--soft)" stroke-width="2"/><rect x="${x - 29}" y="52" width="58" height="43" fill="var(--live)" opacity=".25"/><path d="M${x + 8} 18V84" stroke="var(--care)" stroke-width="3"/><rect x="${x - 38}" y="100" width="76" height="10" fill="var(--panel)" stroke="var(--care)" stroke-width="2"/><text class="lbl" x="${x}" y="128" text-anchor="middle">${lab}</text>`;
+    return `<svg viewBox="0 0 340 150" role="img" aria-label="Two beakers on identical heaters, each with a thermometer. One holds 1 kilogram of water and the other 1 kilogram of cooking oil.">${b(95, "1 kg water")}${b(245, "1 kg oil")}<text x="170" y="146" text-anchor="middle">identical heaters, same time</text></svg>`;
+  },
+  stairs() {
+    let d = "M40 130"; for (let i = 0; i < 6; i++) d += ` h40 v-16`;
+    return `<svg viewBox="0 0 340 150" role="img" aria-label="A flight of stairs. One person is labelled 6 seconds and another 12 seconds. Each carries an identical box.">
+      <path d="${d} h30" fill="none" stroke="var(--soft)" stroke-width="2"/>
+      ${[[70, 112, "6 s"], [210, 64, "12 s"]].map(([x, y, t]) => `<circle cx="${x}" cy="${y - 34}" r="7" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M${x} ${y - 27}V${y - 8}M${x} ${y - 8}l-7 8M${x} ${y - 8}l7 8M${x} ${y - 22}h12" stroke="var(--ink)" stroke-width="2" fill="none"/><rect x="${x + 12}" y="${y - 30}" width="14" height="14" fill="var(--live)" opacity=".8"/><text class="lbl" x="${x - 6}" y="${y - 48}" text-anchor="middle">${t}</text>`).join("")}</svg>`;
+  },
+  wrappedCan() {
+    const can = x => `<rect x="${x - 16}" y="40" width="32" height="64" rx="4" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/>`;
+    return `<svg viewBox="0 0 340 140" role="img" aria-label="Two cans on a table. One is bare and the other is wrapped in a woolly hat.">
+      <path d="M20 106H320" stroke="var(--soft)" stroke-width="2"/>${can(100)}${can(240)}
+      <path d="M214 106V58q0-28 26-28t26 28v48z" fill="none" stroke="var(--live)" stroke-width="3" stroke-dasharray="2 4"/><circle cx="240" cy="24" r="7" fill="var(--live)" opacity=".8"/>
+      <text class="lbl" x="100" y="128" text-anchor="middle">bare can</text><text class="lbl" x="240" y="128" text-anchor="middle">can in a woolly hat</text></svg>`;
+  },
+  lamp() {
+    let rays = ""; for (let a = 0; a < 7; a++) { const t = Math.PI * (1 + a / 6); rays += `<path d="M${(170 + 46 * Math.cos(t)).toFixed(1)} ${(62 + 46 * Math.sin(t)).toFixed(1)}L${(170 + 60 * Math.cos(t)).toFixed(1)} ${(62 + 60 * Math.sin(t)).toFixed(1)}" stroke="var(--care)" stroke-width="2.5"/>`; }
+    return `<svg viewBox="0 0 340 140" role="img" aria-label="A filament lamp that is switched on.">
+      <path d="M150 92q-26-20-14-48q10-22 34-22t34 22q12 28-14 48z" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/><path d="M158 92v-26l6-8 6 8 6-8 6 8v26" fill="none" stroke="var(--care)" stroke-width="2"/>
+      <rect x="152" y="92" width="36" height="22" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/>${rays}<text x="170" y="134" text-anchor="middle">100 J supplied</text></svg>`;
+  },
+  stillEvening() {
+    const house = x => `<path d="M${x} 110V84l16-14 16 14v26z" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/><rect x="${x + 11}" y="90" width="10" height="10" fill="var(--care)"/>`;
+    return `<svg viewBox="0 0 340 140" role="img" aria-label="Houses with their lights on at night. A wind turbine stands still and a solar panel sits in the dark.">
+      <path d="M10 110H330" stroke="var(--soft)" stroke-width="2"/>${house(30)}${house(76)}${house(122)}
+      <path d="M230 110V44" stroke="var(--soft)" stroke-width="3"/><path d="M230 44V14M230 44l-26 15M230 44l26 15" stroke="var(--soft)" stroke-width="3"/><circle cx="230" cy="44" r="4" fill="var(--soft)"/>
+      <path d="M270 110l14-26h36l-14 26z" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/><path d="M288 84l-14 26M306 84l-14 26" stroke="var(--soft)"/>
+      <path d="M300 22a12 12 0 1 0 10 18a10 10 0 0 1-10-18z" fill="var(--soft)"/>
+      <text x="230" y="130" text-anchor="middle">not turning</text></svg>`;
+  }
+});
+
+/* ===== Particle model of matter =====
+   Many schools teach this before Energy, so the checks before a lesson lean only on this unit and on everyday knowledge. */
+CONTENT.units.push({ id: "P3", name: "Particle model of matter", booklet: "P3 Particle Model of Matter" });
+CONTENT.topics.push(
+ {
+  id: "states", unit: "P3", name: "Solids, liquids and gases",
+  alsoCalled: "states of matter, the particle model, changes of state",
+  sp: ["4.3.1.1", "4.3.1.2"], lessons: [["4.3.1.1", 1]],
+  notes: [
+   ["Solid", "Particles are touching, in a regular pattern. They vibrate about fixed positions."],
+   ["Liquid", "Particles are still touching, but arranged at random. They can move around each other."],
+   ["Gas", "Particles are far apart. They move quickly in random directions."],
+   ["Changes of state", "Melting, freezing, boiling, evaporating, condensing and sublimating. Sublimating is changing straight from solid to gas."],
+   ["Mass is conserved", "When a substance changes state, its mass does not change. The same particles are there, arranged differently."],
+   ["Physical change", "A change of state is a physical change, not a chemical one. If the change is reversed, the material gets its original properties back."]
+  ],
+  wording: { no: "In a solid the particles do not move.", yes: "In a solid the particles <b>vibrate about fixed positions</b>.", why: "A solid has a temperature, so its particles must be moving. They just cannot change places." },
+  questions: [
+   { id: "ST1", sp: "4.3.1.1", lvl: "Core", kind: "f", note: 1, type: "mc",
+     q: "Which description fits the particles in a liquid?",
+     options: [
+      { t: "Touching, in a regular pattern, vibrating about fixed positions", why: "That describes a solid." },
+      { t: "Touching, arranged at random, able to move around each other", ok: true },
+      { t: "Slightly spread out, about halfway between a solid and a gas", why: "Particles in a liquid are still touching. That is why a liquid is so hard to squash." },
+      { t: "Far apart, moving quickly in random directions", why: "That describes a gas." }],
+     sol: "In a liquid the particles are still touching, but they are arranged at random and can move around each other." },
+   { id: "ST2", sp: "4.3.1.1", lvl: "Core", kind: "e", note: 2, type: "mc",
+     q: "Air can be squashed into a smaller space, but water cannot. Why?",
+     options: [
+      { t: "Air particles are softer than water particles.", why: "Particles are not soft or hard. Think about the gaps between them." },
+      { t: "Air particles are smaller than water particles.", why: "It is the space between the particles that matters, not their size." },
+      { t: "There are large spaces between the particles in a gas.", ok: true },
+      { t: "Water particles do not move.", why: "Particles in a liquid move around each other all the time." }],
+     sol: "In a gas the particles are far apart, so they can be pushed closer together. In a liquid they are already touching." },
+   { id: "ST3", sp: "4.3.1.2", lvl: "Stretch", kind: "e", note: 4, type: "mc",
+     q: "A sealed bag holds 250 g of ice. The ice melts completely. What is the mass of the water in the bag?",
+     options: [
+      { t: "Less than 250 g, because water takes up less space than ice", why: "The volume changes, but no particles have left the bag." },
+      { t: "250 g", ok: true },
+      { t: "More than 250 g, because liquids are heavier than solids", why: "No particles have been added to the bag." },
+      { t: "It is impossible to say without knowing the temperature", why: "Temperature does not change how many particles are in the bag." }],
+     sol: "Mass is conserved in a change of state. The same particles are in the bag, so the mass is still 250 g." },
+   { id: "ST4", sp: "4.3.1.2", lvl: "Stretch", kind: "e", note: 5, type: "mc",
+     q: "Why is melting described as a physical change and not a chemical change?",
+     options: [
+      { t: "Because it needs energy", why: "Many chemical changes need energy too." },
+      { t: "Because it happens quickly", why: "Speed has nothing to do with it. A glacier melts slowly." },
+      { t: "Because no new substance is made, and freezing it again gives back the original material", ok: true },
+      { t: "Because the particles get smaller", why: "The particles stay the same size in every state." }],
+     sol: "No new substance is made. If the change is reversed, the material recovers its original properties." },
+   { id: "ST5", sp: "4.3.1.1", lvl: "Challenge", kind: "e", note: 0, type: "mc",
+     q: "Liquid wax cools and sets solid. Which statement about its particles is correct?",
+     options: [
+      { t: "The particles stop moving.", why: "Particles in a solid still vibrate." },
+      { t: "The particles get smaller, so the wax takes up less space.", why: "The particles do not change size. Their arrangement changes." },
+      { t: "Some particles are lost, so the wax has less mass.", why: "Mass is conserved in a change of state." },
+      { t: "The same particles take up fixed positions in a regular pattern, and vibrate.", ok: true }],
+     sol: "The same particles are there. They lose the freedom to move around each other, settle into a regular pattern and vibrate about fixed positions." }
+  ],
+  prep: {
+   ready: [
+    { q: "Which state of matter keeps its own shape?", options: [{ t: "Solid", ok: true }, { t: "Liquid" }, { t: "Gas" }], back: "A solid keeps its shape. A liquid takes the shape of the bottom of its container, and a gas fills all of it." },
+    { q: "What happens to ice when it is warmed above 0 °C?", options: [{ t: "It boils" }, { t: "It melts", ok: true }, { t: "It condenses" }], back: "Ice melts at 0 °C. Melting is the change from solid to liquid." }],
+   words: [["Particle", "A tiny piece of matter, far too small to see."], ["Arrangement", "How things are set out."], ["Compress", "To squash into a smaller space."], ["Sublimate", "To change straight from solid to gas."], ["Physical change", "One of two kinds of change. Your lesson will show what makes it this kind."]],
+   picture: "twoSyringes",
+   caption: "Two syringes with the ends blocked. One is full of air and the other is full of water.",
+   wonder: { q: "You push hard on both plungers. What do you think happens?", options: ["Both plungers move in easily", "Only the plunger in the air syringe moves in", "Only the plunger in the water syringe moves in"], right: 1 },
+   after: "Only the air can be squashed. In a gas there are large spaces between the particles, so they can be pushed closer together. In a liquid the particles are already touching, so there is nowhere for them to go."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "density", unit: "P3", name: "Density",
+  alsoCalled: "mass and volume, floating and sinking, measuring density",
+  sp: ["4.3.1.1"], lessons: [["4.3.1.1", 3], ["4.3.1.1", 4]],
+  notes: [
+   ["What it is", "Density is the mass of each unit of volume of a material."],
+   ["The equation", "Density = mass ÷ volume<br>ρ = m ÷ V"],
+   ["Units", "Density in kilograms per metre cubed (kg/m<sup>3</sup>), mass in kilograms (kg), volume in metres cubed (m<sup>3</sup>). You will also see g/cm<sup>3</sup>."],
+   ["Particles", "Solids and liquids are dense because their particles are touching. A gas has a low density because its particles are far apart."],
+   ["A regular shape", "Measure the length, width and height with a ruler and multiply them to find the volume. Find the mass with a balance."],
+   ["An irregular shape", "Lower it into water. The volume of water it pushes out of the way is equal to its own volume."]
+  ],
+  wording: { no: "Steel is heavier than wood.", yes: "Steel is <b>denser</b> than wood: each cubic metre of steel has more mass.", why: "A big log has more mass than a steel nail. Heavier only makes sense when the volumes are the same." },
+  questions: [
+   { id: "DN1", sp: "4.3.1.1", lvl: "Core", kind: "e", note: 3, type: "mc",
+     q: "Why does a gas have a much lower density than a liquid?",
+     options: [
+      { t: "Gas particles have less mass than liquid particles.", why: "Steam and water are made of the same particles. Think about how they are spaced." },
+      { t: "Gas particles are far apart, so there is less mass in each cubic metre.", ok: true },
+      { t: "Gas particles move faster.", why: "Speed does not change the mass in a given volume. Spacing does." },
+      { t: "Gas particles are smaller.", why: "The particles do not change size between states." }],
+     sol: "In a gas the particles are far apart, so each cubic metre holds far fewer particles and far less mass." },
+   { id: "DN2", sp: "4.3.1.1", lvl: "Core", kind: "c", note: 1, type: "num",
+     q: "A stack of timber has a mass of 420 kg and a volume of 0.6 m³. Calculate its density.", answer: 700, calc: "420/0.6", unit: "kg/m³",
+     traps: [[252, "Density is mass divided by volume, not multiplied."], [0.00143, "The division is upside down. Density = mass ÷ volume."]],
+     hint: "ρ = m ÷ V.",
+     sol: "ρ = 420 ÷ 0.6 = 700 kg/m³." },
+   { id: "DN3", sp: "4.3.1.1", lvl: "Stretch", kind: "r", note: 1, type: "num",
+     q: "Brass has a density of 8 400 kg/m³. A brass door handle has a volume of 0.0005 m³. Calculate its mass.", answer: 4.2, calc: "8400*0.0005", unit: "kg",
+     traps: [[16800000, "Mass = density × volume. You have divided."], [4200, "Check the decimal point in the volume: 0.0005."]],
+     hint: "Rearrange ρ = m ÷ V to give m = ρ × V.",
+     sol: "m = ρ × V = 8 400 × 0.0005 = 4.2 kg." },
+   { id: "DN4", sp: "4.3.1.1", lvl: "Stretch", kind: "p", note: 5, type: "num",
+     q: "A pebble has a mass of 45 g. It is lowered into a measuring cylinder of water, and the reading goes up from 42 cm³ to 60 cm³. Calculate the density of the pebble in g/cm³.", answer: 2.5, calc: "45/(60-42)", unit: "g/cm³",
+     traps: [[0.75, "60 cm³ is the water and the pebble together. The pebble's volume is the rise: 60 − 42."], [1.07, "The pebble's volume is the rise in the reading: 60 − 42."], [0.4, "The division is upside down. Density = mass ÷ volume."], [810, "Density is mass divided by volume, not multiplied."]],
+     hint: "The volume of the pebble is the rise in the reading.",
+     sol: "Volume = 60 − 42 = 18 cm³. ρ = 45 ÷ 18 = 2.5 g/cm³." },
+   { id: "DN5", sp: "4.3.1.1", lvl: "Challenge", kind: "u", note: 4, type: "num",
+     q: "A solid metal cube has sides of 20 cm and a mass of 21.6 kg. Calculate its density in kg/m³.", answer: 2700, calc: "21.6/(0.2*0.2*0.2)", unit: "kg/m³",
+     traps: [[0.0027, "Change 20 cm into 0.2 m before you work out the volume."], [108, "Divide by the volume (0.2 × 0.2 × 0.2), not by the length of one side."], [540, "Divide by the volume (0.2 × 0.2 × 0.2), not by the area of one face."], [1.08, "Work out the volume in m³ first: 0.2 × 0.2 × 0.2."]],
+     hint: "Change 20 cm into metres. Volume of a cube = side × side × side.",
+     sol: "20 cm = 0.2 m. V = 0.2 × 0.2 × 0.2 = 0.008 m³. ρ = 21.6 ÷ 0.008 = 2 700 kg/m³." }
+  ],
+  prep: {
+   ready: [
+    { q: "A box is 2 cm long, 3 cm wide and 4 cm high. What is its volume?", options: [{ t: "9 cm³" }, { t: "24 cm³", ok: true }, { t: "12 cm³" }], back: "Volume = length × width × height = 2 × 3 × 4 = 24 cm³." },
+    { q: "How are the particles arranged in a gas?", options: [{ t: "Far apart", ok: true }, { t: "Touching, in a regular pattern" }, { t: "Touching, at random" }], to: "states", back: "In a gas the particles are far apart and move quickly in random directions." }],
+   words: [["Density", "The subject of the lesson. It lets you compare materials fairly."], ["Mass", "The amount of matter in an object, in kilograms."], ["Volume", "The amount of space an object takes up."], ["Displace", "To push out of the way."], ["Metre cubed", "The volume of a cube with sides 1 m long."]],
+   picture: "steelWood",
+   caption: "A block of steel and a block of wood. Each has a mass of exactly 1 kg.",
+   wonder: { q: "Which block do you think takes up more space?", options: ["The steel", "The wood", "Neither. They are the same size"], right: 1 },
+   after: "The wood. The two blocks have the same mass, but wood has less mass in each cubic centimetre, so it needs more cubic centimetres to make 1 kg. The mass in each unit of volume is called density. Steel is about ten times as dense as most wood."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "internal", unit: "P3", name: "Internal energy",
+  alsoCalled: "kinetic theory, energy of the particles",
+  sp: ["4.3.2.1"], lessons: [["4.3.2.1", 2]],
+  notes: [
+   ["Two kinds", "The particles of a substance have kinetic energy, because they move or vibrate, and potential energy, because of their positions and the forces between them."],
+   ["What it is", "Internal energy is the total kinetic energy and potential energy of all the particles that make up a system."],
+   ["Heating", "Heating a system increases the energy its particles have, so its internal energy increases."],
+   ["One of two things", "The extra energy either raises the temperature (more kinetic energy) or changes the state (more potential energy)."],
+   ["Temperature", "Temperature depends on the average kinetic energy of the particles. It is not the same thing as internal energy."]
+  ],
+  wording: { no: "Internal energy is how hot something is.", yes: "Internal energy is the <b>total kinetic and potential energy</b> of all the particles.", why: "How hot something is describes temperature. Internal energy also depends on the state and on how many particles there are." },
+  questions: [
+   { id: "IE1", sp: "4.3.2.1", lvl: "Core", kind: "f", note: 1, type: "mc",
+     q: "What is the internal energy of a system?",
+     options: [
+      { t: "The temperature of the system", why: "Temperature depends only on the average kinetic energy of the particles." },
+      { t: "The kinetic energy of the fastest particle", why: "Internal energy is a total for all the particles." },
+      { t: "The total kinetic and potential energy of all its particles", ok: true },
+      { t: "The energy transferred to it each second", why: "That would be a power." }],
+     sol: "Internal energy is the total kinetic energy and potential energy of all the particles in the system." },
+   { id: "IE2", sp: "4.3.2.1", lvl: "Core", kind: "e", note: 3, type: "mc",
+     q: "Water is warmed from 20 °C to 60 °C. What happens to its particles?",
+     options: [
+      { t: "They get bigger.", why: "Particles do not change size when they are heated." },
+      { t: "They move faster, so their kinetic energy increases.", ok: true },
+      { t: "They move more slowly.", why: "A higher temperature means faster particles." },
+      { t: "Nothing changes until the water boils.", why: "The temperature has risen, so the particles must be moving faster." }],
+     sol: "A rise in temperature means the particles move faster. Their kinetic energy increases, so the internal energy increases." },
+   { id: "IE3", sp: "4.3.2.1", lvl: "Stretch", kind: "e", note: 3, type: "mc",
+     q: "Ice at 0 °C melts to water at 0 °C. Which statement is correct?",
+     options: [
+      { t: "The internal energy has increased, because the potential energy of the particles has increased.", ok: true },
+      { t: "The internal energy has not changed, because the temperature has not changed.", why: "Internal energy includes potential energy as well, and that changes when the state changes." },
+      { t: "The internal energy has increased, because the particles are moving faster.", why: "The temperature is the same, so the average speed of the particles is the same." },
+      { t: "The internal energy has decreased.", why: "Energy had to be transferred to the ice to melt it." }],
+     sol: "The temperature is unchanged, so the kinetic energy is unchanged. The energy supplied has increased the potential energy of the particles, so the internal energy is greater." },
+   { id: "IE4", sp: "4.3.2.1", lvl: "Stretch", kind: "e", note: 4, type: "mc",
+     q: "A mug of tea is at 80 °C. A swimming pool is at 25 °C. Which has the greater internal energy?",
+     options: [
+      { t: "The tea, because it is hotter", why: "Each particle in the tea has more energy on average, but count the particles." },
+      { t: "The pool, because it has vastly more particles", ok: true },
+      { t: "They are equal", why: "Neither the temperatures nor the numbers of particles are equal." },
+      { t: "Neither. Only gases have internal energy", why: "Every substance has internal energy, in any state." }],
+     sol: "Internal energy is the total for all the particles. The pool has so many more particles that its total is far greater, even though it is cooler." },
+   { id: "IE5", sp: "4.3.2.1", lvl: "Challenge", kind: "e", note: 3, type: "mc",
+     q: "1 g of steam at 100 °C causes a worse scald than 1 g of water at 100 °C. Which is the best explanation?",
+     options: [
+      { t: "The steam particles are moving faster.", why: "Both are at 100 °C, so the average kinetic energy is the same." },
+      { t: "The steam is at a higher temperature.", why: "The question says both are at 100 °C." },
+      { t: "The steam has more mass.", why: "Both have a mass of 1 g." },
+      { t: "The steam has more internal energy, because its particles have more potential energy.", ok: true }],
+     sol: "Same temperature means the same kinetic energy. The steam's particles have more potential energy, so it has more internal energy, and that extra energy is transferred to the skin as the steam condenses." }
+  ],
+  prep: {
+   ready: [
+    { q: "What do the particles in a solid do?", options: [{ t: "Nothing. They are still" }, { t: "Vibrate about fixed positions", ok: true }, { t: "Move around each other" }], to: "states", back: "Particles in a solid vibrate about fixed positions." },
+    { q: "At what temperature does pure water boil?", options: [{ t: "100 °C", ok: true }, { t: "0 °C" }, { t: "50 °C" }], back: "Pure water boils at 100 °C and freezes at 0 °C." }],
+   words: [["Internal energy", "The subject of the lesson: energy inside a substance."], ["Kinetic energy", "Energy that something has because it is moving."], ["Potential energy", "Energy that something has because of where it is."], ["Temperature", "How hot or cold something is."], ["System", "The object, or group of objects, that you choose to think about."]],
+   picture: "iceWater",
+   caption: "100 g of ice at 0 °C, and 100 g of water at 0 °C.",
+   wonder: { q: "They are at the same temperature. Which do you think has more energy inside it?", options: ["The ice", "The water", "Neither. Same temperature means same energy"], right: 1 },
+   after: "The water. Energy has to be transferred to ice to melt it, even though its temperature stays at 0 °C. That energy increases the potential energy of the particles. Internal energy is the total kinetic and potential energy of all the particles, so two things at the same temperature can have different internal energies."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "curves", unit: "P3", name: "Changes of state and heating graphs",
+  alsoCalled: "heating curves, cooling curves, melting point, boiling point",
+  sp: ["4.3.1.2", "4.3.2.3"], lessons: [["4.3.1.2", 9]],
+  notes: [
+   ["The names", "Solid to liquid is melting. Liquid to solid is freezing. Liquid to gas is boiling. Gas to liquid is condensing."],
+   ["Sloping parts", "Where a heating graph slopes upwards, the temperature is rising. The particles are gaining kinetic energy."],
+   ["Flat parts", "Where the graph is flat, the substance is changing state. The temperature stays constant."],
+   ["Where the energy goes", "During a change of state, the energy supplied changes the potential energy of the particles by overcoming the forces between them. It does not raise the temperature."],
+   ["Cooling", "A cooling graph is the same story backwards. While a liquid freezes, it transfers energy to the surroundings and its temperature stays constant."],
+   ["Boiling and evaporation", "Boiling happens throughout the liquid, at the boiling point. Evaporation happens only at the surface, at any temperature."]
+  ],
+  wording: { no: "The graph is flat because heating has stopped.", yes: "The graph is flat because the substance is <b>changing state</b>. Energy is still being supplied, but the <b>temperature stays constant</b>.", why: "The heater is still on. The energy is overcoming the forces between the particles." },
+  questions: [
+   { id: "HC1", sp: "4.3.1.2", lvl: "Core", kind: "f", note: 0, type: "mc",
+     q: "Steam from a shower turns to water on a cold mirror. What is this change of state called?",
+     options: [
+      { t: "Melting", why: "Melting is solid to liquid." },
+      { t: "Evaporating", why: "Evaporating is liquid to gas. This is the other way round." },
+      { t: "Condensing", ok: true },
+      { t: "Sublimating", why: "Sublimating is solid straight to gas." }],
+     sol: "Gas to liquid is condensing." },
+   { id: "HC2", sp: "4.3.2.3", lvl: "Core", kind: "g", note: 2, type: "mc",
+     q: "A solid is heated steadily. On the graph of temperature against time there is a flat section. What is happening during it?",
+     options: [
+      { t: "The heater has been switched off.", why: "The heating is steady. Energy is still being supplied." },
+      { t: "The substance is changing state.", ok: true },
+      { t: "The thermometer has stopped working.", why: "The thermometer is fine. The temperature really does stay constant." },
+      { t: "The substance has run out of particles to heat.", why: "The same particles are there throughout." }],
+     sol: "A flat section shows a change of state. The temperature stays constant until all of the substance has changed." },
+   { id: "HC3", sp: "4.3.2.3", lvl: "Stretch", kind: "e", note: 3, type: "mc",
+     q: "While a solid is melting, energy is still being supplied. What does that energy do?",
+     options: [
+      { t: "It makes the particles move faster.", why: "That would raise the temperature, and the temperature is constant." },
+      { t: "It overcomes the forces between the particles, increasing their potential energy.", ok: true },
+      { t: "It is destroyed.", why: "Energy cannot be destroyed." },
+      { t: "It makes the particles bigger.", why: "Particles do not change size." }],
+     sol: "The energy overcomes the forces holding the particles in place. Their potential energy increases, and their kinetic energy (and so the temperature) stays the same." },
+   { id: "HC4", sp: "4.3.2.3", lvl: "Stretch", kind: "g", note: 2, type: "num",
+     q: "A solid wax is heated steadily until it is all liquid. Its temperature is 24 °C at the start, 38 °C after 2 minutes, 52 °C after 4 minutes, 52 °C after 6 minutes, 52 °C after 8 minutes and 61 °C after 10 minutes. What is its melting point?", answer: 52, calc: "52", unit: "°C",
+     traps: [[61, "That is the final temperature. Look for where the temperature stays the same."], [24, "That is the starting temperature. Look for where the temperature stays the same."], [38, "The temperature is still rising there. Look for where it stays the same."]],
+     hint: "Look for the temperature that does not change while heating carries on.",
+     sol: "The temperature stays at 52 °C from 4 minutes to 8 minutes while the wax melts, so the melting point is 52 °C." },
+   { id: "HC5", sp: "4.3.2.3", lvl: "Challenge", kind: "e", note: 4, type: "mc",
+     q: "Hot liquid wax is left to cool in a cold room. For several minutes its temperature stays at 52 °C, and then it falls again. Which statement about those minutes is correct?",
+     options: [
+      { t: "No energy is transferred, because the temperature is not changing.", why: "The wax is warmer than the room, so energy is still being transferred to the room." },
+      { t: "The wax is taking in energy from the room.", why: "The room is colder than the wax. Energy goes from hotter to cooler." },
+      { t: "The wax is freezing, and is still transferring energy to the room.", ok: true },
+      { t: "The wax has reached the temperature of the room.", why: "If it had, its temperature would not fall again afterwards." }],
+     sol: "The wax is freezing. Its particles lose potential energy as forces form between them, and that energy is transferred to the room, so the temperature stays constant until all the wax is solid." }
+  ],
+  prep: {
+   ready: [
+    { q: "What is the change from solid to liquid called?", options: [{ t: "Melting", ok: true }, { t: "Condensing" }, { t: "Freezing" }], to: "states", back: "Solid to liquid is melting. Liquid to solid is freezing." },
+    { q: "When water is heated from 20 °C to 60 °C, what happens to its particles?", options: [{ t: "They get bigger" }, { t: "They move faster", ok: true }, { t: "They stop moving" }], back: "A higher temperature means the particles are moving faster." }],
+   words: [["Melting point", "The temperature at which a solid turns to liquid."], ["Boiling point", "The temperature at which a liquid boils."], ["Condense", "To change from gas to liquid."], ["Heating graph", "A graph of temperature against time while something is heated."], ["Latent", "A word that means hidden."]],
+   picture: "pan",
+   caption: "A pan of water is boiling on a hob. The hob is left on full.",
+   wonder: { q: "What do you think a thermometer in the water will read five minutes later?", options: ["Well above 100 °C", "Still 100 °C", "Below 100 °C"], right: 1 },
+   after: "Still 100 °C. While a substance is changing state, its temperature stays constant, however hard you heat it. The energy supplied is overcoming the forces between the particles, turning liquid into gas. On a heating graph this shows up as a flat section."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "latent", unit: "P3", name: "Specific latent heat",
+  alsoCalled: "energy to melt and boil, fusion, vaporisation",
+  sp: ["4.3.2.3"], lessons: [["4.3.2.3", 10]],
+  notes: [
+   ["What it is", "The specific latent heat of a substance is the energy needed to change the state of one kilogram of it with no change in temperature."],
+   ["The equation", "Energy for a change of state = mass × specific latent heat<br>E = m L"],
+   ["Units", "Energy in joules (J), mass in kilograms (kg), specific latent heat in joules per kilogram (J/kg)."],
+   ["Fusion", "Specific latent heat of fusion is for the change between solid and liquid (melting or freezing)."],
+   ["Vaporisation", "Specific latent heat of vaporisation is for the change between liquid and gas (boiling or condensing)."],
+   ["Not the same as specific heat capacity", "Specific heat capacity is about changing temperature. Specific latent heat is about changing state at a constant temperature."]
+  ],
+  wording: { no: "Latent heat is the energy needed to heat 1 kg by 1 °C.", yes: "Specific latent heat is the energy needed to <b>change the state</b> of 1 kg with <b>no change in temperature</b>.", why: "Energy for each degree is specific heat capacity. Latent heat is about the flat part of the graph." },
+  questions: [
+   { id: "LH1", sp: "4.3.2.3", lvl: "Core", kind: "f", note: 3, type: "mc",
+     q: "Which change of state does the specific latent heat of fusion describe?",
+     options: [
+      { t: "Liquid to gas", why: "That is vaporisation." },
+      { t: "Solid to liquid", ok: true },
+      { t: "Solid to gas", why: "That is sublimation. Fusion is about melting." },
+      { t: "Any change of temperature", why: "Latent heat is about a change of state, with no change of temperature." }],
+     sol: "Fusion is the change between solid and liquid." },
+   { id: "LH2", sp: "4.3.2.3", lvl: "Core", kind: "c", note: 1, type: "num",
+     q: "The specific latent heat of fusion of lead is 23 000 J/kg. Calculate the energy needed to melt 0.3 kg of lead that is already at its melting point.", answer: 6900, calc: "0.3*23000", unit: "J",
+     traps: [[76667, "Energy = mass × specific latent heat. You have divided."], [69000, "Check the decimal point in the mass: 0.3 kg."]],
+     hint: "E = m × L.",
+     sol: "E = 0.3 × 23 000 = 6 900 J." },
+   { id: "LH3", sp: "4.3.2.3", lvl: "Stretch", kind: "u", note: 2, type: "num",
+     q: "The specific latent heat of vaporisation of ethanol is 846 000 J/kg. Calculate the energy needed to boil away 40 g of ethanol that is already at its boiling point.", answer: 33840, calc: "0.04*846000", unit: "J",
+     traps: [[33840000, "The mass must be in kilograms. 40 g = 0.04 kg."], [338400, "40 g is 0.04 kg, not 0.4 kg."], [21150, "Change 40 g into kilograms, then multiply."]],
+     hint: "Change 40 g into kilograms first. Then E = m × L.",
+     sol: "40 g = 0.04 kg. E = 0.04 × 846 000 = 33 840 J." },
+   { id: "LH4", sp: "4.3.2.3", lvl: "Stretch", kind: "r", note: 1, type: "num",
+     q: "It takes 54 000 J to melt 0.15 kg of a solid that is already at its melting point. Calculate its specific latent heat of fusion.", answer: 360000, calc: "54000/0.15", unit: "J/kg",
+     traps: [[8100, "Rearrange E = m × L to give L = E ÷ m. You have multiplied."], [0.0000028, "The division is upside down. L = E ÷ m."]],
+     hint: "L = E ÷ m.",
+     sol: "L = 54 000 ÷ 0.15 = 360 000 J/kg." },
+   { id: "LH5", sp: "4.3.2.3", lvl: "Challenge", kind: "c", note: 5, type: "num",
+     q: "For water, the specific latent heat of fusion is 334 000 J/kg and the specific latent heat of vaporisation is 2 260 000 J/kg. How much more energy does it take to boil away 0.3 kg of water at its boiling point than to melt 0.3 kg of ice at its melting point?", answer: 577800, calc: "0.3*2260000-0.3*334000", unit: "J",
+     traps: [[1926000, "That is the difference for 1 kg. The mass here is 0.3 kg."], [778200, "You have added the two energies. The question asks how much more."], [678000, "That is the energy to boil the water. Now subtract the energy to melt the ice."], [100200, "That is the energy to melt the ice. Subtract it from the energy to boil the water."]],
+     hint: "Use E = m × L twice, then find the difference.",
+     sol: "To boil: 0.3 × 2 260 000 = 678 000 J. To melt: 0.3 × 334 000 = 100 200 J. Difference = 678 000 − 100 200 = 577 800 J." }
+  ],
+  prep: {
+   ready: [
+    { q: "While ice is melting, what happens to its temperature?", options: [{ t: "It rises steadily" }, { t: "It stays the same", ok: true }, { t: "It falls" }], to: "curves", back: "During a change of state the temperature stays constant. That is the flat part of a heating graph." },
+    { q: "What is 400 g in kilograms?", options: [{ t: "4 kg" }, { t: "0.4 kg", ok: true }, { t: "0.04 kg" }], back: "There are 1 000 g in a kilogram, so divide by 1 000. 400 g = 0.4 kg." }],
+   words: [["Specific", "For each kilogram."], ["Latent", "A word that means hidden."], ["Fusion", "In this topic, melting. It is not the nuclear kind."], ["Vaporisation", "Turning from liquid to gas."], ["Joule per kilogram", "The unit you will use: energy for each kilogram."]],
+   picture: "iceKettle",
+   caption: "1 kg of ice at 0 °C, ready to melt. 1 kg of water at 100 °C, ready to boil away.",
+   wonder: { q: "Which do you think takes more energy?", options: ["Melting the ice", "Boiling away the water", "They take the same"], right: 1 },
+   after: "Boiling away the water takes nearly seven times as much energy as melting the ice. To melt, the particles only need to be freed enough to move around each other. To boil, they have to be separated completely. The energy needed to change the state of 1 kg is called the specific latent heat."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "gas", unit: "P3", name: "Gas pressure and temperature",
+  alsoCalled: "particle motion in gases, why a heated gas pushes harder",
+  sp: ["4.3.3.1"], lessons: [["4.3.3.1", 12]],
+  notes: [
+   ["Motion", "The molecules of a gas are in constant random motion."],
+   ["Temperature", "The temperature of a gas is related to the average kinetic energy of its molecules. Hotter means faster."],
+   ["Pressure", "Gas molecules collide with the walls of their container. Each collision gives a tiny force, and together these forces cause the pressure of the gas."],
+   ["Heating at constant volume", "If a gas is heated in a container that cannot change size, its pressure increases."],
+   ["Why", "The molecules move faster, so they hit the walls more often and with more force."]
+  ],
+  wording: { no: "Pressure is caused by the particles hitting each other.", yes: "Pressure is caused by the particles <b>colliding with the walls of the container</b>.", why: "A pressure gauge sits in the wall. It only feels the collisions with the wall." },
+  questions: [
+   { id: "GS1", sp: "4.3.3.1", lvl: "Core", kind: "f", note: 2, type: "mc",
+     q: "What causes the pressure of a gas in a container?",
+     options: [
+      { t: "The particles colliding with each other", why: "Those collisions happen, but the pressure is the push on the walls." },
+      { t: "The particles colliding with the walls of the container", ok: true },
+      { t: "The weight of the particles pressing on the bottom", why: "A gas pushes on every wall, including the top." },
+      { t: "The particles getting bigger", why: "Particles do not change size." }],
+     sol: "Gas pressure is caused by the particles colliding with the walls of the container." },
+   { id: "GS2", sp: "4.3.3.1", lvl: "Core", kind: "f", note: 1, type: "mc",
+     q: "The temperature of a gas increases. What happens to the average kinetic energy of its molecules?",
+     options: [
+      { t: "It increases.", ok: true },
+      { t: "It decreases.", why: "A hotter gas has faster molecules." },
+      { t: "It stays the same.", why: "Temperature and average kinetic energy go together." },
+      { t: "It becomes zero.", why: "The molecules never stop moving in a gas." }],
+     sol: "The temperature of a gas is related to the average kinetic energy of its molecules, so a higher temperature means a higher average kinetic energy." },
+   { id: "GS3", sp: "4.3.3.1", lvl: "Stretch", kind: "e", note: 4, type: "mc",
+     q: "A sealed steel cylinder of gas is left in hot sunshine. Why does the pressure inside increase?",
+     options: [
+      { t: "More gas particles are made.", why: "The cylinder is sealed. The number of particles stays the same." },
+      { t: "The particles expand.", why: "Particles do not change size." },
+      { t: "The particles move faster, so they hit the walls more often and with more force.", ok: true },
+      { t: "The particles move closer together.", why: "The volume of the cylinder has not changed, so the spacing has not changed." }],
+     sol: "The particles gain kinetic energy and move faster. They collide with the walls more often and with more force, so the pressure increases." },
+   { id: "GS4", sp: "4.3.3.1", lvl: "Stretch", kind: "e", note: 3, type: "mc",
+     q: "A car's tyre pressure is measured before and straight after a long motorway drive. The tyres have not lost any air and are the same size. What would you expect?",
+     options: [
+      { t: "The pressure is lower after the drive.", why: "The air in the tyres has warmed up, not cooled down." },
+      { t: "The pressure is the same.", why: "The air in the tyres is hotter after the drive." },
+      { t: "The pressure is higher after the drive.", ok: true },
+      { t: "The pressure falls to zero.", why: "There is still air in the tyres, and its particles are still moving." }],
+     sol: "Driving warms the air in the tyres. At the same volume, a hotter gas has a higher pressure." },
+   { id: "GS5", sp: "4.3.3.1", lvl: "Challenge", kind: "e", note: 4, type: "mc",
+     q: "A sealed glass jar of air is put in a freezer. Which statement is correct?",
+     options: [
+      { t: "The particles stop moving, so the pressure is zero.", why: "A freezer is nowhere near cold enough to stop the particles." },
+      { t: "The particles shrink, so the pressure falls.", why: "Particles do not change size." },
+      { t: "Some particles disappear, so the pressure falls.", why: "The jar is sealed. The number of particles stays the same." },
+      { t: "The particles slow down, so they hit the walls less often and with less force, and the pressure falls.", ok: true }],
+     sol: "Cooling lowers the average kinetic energy of the particles. They hit the walls less often and with less force, so the pressure falls. This is why the lid of a jar from the freezer is hard to open." }
+  ],
+  prep: {
+   ready: [
+    { q: "How do the particles in a gas move?", options: [{ t: "They vibrate about fixed positions" }, { t: "Quickly, in random directions", ok: true }, { t: "They do not move" }], to: "states", back: "Gas particles are far apart and move quickly in random directions." },
+    { q: "When a substance gets hotter, what happens to its particles?", options: [{ t: "They move faster", ok: true }, { t: "They get bigger" }, { t: "They get heavier" }], to: "internal", back: "A higher temperature means the particles have more kinetic energy, so they move faster." }],
+   words: [["Pressure", "How hard something pushes on each bit of a surface."], ["Collide", "To hit."], ["Random", "With no pattern."], ["Sealed", "Closed, so that nothing can get in or out."], ["Average", "A typical value for a large group."]],
+   picture: "gasBox",
+   caption: "The air in the room around you is made of particles that are moving all the time.",
+   wonder: { q: "How fast do you think a typical air particle in the room is moving?", options: ["About walking pace", "About as fast as a car on a motorway", "Faster than a passenger jet"], right: 2 },
+   after: "Faster than a passenger jet: roughly 500 metres every second. The particles are in constant random motion, and they move faster still when the gas is hotter. Every time one collides with a wall it gives a tiny push, and all of those collisions together cause the pressure of the gas."
+  }
+ },
+ /* ------------------------------------------------------------------ */
+ {
+  id: "boyle", unit: "P3", name: "Gas pressure and volume", only: "Physics",
+  alsoCalled: "Boyle's law, p V = constant, squashing a gas",
+  sp: ["4.3.3.2", "4.3.3.3"], lessons: [["4.3.3.2", 13]],
+  notes: [
+   ["The rule", "For a fixed mass of gas at a constant temperature, increasing the volume decreases the pressure."],
+   ["The equation", "Pressure × volume = constant<br>p V = constant"],
+   ["Units", "Pressure in pascals (Pa), volume in metres cubed (m<sup>3</sup>)."],
+   ["Before and after", "Because p × V stays the same, p<sub>1</sub> × V<sub>1</sub> = p<sub>2</sub> × V<sub>2</sub>."],
+   ["Why", "In a bigger volume the particles travel further between collisions with the walls, so they hit the walls less often. Their speed does not change, because the temperature is constant."],
+   ["Doing work on a gas (Higher)", "Work is the transfer of energy by a force. Doing work on a gas, for example by pumping, increases its internal energy and can raise its temperature."]
+  ],
+  wording: { no: "Squashing the gas makes the particles move faster.", yes: "At a constant temperature the particles keep the <b>same speed</b>. They hit the walls <b>more often</b>.", why: "If the particles moved faster, the temperature would have gone up, and the question says it has not." },
+  questions: [
+   { id: "BY1", sp: "4.3.3.2", lvl: "Core", kind: "f", note: 0, type: "mc",
+     q: "A gas is squashed slowly into half its volume. Its temperature stays the same. What happens to its pressure?",
+     options: [
+      { t: "It halves.", why: "A smaller volume means a bigger pressure." },
+      { t: "It stays the same.", why: "The particles now hit the walls more often." },
+      { t: "It doubles.", ok: true },
+      { t: "It becomes four times as big.", why: "Pressure × volume stays the same, so half the volume means twice the pressure." }],
+     sol: "Pressure × volume is constant. If the volume halves, the pressure doubles." },
+   { id: "BY2", sp: "4.3.3.2", lvl: "Core", kind: "c", note: 1, type: "num",
+     q: "A gas has a pressure of 120 000 Pa and a volume of 0.03 m³. Calculate the value of the constant in p V = constant.", answer: 3600, calc: "120000*0.03", unit: "Pa m³",
+     traps: [[4000000, "The constant is pressure × volume, not pressure ÷ volume."], [36000, "Check the decimal point in the volume: 0.03."]],
+     hint: "Constant = p × V.",
+     sol: "p × V = 120 000 × 0.03 = 3 600 Pa m³." },
+   { id: "BY3", sp: "4.3.3.2", lvl: "Stretch", kind: "r", note: 3, type: "num",
+     q: "A gas at a pressure of 150 kPa has a volume of 0.4 m³. It is compressed to 0.25 m³ at a constant temperature. Calculate the new pressure, in kPa.", answer: 240, calc: "150*0.4/0.25", unit: "kPa",
+     traps: [[93.75, "The gas has been squashed, so the pressure must go up. Use p₁ × V₁ = p₂ × V₂."], [60, "That is p × V. Now divide by the new volume."], [15, "Find p × V first (150 × 0.4), then divide by the new volume."]],
+     hint: "p₁ × V₁ = p₂ × V₂.",
+     sol: "p × V = 150 × 0.4 = 60. New pressure = 60 ÷ 0.25 = 240 kPa." },
+   { id: "BY4", sp: "4.3.3.2", lvl: "Stretch", kind: "e", note: 4, type: "mc",
+     q: "A gas is allowed to expand into a bigger volume at a constant temperature. Why does its pressure fall?",
+     options: [
+      { t: "The particles slow down.", why: "The temperature is constant, so the speed of the particles does not change." },
+      { t: "The particles hit the walls less often.", ok: true },
+      { t: "Some of the particles are lost.", why: "It is a fixed mass of gas. No particles are lost." },
+      { t: "The particles get smaller.", why: "Particles do not change size." }],
+     sol: "In a bigger volume the particles travel further between collisions with the walls, so they hit the walls less often. Their speed is unchanged." },
+   { id: "BY5", sp: "4.3.3.3", lvl: "Challenge", kind: "e", note: 5, type: "mc",
+     q: "Higher tier. A bicycle pump gets warm when it is used quickly to pump up a tyre. Which is the best explanation?",
+     options: [
+      { t: "Work is done on the air, which increases its internal energy and raises its temperature.", ok: true },
+      { t: "The air particles rub against each other.", why: "Gas particles do not rub. Think about what the force on the piston is doing." },
+      { t: "The air is turned into a liquid.", why: "A hand pump cannot liquefy air." },
+      { t: "Energy is transferred from the tyre to the pump.", why: "The tyre starts at the same temperature as the pump. The energy comes from the person pumping." }],
+     sol: "The force on the piston does work on the air. This transfers energy to the air, increasing its internal energy, so its temperature rises." }
+  ],
+  prep: {
+   ready: [
+    { q: "What causes the pressure of a gas?", options: [{ t: "Particles colliding with the walls of the container", ok: true }, { t: "Particles colliding with each other" }, { t: "The weight of the gas" }], to: "gas", back: "Gas pressure is caused by the particles colliding with the walls of the container." },
+    { q: "12 × 5 = 60. If the 12 is changed to 6, what must the 5 become for the answer to stay at 60?", options: [{ t: "2.5" }, { t: "10", ok: true }, { t: "54" }], back: "6 × 10 = 60. When one number halves, the other has to double to give the same answer." }],
+   words: [["Compress", "To squash into a smaller space."], ["Volume", "The amount of space something takes up."], ["Pascal", "The unit of pressure."], ["Constant", "Staying the same."], ["Fixed mass", "None of the gas is added or let out."]],
+   picture: "syringe",
+   caption: "A syringe full of air has its end blocked. The plunger is pushed in slowly until the air takes up half the space.",
+   wonder: { q: "What do you think has happened to the pressure of the air inside?", options: ["It is about the same", "It has doubled", "It has halved"], right: 1 },
+   after: "It has doubled. The same particles, moving at the same speed, are now in half the space, so they hit the walls twice as often. For a fixed mass of gas at a constant temperature, pressure × volume always gives the same number."
+  }
+ }
+);
+
+Object.assign(PIC, {
+  twoSyringes() {
+    const syr = (y, lab, fill) => `<rect x="90" y="${y}" width="150" height="30" fill="${fill}" stroke="var(--soft)" stroke-width="2"/><rect x="240" y="${y + 10}" width="14" height="10" fill="var(--care)"/><rect x="60" y="${y + 3}" width="34" height="24" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/><path d="M20 ${y + 15}H60M20 ${y + 3}V${y + 27}" stroke="var(--soft)" stroke-width="3"/><text class="lbl" x="165" y="${y + 20}" text-anchor="middle">${lab}</text><text x="270" y="${y + 20}">blocked</text>`;
+    return `<svg viewBox="0 0 340 130" role="img" aria-label="Two syringes with blocked ends. One is labelled air and the other water.">${syr(16, "air", "none")}${syr(78, "water", "rgba(120,255,60,.18)")}</svg>`;
+  },
+  steelWood() {
+    return `<svg viewBox="0 0 340 130" role="img" aria-label="Two blocks, each labelled 1 kilogram. One is labelled steel and the other wood. Their sizes are hidden behind question marks.">
+      <path d="M20 104H320" stroke="var(--soft)" stroke-width="2"/>
+      <rect x="60" y="54" width="70" height="50" fill="var(--panel)" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4"/><text class="lbl" x="95" y="84" text-anchor="middle">?</text>
+      <rect x="210" y="54" width="70" height="50" fill="var(--panel)" stroke="var(--live)" stroke-width="2" stroke-dasharray="5 4"/><text class="lbl" x="245" y="84" text-anchor="middle">?</text>
+      <text class="lbl" x="95" y="124" text-anchor="middle">steel, 1 kg</text><text class="lbl" x="245" y="124" text-anchor="middle">wood, 1 kg</text></svg>`;
+  },
+  iceWater() {
+    const b = (x, lab) => `<path d="M${x - 34} 24V96h68V24" fill="none" stroke="var(--soft)" stroke-width="2"/><text class="lbl" x="${x}" y="118" text-anchor="middle">${lab}</text><text x="${x}" y="134" text-anchor="middle">0 °C</text>`;
+    return `<svg viewBox="0 0 340 140" role="img" aria-label="Two beakers. One holds 100 grams of ice at 0 degrees Celsius and the other 100 grams of water at 0 degrees Celsius.">
+      ${b(95, "100 g ice")}${b(245, "100 g water")}
+      ${[[72, 70], [98, 74], [84, 50], [110, 54]].map(([x, y]) => `<rect x="${x}" y="${y}" width="20" height="20" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/>`).join("")}
+      <rect x="212" y="52" width="66" height="43" fill="var(--live)" opacity=".25"/></svg>`;
+  },
+  pan() {
+    return `<svg viewBox="0 0 340 140" role="img" aria-label="A pan of boiling water on a hob, with a thermometer in the water.">
+      <path d="M110 50V100h120V50" fill="none" stroke="var(--soft)" stroke-width="3"/><path d="M230 58h60" stroke="var(--soft)" stroke-width="5"/>
+      <rect x="112" y="60" width="116" height="39" fill="var(--live)" opacity=".22"/>
+      ${[[130, 84], [150, 72], [172, 88], [192, 70], [210, 82]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`).join("")}
+      <path d="M160 14V90" stroke="var(--care)" stroke-width="3"/><circle cx="160" cy="92" r="4" fill="var(--care)"/>
+      ${[120, 145, 170, 195, 220].map(x => `<path d="M${x} 118q-5-7 0-12q5 5 0 12z" fill="var(--care)"/>`).join("")}
+      <path d="M100 122H240" stroke="var(--soft)" stroke-width="2"/><text x="170" y="136" text-anchor="middle">hob on full</text></svg>`;
+  },
+  iceKettle() {
+    return `<svg viewBox="0 0 340 130" role="img" aria-label="A block of ice labelled 1 kilogram at 0 degrees Celsius, and a pan of water labelled 1 kilogram at 100 degrees Celsius.">
+      <path d="M20 96H320" stroke="var(--soft)" stroke-width="2"/>
+      <rect x="62" y="46" width="60" height="50" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><path d="M70 56l14 12M100 54l12 16" stroke="var(--soft)"/>
+      <path d="M210 44V96h70V44" fill="none" stroke="var(--soft)" stroke-width="3"/><rect x="212" y="56" width="66" height="39" fill="var(--live)" opacity=".22"/>
+      ${[225, 245, 265].map(x => `<path d="M${x} 36q-6-8 0-14q6-8 0-14" fill="none" stroke="var(--soft)" stroke-width="1.5"/>`).join("")}
+      <text class="lbl" x="92" y="114" text-anchor="middle">1 kg ice, 0 °C</text><text class="lbl" x="245" y="114" text-anchor="middle">1 kg water, 100 °C</text></svg>`;
+  },
+  gasBox() {
+    const ps = [[60, 40, 18, -10], [110, 90, -16, -12], [150, 50, 14, 16], [200, 100, 20, -6], [240, 44, -18, 12], [280, 84, -12, -16], [90, 64, 10, 18], [220, 72, 16, 10]];
+    return `<svg viewBox="0 0 340 140" role="img" aria-label="A box of gas particles, each with an arrow showing it moving in a different direction.">
+      <rect x="30" y="16" width="280" height="108" fill="none" stroke="var(--soft)" stroke-width="2"/>
+      ${ps.map(([x, y, dx, dy]) => `<path d="M${x} ${y}l${dx} ${dy}" stroke="var(--care)" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="5" fill="var(--live)"/>`).join("")}</svg>`;
+  },
+  syringe() {
+    const syr = (y, px, lab) => `<rect x="${px}" y="${y}" width="${250 - px}" height="30" fill="rgba(120,255,60,.14)" stroke="var(--soft)" stroke-width="2"/><path d="M90 ${y}H${px}M90 ${y + 30}H${px}" stroke="var(--soft)" stroke-width="2"/><rect x="250" y="${y + 10}" width="14" height="10" fill="var(--care)"/><rect x="${px - 8}" y="${y + 3}" width="10" height="24" fill="var(--panel)" stroke="var(--soft)" stroke-width="2"/><path d="M${px - 60} ${y + 15}H${px - 8}M${px - 60} ${y + 3}V${y + 27}" stroke="var(--soft)" stroke-width="3"/><text x="300" y="${y + 20}" text-anchor="middle">${lab}</text>`;
+    return `<svg viewBox="0 0 340 130" role="img" aria-label="The same blocked syringe before and after. Afterwards the air takes up half the space.">${syr(16, 90, "before")}${syr(78, 170, "after")}</svg>`;
+  }
+});
+
 if (typeof module !== "undefined") module.exports = CONTENT;
 
 </script>
@@ -655,19 +2107,21 @@ if(typeof module!=='undefined')module.exports={PHYSIQ_KEY,sendResults,result,set
 </script>
 <script>
 const KELVIN = {"sine": "<svg class=\"k k-sine\" viewBox=\"0 -100 260 282\" aria-hidden=\"true\"><rect x=\"177\" y=\"-8\" width=\"18\" height=\"10\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><polyline points=\"186,0 190,-34 176,-52 194,-80\" fill=\"none\" stroke=\"var(--k-line)\" stroke-width=\"4\" stroke-linejoin=\"miter\"/><circle cx=\"194\" cy=\"-84\" r=\"7\" fill=\"var(--k-tip)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><polygon points=\"34,0 226,0 250,24 250,152 226,176 34,176 10,152 10,24\" fill=\"var(--k-body)\" stroke=\"var(--k-line)\" stroke-width=\"4\" stroke-linejoin=\"miter\"/><rect x=\"32\" y=\"24\" width=\"150\" height=\"112\" rx=\"0\" fill=\"var(--k-screen)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><line x1=\"62.0\" y1=\"27\" x2=\"62.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"92.0\" y1=\"27\" x2=\"92.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"122.0\" y1=\"27\" x2=\"122.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"152.0\" y1=\"27\" x2=\"152.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"52.0\" x2=\"179\" y2=\"52.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"80.0\" x2=\"179\" y2=\"80.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"108.0\" x2=\"179\" y2=\"108.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><path d=\"M40.0,80.0 L41.3,76.5 L42.7,73.0 L44.0,69.7 L45.4,66.5 L46.7,63.5 L48.0,60.8 L49.4,58.4 L50.7,56.4 L52.1,54.7 L53.4,53.4 L54.7,52.5 L56.1,52.1 L57.4,52.1 L58.8,52.5 L60.1,53.4 L61.4,54.7 L62.8,56.4 L64.1,58.4 L65.5,60.8 L66.8,63.5 L68.1,66.5 L69.5,69.7 L70.8,73.0 L72.2,76.5 L73.5,80.0 L74.8,83.5 L76.2,87.0 L77.5,90.3 L78.9,93.5 L80.2,96.5 L81.5,99.2 L82.9,101.6 L84.2,103.6 L85.6,105.3 L86.9,106.6 L88.2,107.5 L89.6,107.9 L90.9,107.9 L92.3,107.5 L93.6,106.6 L94.9,105.3 L96.3,103.6 L97.6,101.6 L99.0,99.2 L100.3,96.5 L101.6,93.5 L103.0,90.3 L104.3,87.0 L105.7,83.5 L107.0,80.0 L108.3,76.5 L109.7,73.0 L111.0,69.7 L112.4,66.5 L113.7,63.5 L115.0,60.8 L116.4,58.4 L117.7,56.4 L119.1,54.7 L120.4,53.4 L121.7,52.5 L123.1,52.1 L124.4,52.1 L125.8,52.5 L127.1,53.4 L128.4,54.7 L129.8,56.4 L131.1,58.4 L132.5,60.8 L133.8,63.5 L135.1,66.5 L136.5,69.7 L137.8,73.0 L139.2,76.5 L140.5,80.0 L141.8,83.5 L143.2,87.0 L144.5,90.3 L145.9,93.5 L147.2,96.5 L148.5,99.2 L149.9,101.6 L151.2,103.6 L152.6,105.3 L153.9,106.6 L155.2,107.5 L156.6,107.9 L157.9,107.9 L159.3,107.5 L160.6,106.6 L161.9,105.3 L163.3,103.6 L164.6,101.6 L166.0,99.2 L167.3,96.5 L168.6,93.5 L170.0,90.3 L171.3,87.0 L172.7,83.5 L174.0,80.0\" fill=\"none\" stroke=\"var(--k-trace)\" stroke-width=\"4.3076923076923075\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"218\" cy=\"50\" r=\"14\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><line x1=\"218\" y1=\"50\" x2=\"209.6\" y2=\"41.6\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><circle cx=\"218\" cy=\"98\" r=\"14\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><line x1=\"218\" y1=\"98\" x2=\"224.8\" y2=\"88.3\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><rect x=\"210\" y=\"128\" width=\"16\" height=\"10\" fill=\"var(--k-tip)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><line x1=\"32\" y1=\"154\" x2=\"182\" y2=\"154\" stroke=\"var(--k-line)\" stroke-width=\"3\"/></svg>", "spiky": "<svg class=\"k k-spiky\" viewBox=\"0 -100 260 282\" aria-hidden=\"true\"><rect x=\"177\" y=\"-8\" width=\"18\" height=\"10\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><polyline points=\"186,0 186,-46 189,-82\" fill=\"none\" stroke=\"var(--k-line)\" stroke-width=\"4\" stroke-linejoin=\"miter\"/><circle cx=\"189\" cy=\"-88\" r=\"7\" fill=\"var(--k-tip)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><polygon points=\"34,0 226,0 250,24 250,152 226,176 34,176 10,152 10,24\" fill=\"var(--k-body)\" stroke=\"var(--k-line)\" stroke-width=\"4\" stroke-linejoin=\"miter\"/><rect x=\"32\" y=\"24\" width=\"150\" height=\"112\" rx=\"0\" fill=\"var(--k-screen)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><line x1=\"62.0\" y1=\"27\" x2=\"62.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"92.0\" y1=\"27\" x2=\"92.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"122.0\" y1=\"27\" x2=\"122.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"152.0\" y1=\"27\" x2=\"152.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"52.0\" x2=\"179\" y2=\"52.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"80.0\" x2=\"179\" y2=\"80.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"108.0\" x2=\"179\" y2=\"108.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><path d=\"M40.0,80.0 L47.4,76.2 L54.9,100.9 L62.3,49.6 L69.8,91.4 L77.2,43.9 L84.7,114.2 L92.1,72.4 L99.6,57.2 L107.0,108.5 L114.4,64.8 L121.9,87.6 L129.3,47.7 L136.8,102.8 L144.2,76.2 L151.7,61.0 L159.1,116.1 L166.6,68.6 L174.0,80.0\" fill=\"none\" stroke=\"var(--k-trace)\" stroke-width=\"4.3076923076923075\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"218\" cy=\"50\" r=\"14\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><line x1=\"218\" y1=\"50\" x2=\"209.6\" y2=\"41.6\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><circle cx=\"218\" cy=\"98\" r=\"14\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><line x1=\"218\" y1=\"98\" x2=\"224.8\" y2=\"88.3\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><rect x=\"210\" y=\"128\" width=\"16\" height=\"10\" fill=\"var(--k-tip)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><line x1=\"32\" y1=\"154\" x2=\"182\" y2=\"154\" stroke=\"var(--k-line)\" stroke-width=\"3\"/></svg>", "flat": "<svg class=\"k k-flat\" viewBox=\"0 -100 260 282\" aria-hidden=\"true\"><rect x=\"177\" y=\"-8\" width=\"18\" height=\"10\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><polyline points=\"186,0 190,-34 176,-52 194,-80\" fill=\"none\" stroke=\"var(--k-line)\" stroke-width=\"4\" stroke-linejoin=\"miter\"/><circle cx=\"194\" cy=\"-84\" r=\"7\" fill=\"var(--k-tip)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><polygon points=\"34,0 226,0 250,24 250,152 226,176 34,176 10,152 10,24\" fill=\"var(--k-body)\" stroke=\"var(--k-line)\" stroke-width=\"4\" stroke-linejoin=\"miter\"/><rect x=\"32\" y=\"24\" width=\"150\" height=\"112\" rx=\"0\" fill=\"var(--k-screen)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><line x1=\"62.0\" y1=\"27\" x2=\"62.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"92.0\" y1=\"27\" x2=\"92.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"122.0\" y1=\"27\" x2=\"122.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"152.0\" y1=\"27\" x2=\"152.0\" y2=\"133\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"52.0\" x2=\"179\" y2=\"52.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"80.0\" x2=\"179\" y2=\"80.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><line x1=\"35\" y1=\"108.0\" x2=\"179\" y2=\"108.0\" stroke=\"var(--k-grid)\" stroke-width=\"1\"/><path d=\"M40.0,80.0 L174.0,80.0\" fill=\"none\" stroke=\"var(--k-trace)\" stroke-width=\"4.3076923076923075\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"218\" cy=\"50\" r=\"14\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><line x1=\"218\" y1=\"50\" x2=\"209.6\" y2=\"41.6\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><circle cx=\"218\" cy=\"98\" r=\"14\" fill=\"var(--k-fill)\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><line x1=\"218\" y1=\"98\" x2=\"224.8\" y2=\"88.3\" stroke=\"var(--k-line)\" stroke-width=\"3\"/><rect x=\"210\" y=\"128\" width=\"16\" height=\"10\" fill=\"var(--k-tip)\" stroke=\"var(--k-line)\" stroke-width=\"2.5\"/><line x1=\"32\" y1=\"154\" x2=\"182\" y2=\"154\" stroke=\"var(--k-line)\" stroke-width=\"3\"/></svg>"};
-const BOOKLET = {"atoms": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 1 (Atomic Basics) and lesson 2 (Isotopes).", "model": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 10 (Development of the Model of the Atom) and lesson 11 (Rutherford Scattering).", "decay": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 3 (Nature of Decay) and lesson 8 (Structure of Radiation).", "stops": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 9 (Properties of Radiation).", "equations": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 12 (Nuclear Equations).", "halflife": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 4 (Half-Life Theory), lesson 5 (Half-Life Modelling Practical), lesson 6 (Half-Life Graphs) and lesson 7 (Half-Life Calculations)."};
+const BOOKLET = {"atoms": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 1 (Atomic Basics) and lesson 2 (Isotopes).", "model": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 10 (Development of the Model of the Atom) and lesson 11 (Rutherford Scattering).", "decay": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 3 (Nature of Decay) and lesson 8 (Structure of Radiation).", "stops": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 9 (Properties of Radiation).", "equations": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 12 (Nuclear Equations).", "halflife": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 4 (Half-Life Theory), lesson 5 (Half-Life Modelling Practical), lesson 6 (Half-Life Graphs) and lesson 7 (Half-Life Calculations).", "contam": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 13 (Hazards, Contamination and Safety).", "background": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 13 (Hazards, Contamination and Safety).", "uses": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 14 (Uses of Radiation).", "fission": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 15 (Nuclear Fission).", "fusion": "If your school uses PhysIQ booklets, this is in P4 Atomic Structure, lesson 16 (Nuclear Fusion).", "stores": "If your school uses PhysIQ booklets, this is in P1 Energy, lesson 1 (Energy Stores and Systems).", "kinetic": "If your school uses PhysIQ booklets, this is in P1 Energy, lesson 5 (Kinetic Energy), which is lesson 3 in the Combined booklet.", "gpe": "If your school uses PhysIQ booklets, this is in P1 Energy, lesson 6 (Gravitational Potential Energy), which is lesson 4 in the Combined booklet and lesson 7 (Kinetic and Gravitational Potential), which is lesson 5 in the Combined booklet.", "elastic": "If your school uses PhysIQ booklets, this is in P1 Energy, lesson 9 (Elastic Potential Energy), which is lesson 6 in the Combined booklet.", "shc": "If your school uses PhysIQ booklets, this is in P1 Energy, lesson 10 (Specific Heat Capacity), which is lesson 7 in the Combined booklet.", "power": "If your school uses PhysIQ booklets, this is in P1 Energy, lesson 2 (Power).", "insulation": "If your school uses PhysIQ booklets, this is in P1 Energy, lesson 13 (Thermal Energy Transfer), which is lesson 9 in the Combined booklet.", "efficiency": "If your school uses PhysIQ booklets, this is in P1 Energy, lesson 3 (Efficiency).", "resources": "If your school uses PhysIQ booklets, this is in P1 Energy, lesson 16 (National and Global Energy Resources), which is lesson 11 in the Combined booklet.", "states": "If your school uses PhysIQ booklets, this is in P3 Particle Model of Matter, lesson 1 (The Particle Model and States of Matter).", "density": "If your school uses PhysIQ booklets, this is in P3 Particle Model of Matter, lesson 3 (Density Theory) and lesson 4 (Density Equation).", "internal": "If your school uses PhysIQ booklets, this is in P3 Particle Model of Matter, lesson 2 (Kinetic Theory and Internal Energy).", "curves": "If your school uses PhysIQ booklets, this is in P3 Particle Model of Matter, lesson 9 (Heating and Cooling Curves).", "latent": "If your school uses PhysIQ booklets, this is in P3 Particle Model of Matter, lesson 10 (Specific Latent Heat).", "gas": "If your school uses PhysIQ booklets, this is in P3 Particle Model of Matter, lesson 12 (Particle Motion in Gases).", "boyle": "If your school uses PhysIQ booklets, this is in P3 Particle Model of Matter, lesson 13 (Boyle's Law Equation)."};
 </script>
 <script>
 // Draws the class helper from CONTENT and marks answers on the page.
 // Two things are kept on the device: each answered question goes to the shared results list
 // (shared/results.js), and the next-lesson guess is kept so the answer can be given on a later visit.
 const T = CONTENT.topics, BY = Object.fromEntries(T.map(t => [t.id, t]));
+T.forEach(t => { t.unit = t.unit || "P4"; });
+const UNITS = CONTENT.units.filter(u => T.some(t => t.unit === u.id)).sort((a, b) => a.id < b.id ? -1 : 1);
 const MAX_PICKS = 3;
 // Where a shaky "what you need already" check sends the student.
 const BACK_TO = { model: "atoms", decay: "atoms", stops: "decay", equations: "decay", halflife: "decay" };
 const main = document.getElementById("main"), strip = document.getElementById("steps");
 let S;
-const blank = () => ({ view: "home", picks: [], tab: 0, ans: {}, next: null, prep: {}, from: "" });
+const blank = () => ({ view: "home", picks: [], tab: 0, ans: {}, next: null, prep: {}, from: "", unit: UNITS[0].id });
 
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 // {234|92|U} becomes a nuclide symbol with the mass number above the atomic number.
@@ -691,7 +2145,7 @@ function parseNum(raw) {
 const same = (a, b) => Math.abs(a - b) <= Math.abs(b) * 1e-6 + 1e-9;
 
 // ---------- pictures ----------
-const PIC = {
+Object.assign(PIC, {
   twoCarbons() {
     const ring = (cx, cy, kinds) => {
       const pos = [[0, 0], [18, 0], [-18, 0], [9, 16], [-9, 16], [9, -16], [-9, -16], [27, 16], [-27, 16], [27, -16], [-27, -16], [0, 32], [0, -32], [36, 0]];
@@ -745,14 +2199,16 @@ const PIC = {
     }
     return `<svg viewBox="0 0 340 186" role="img" aria-label="A grid of 64 dice. Eleven of them, scattered across the grid, show a six.">${s}</svg>`;
   }
-};
+});
 
 // ---------- questions ----------
 function mcHtml(q, st, n) {
+  // The options are shown in a fresh order each session, so the right answer is not always in the same place.
+  if (!st.order) { st.order = q.options.map((_, i) => i); for (let i = st.order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[st.order[i], st.order[j]] = [st.order[j], st.order[i]]; } }
   let h = `<div class="opts">`;
-  q.options.forEach((o, i) => {
+  st.order.forEach((i, at) => { const o = q.options[i];
     const wrong = st.bad.includes(i), right = st.done && o.ok;
-    h += `<button type="button" data-q="${q.id}" data-o="${i}" class="${right ? "right" : wrong ? "wrong" : st.done ? "dim" : ""}" ${st.done || wrong ? "disabled" : ""}><span class="mk">${right ? "✓" : wrong ? "✗" : "ABCD"[i]}</span><span>${rich(o.t)}</span></button>`;
+    h += `<button type="button" data-q="${q.id}" data-o="${i}" class="${right ? "right" : wrong ? "wrong" : st.done ? "dim" : ""}" ${st.done || wrong ? "disabled" : ""}><span class="mk">${right ? "✓" : wrong ? "✗" : "ABCD"[at]}</span><span>${rich(o.t)}</span></button>`;
   });
   return h + `</div>`;
 }
@@ -797,13 +2253,19 @@ function home() {
     <button type="button" data-go="pick"><b>What we've done in class</b><span>Short notes and questions on up to your last three topics.</span></button>
     <button type="button" data-go="pickNext"><b>Getting ready for next lesson</b><span>Five minutes, so the lesson makes more sense when you get there.</span></button>
   </div>
-  <p class="small">This is a first look, with six topics from ${CONTENT.unit}. More topics are on the way.</p>`;
+  <p class="small">${UNITS.length === 1 ? `This is a first look, with ${T.length} topics from ${UNITS[0].name}.` : `So far: ${T.length} topics from ${UNITS.map(u => u.name).join(", ")}.`} More topics are on the way.</p>`;
 }
 function topicButtons(multi) {
-  return `<p class="unit">${CONTENT.unit}</p><div class="menu pick">` + T.map(t => {
-    const i = multi ? S.picks.indexOf(t.id) : (S.next === t.id ? 0 : -1), full = multi && i < 0 && S.picks.length >= MAX_PICKS;
-    return `<button type="button" data-pick="${t.id}" aria-pressed="${i >= 0}" class="${full ? "off" : ""}"><span class="n">${i >= 0 ? (multi ? i + 1 : "✓") : ""}</span><b>${t.name}</b><span>${t.alsoCalled}</span></button>`;
-  }).join("") + `</div>`;
+  // One unit is open at a time, so the list stays short on a phone.
+  return UNITS.map(u => {
+    const open = S.unit === u.id, mine = T.filter(t => t.unit === u.id), n = multi ? mine.filter(t => S.picks.includes(t.id)).length : 0;
+    let h = UNITS.length > 1 ? `<button type="button" class="unitbtn" data-unit="${u.id}" aria-expanded="${open}"><b>${u.name}</b><span>${n ? n + " picked" : mine.length + " topics"} ${open ? "▲" : "▼"}</span></button>` : `<p class="unit">${u.name}</p>`;
+    if (open || UNITS.length === 1) h += `<div class="menu pick">` + mine.map(t => {
+      const i = multi ? S.picks.indexOf(t.id) : (S.next === t.id ? 0 : -1), full = multi && i < 0 && S.picks.length >= MAX_PICKS;
+      return `<button type="button" data-pick="${t.id}" aria-pressed="${i >= 0}" class="${full ? "off" : ""}"><span class="n">${i >= 0 ? (multi ? i + 1 : "✓") : ""}</span><b>${t.name}${t.only ? ` <i class="only">${t.only} only</i>` : ""}</b><span>${t.alsoCalled}</span></button>`;
+    }).join("") + `</div>`;
+    return h;
+  }).join("");
 }
 function pick() {
   const n = S.picks.length;
@@ -914,6 +2376,7 @@ document.addEventListener("click", e => {
     if (i >= 0) S.picks.splice(i, 1); else if (S.picks.length < MAX_PICKS) S.picks.push(d.pick);
     return draw(true);
   }
+  if (d.unit) { S.unit = S.unit === d.unit ? "" : d.unit; return draw(true); }
   if (d.tab) { S.tab = +d.tab; return draw(); }
   if (d.prep) { S.next = d.prep; S.view = "prep"; return draw(); }
   if (d.notes) { S.picks = [d.notes]; S.tab = 0; S.view = "class"; return draw(); }
@@ -921,7 +2384,7 @@ document.addEventListener("click", e => {
   if (d.check) {
     const q = findQ(d.check), st = qState(q.id), v = parseNum(st.v);
     if (v == null) { st.msg = "Type a number, such as 12 or 0.5."; return draw(true); }
-    const trap = (q.traps || []).find(t => same(v, t[0]));
+    const trap = (q.traps || []).find(t => Math.abs(v - t[0]) <= Math.abs(t[0]) * 0.01); // a rounded slip still gets its own message
     answer(q, same(v, q.answer), trap ? trap[1] : q.hint); return draw(true);
   }
   const p = S.view === "prep" && pState(S.next);
@@ -932,7 +2395,11 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => { const id = e.target.dataset && e.target.dataset.in; if (id) qState(id).v = e.target.value; });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.in) { const b = main.querySelector(`[data-check="${e.target.dataset.in}"]`); if (b) b.click(); } });
 
-S = blank(); draw();
+S = blank();
+// Another tool can open the helper on one spec point: kelvin-class-helper.html#sp-4-4-2-3
+const fromHash = () => { const m = location.hash.match(/^#sp-([\d-]+)$/); if (!m) return; const sp = m[1].replace(/-/g, "."), hit = T.filter(t => t.sp.includes(sp)).slice(0, MAX_PICKS); if (hit.length) { S.picks = hit.map(t => t.id); S.view = "class"; S.tab = 0; S.later = true; } };
+fromHash(); addEventListener("hashchange", () => { fromHash(); draw(); });
+draw();
 
 </script>
 </body>
